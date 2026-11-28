@@ -12,6 +12,7 @@ import { RESERVED_TEXT, checkCopycat, metadataOf, squareImage } from "@/componen
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { relay } from "@/hooks/useSolanaTrading";
 import { useWalletTrading } from "@/hooks/useBnbTrading";
+import { useCashMove } from "@/hooks/useCashMove";
 import { isReservedName } from "@/lib/antiVamp";
 import { BASE_RPCS, NETWORK } from "@/lib/network";
 import { RELAY_URL, postRelay } from "@/lib/session";
@@ -36,6 +37,7 @@ export function V4Create() {
   const router = useRouter();
   const crux = useCruxAccount();
   const wallet = useWalletTrading("base", null);
+  const cashMove = useCashMove();
   const { getAccessToken } = usePrivy();
   const { addSigners } = useSigners();
   const [name, setName] = useState("");
@@ -123,10 +125,13 @@ export function V4Create() {
 
   const buyUsd = Number(firstBuy || "0");
   const buyOk = Number.isFinite(buyUsd) && buyUsd >= 0 && buyUsd <= MAX_FIRST_BUY_USD && (buyUsd === 0 || buyUsd >= 1);
-  const cash = wallet.holdings ? Number(wallet.holdings.cash) / 10 ** wallet.holdings.cashDecimals : null;
-  // Cash plus ETH above the gas floor: the relay spends ETH already in the wallet first and swaps only the rest.
-  // A dollar coin's first buy is paid from cash only (no ETH involved).
-  const funds = wallet.holdings && cash !== null ? (pair === "usdc" ? cash : firstBuyFunds({ cash, ethWei: wallet.holdings.bnb, ethUsd: ethUsd.data ?? null })) : null;
+  // One balance: cash on Base, Solana and BNB Chain all counts (useCashMove tops Base up from the others before the
+  // launch, as a coin-page buy does). An ETH coin's first buy also uses ETH above the gas floor; a dollar coin's is
+  // cash only.
+  const baseCash = wallet.holdings ? Number(wallet.holdings.cash) / 10 ** wallet.holdings.cashDecimals : null;
+  const cash = cashMove.total !== null ? Number(cashMove.total) / 1e6 : baseCash;
+  const ethFunds = wallet.holdings ? firstBuyFunds({ cash: 0, ethWei: wallet.holdings.bnb, ethUsd: ethUsd.data ?? null }) : 0;
+  const funds = wallet.holdings && cash !== null ? (pair === "usdc" ? cash : cash + ethFunds) : null;
   const enoughCash = buyUsd === 0 || funds === null || funds >= buyUsd;
   const mixWhy = mixProblem(mix);
   const reserved = isReservedName(name) || isReservedName(symbol);
@@ -146,6 +151,13 @@ export function V4Create() {
       const metadataURI = metadataOf({ name: name.trim(), description: description.trim(), image: image.trim(), x: x.trim() });
       setBusy("Finding your coin's 5afe address…");
       const { salt } = await saltKeeper(factory, pair === "usdc")({ name: name.trim(), symbol: sym, metadataURI, creator });
+      // The cash this launch needs on Base: a dollar coin's first buy (or the $1 a launch without one holds); an ETH
+      // coin's first buy less the ETH already in the wallet. Any shortfall moves over from Solana or BNB Chain first.
+      const needOnBase = pair === "usdc" ? Math.max(buyUsd, 1) : Math.max(0, buyUsd - ethFunds);
+      if (needOnBase > 0 && (baseCash ?? 0) < needOnBase) {
+        setBusy("Moving your cash to Base…");
+        await cashMove.ensure("base", BigInt(Math.ceil(needOnBase * 1e6)));
+      }
       setBusy(buyUsd > 0 ? (pair === "usdc" ? `Launching with your $${buyUsd} first buy…` : "Buying ETH with your cash, then launching…") : "Launching…");
       const body = async () => {
         const token = await getAccessToken();
