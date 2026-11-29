@@ -16,6 +16,8 @@ import { useNow } from "@/hooks/useLaunchAuction";
 import { TESTNET } from "@/lib/chains";
 import { FACTORY_V9, V9_ON, curvePrice, curveV9Abi, factoryV9Abi } from "@/lib/v9";
 import { NETWORK_LONG } from "@/lib/network";
+import { useQuery } from "@tanstack/react-query";
+import type { V4CoinRow } from "@/app/api/v4-coins/route";
 
 const pairAbi = parseAbi(["function getReserves() view returns (uint112, uint112, uint32)", "function token0() view returns (address)"]);
 const usdCompact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
@@ -76,9 +78,16 @@ export function TokenList() {
 
 /** The launches table, newest first (`limit` rows at most): Discover, and the homepage's live markets. */
 export function TokenTable({ limit = 100 }: { limit?: number }) {
+  // The new Crux coins (ETH or dollars, liquidity locked forever) come first: they're what the launch form makes now.
+  const v4 = useQuery({
+    queryKey: ["v4-coins", limit],
+    refetchInterval: 20_000,
+    queryFn: async () => ((await (await fetch(`/api/v4-coins?limit=${Math.min(limit, 50)}`)).json()) as { coins?: V4CoinRow[] }).coins ?? [],
+  });
+  const v4Rows = (v4.data ?? []).slice(0, limit);
   const count = useReadContracts({ query: { refetchInterval: 10_000 }, contracts: [{ address: FACTORY_V9, abi: factoryV9Abi, functionName: "launchCount", chainId: TESTNET.id }] });
   const n = Number((count.data?.[0]?.result as bigint | undefined) ?? BigInt(0));
-  const ids = Array.from({ length: n }, (_, i) => BigInt(n - 1 - i)).slice(0, limit);
+  const ids = Array.from({ length: n }, (_, i) => BigInt(n - 1 - i)).slice(0, Math.max(0, limit - v4Rows.length));
   const launches = useReadContracts({
     query: { enabled: n > 0, staleTime: Infinity },
     contracts: ids.map((id) => ({ address: FACTORY_V9, abi: factoryV9Abi, functionName: "getLaunch", args: [id], chainId: TESTNET.id }) as const),
@@ -86,11 +95,11 @@ export function TokenTable({ limit = 100 }: { limit?: number }) {
 
   return (
     <>
-        {!V9_ON ? (
+        {!V9_ON && v4Rows.length === 0 ? (
           <p className="mt-6 text-muted">Launches aren&apos;t live on this site yet.</p>
-        ) : count.isPending ? (
+        ) : (count.isPending || v4.isPending) && v4Rows.length === 0 ? (
           <p className="mt-6 text-muted">Reading launches…</p>
-        ) : n === 0 ? (
+        ) : n === 0 && v4Rows.length === 0 ? (
           <p className="mt-6 text-muted">No launches yet. Be the first.</p>
         ) : (
           <div className="mt-6 overflow-x-auto rounded-xl border border-line">
@@ -105,6 +114,9 @@ export function TokenTable({ limit = 100 }: { limit?: number }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-line">
+                {v4Rows.map((c) => (
+                  <V4Row key={c.token} c={c} />
+                ))}
                 {ids.map((id, i) => {
                   const l = launches.data?.[i]?.result as Launch | undefined;
                   return l ? <Row key={id.toString()} id={id} l={l} /> : null;
@@ -114,6 +126,34 @@ export function TokenTable({ limit = 100 }: { limit?: number }) {
           </div>
         )}
     </>
+  );
+}
+
+/** A Crux V4 coin (ETH-paired or a dollar coin): its Uniswap pool on Base, market and age from /api/v4-coins. */
+function V4Row({ c }: { c: V4CoinRow }) {
+  return (
+    <tr className="text-[13px] hover:bg-tint/[0.02]">
+      <td className="px-4 py-3">
+        <Link href={`/base/${c.token}`} className="flex items-center gap-3">
+          <TokenAvatar token={c.token as Address} image={c.image} symbol={c.symbol} size={32} />
+          <span className="min-w-0">
+            <span className="flex items-center gap-1.5 text-chrome">
+              ${c.symbol} <NotOfficial symbol={c.symbol} name={c.name} />
+            </span>
+            <span className="block truncate text-[11.5px] text-dim">{c.name}</span>
+          </span>
+        </Link>
+      </td>
+      <td className="px-4 py-3">
+        <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-up">{c.quote === "USDC" ? "Uniswap · Dollars" : "Uniswap · ETH"}</span>
+      </td>
+      <td className="px-4 py-3 text-right font-mono text-chrome">
+        {c.mcap !== null ? usdCompact.format(c.mcap) : "…"}
+        {c.change24h !== null && <span className={`ml-1.5 text-[11px] ${c.change24h >= 0 ? "text-up" : "text-down"}`}>{`${c.change24h >= 0 ? "+" : ""}${c.change24h.toFixed(0)}%`}</span>}
+      </td>
+      <td className="px-4 py-3 text-right font-mono text-muted">{c.liquidity !== null ? `${usdCompact.format(c.liquidity)} liq` : "…"}</td>
+      <td className="px-4 py-3 text-right font-mono text-dim">{c.ageSec === null ? "…" : ageText(c.ageSec)}</td>
+    </tr>
   );
 }
 

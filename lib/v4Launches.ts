@@ -3,13 +3,16 @@ import { base } from "viem/chains";
 import { parseTokenMeta, tokenMetaAbi, type TokenMeta } from "./tokenMeta.ts";
 import { BASE_LOGS_RPCS, BASE_RPCS, NETWORK } from "./network.ts";
 import { V4_FACTORY } from "./v4create.ts";
+import { dollarCoins } from "./dollarCoins.ts";
 
 /**
- * Every Crux V4 coin's ticker and metadata, from CruxV4LaunchFactory's Launched events on Base mainnet (server side):
- * what the anti-copycat check compares a new launch against. A V4 coin is never cancelled, so its ticker, artwork and
- * X account stay taken for good. Empty on the test site (V4 is on Base mainnet only).
+ * Every Crux V4 coin, ETH-paired and dollar coins, from each set's CruxV4LaunchFactory Launched events on Base mainnet
+ * (server side): what the anti-copycat check compares a new launch against, and the newest-launches lists (/api/v4-coins).
+ * A V4 coin is never cancelled, so its ticker, artwork and X account stay taken for good. Empty on the test site.
  */
-const FACTORY_BLOCK = BigInt(62157561);
+const ETH_FACTORY_BLOCK = BigInt(62157561);
+/** The dollar-coin factory's deploy block (its address comes from the server's /v1/health). */
+const DOLLAR_FACTORY_BLOCK = BigInt(63458211);
 /** Blocks per log read (public nodes cap a range). */
 const CHUNK = BigInt(40_000);
 const launched = parseAbiItem(
@@ -18,13 +21,18 @@ const launched = parseAbiItem(
 const logsClient = createPublicClient({ chain: base, transport: fallback(BASE_LOGS_RPCS.map((u) => http(u, { timeout: 10_000 }))) });
 const client = createPublicClient({ chain: base, transport: fallback(BASE_RPCS.map((u) => http(u, { timeout: 8_000 }))) });
 
-export type V4GuardLaunch = { token: Address; symbol: string; metadata: TokenMeta };
+export type V4Quote = "ETH" | "USDC";
+export type V4GuardLaunch = { token: Address; symbol: string; name: string; metadata: TokenMeta; quote: V4Quote; block: bigint };
 
-/** Coins found so far and the last block read: each call only reads what's new (a coin's ticker and metadata are fixed). */
-let known: V4GuardLaunch[] = [];
-let scanned = FACTORY_BLOCK - BigInt(1);
+type Found = { token: Address; quote: V4Quote; block: bigint };
+/** One factory's progress: the last block read. */
+type SetState = { factory: Address; quote: V4Quote; scanned: bigint };
+
+/** Coins found so far: each call only reads what's new (a coin's ticker and metadata are fixed). */
+const known: V4GuardLaunch[] = [];
+const sets = new Map<string, SetState>();
 /** Coins found whose ticker or metadata couldn't be read yet: read again on the next call. */
-let unread: Address[] = [];
+let unread: Found[] = [];
 
 let running: Promise<V4GuardLaunch[]> | null = null;
 
@@ -35,23 +43,38 @@ export function readV4Launches(): Promise<V4GuardLaunch[]> {
   // reads the rest next time.
   running ??= scan()
     .catch((e: Error) => {
-      console.warn(`launch-check: couldn't read Crux V4 coins (${e.message?.split("\n")[0]}); using the ${known.length} known`);
+      console.warn(`v4 coins: couldn't read Crux V4 coins (${e.message?.split("\n")[0]}); using the ${known.length} known`);
       return known;
     })
     .finally(() => (running = null));
   return running;
 }
 
+/** When each launch block was made (unix seconds): read once per block. */
+const blockTimes = new Map<bigint, number>();
+export async function launchedAt(block: bigint): Promise<number> {
+  const known = blockTimes.get(block);
+  if (known !== undefined) return known;
+  const t = Number((await client.getBlock({ blockNumber: block })).timestamp);
+  blockTimes.set(block, t);
+  return t;
+}
+
 async function scan(): Promise<V4GuardLaunch[]> {
+  if (!sets.has(V4_FACTORY)) sets.set(V4_FACTORY, { factory: V4_FACTORY, quote: "ETH", scanned: ETH_FACTORY_BLOCK - BigInt(1) });
+  const dollar = await dollarCoins();
+  if (dollar && !sets.has(dollar.factory)) sets.set(dollar.factory, { factory: dollar.factory, quote: "USDC", scanned: DOLLAR_FACTORY_BLOCK - BigInt(1) });
   const head = await client.getBlockNumber();
-  let from = scanned + BigInt(1);
-  while (from <= head) {
-    const to = from + CHUNK - BigInt(1) < head ? from + CHUNK - BigInt(1) : head;
-    const logs = await logsClient.getLogs({ address: V4_FACTORY, event: launched, fromBlock: from, toBlock: to });
-    // Each range read is kept (a later range failing doesn't lose it); its coins wait for their ticker and metadata.
-    for (const l of logs) if (l.args.coin) unread.push(l.args.coin);
-    scanned = to;
-    from = to + BigInt(1);
+  for (const set of sets.values()) {
+    let from = set.scanned + BigInt(1);
+    while (from <= head) {
+      const to = from + CHUNK - BigInt(1) < head ? from + CHUNK - BigInt(1) : head;
+      const logs = await logsClient.getLogs({ address: set.factory, event: launched, fromBlock: from, toBlock: to });
+      // Each range read is kept (a later range failing doesn't lose it); its coins wait for their ticker and metadata.
+      for (const l of logs) if (l.args.coin) unread.push({ token: l.args.coin, quote: set.quote, block: l.blockNumber });
+      set.scanned = to;
+      from = to + BigInt(1);
+    }
   }
   const todo = unread;
   if (todo.length > 0) {
@@ -59,18 +82,18 @@ async function scan(): Promise<V4GuardLaunch[]> {
       .multicall({
         allowFailure: true,
         contracts: todo.flatMap((t) => [
-          { address: t, abi: erc20Abi, functionName: "symbol" } as const,
-          { address: t, abi: tokenMetaAbi, functionName: "metadataURI" } as const,
+          { address: t.token, abi: erc20Abi, functionName: "symbol" } as const,
+          { address: t.token, abi: tokenMetaAbi, functionName: "metadataURI" } as const,
+          { address: t.token, abi: erc20Abi, functionName: "name" } as const,
         ]),
       })
       .catch(() => null);
-    const next: Address[] = [];
-    todo.forEach((token, i) => {
-      const sym = meta?.[i * 2];
-      const uri = meta?.[i * 2 + 1];
+    const next: Found[] = [];
+    todo.forEach((f, i) => {
+      const [sym, uri, name] = [meta?.[i * 3], meta?.[i * 3 + 1], meta?.[i * 3 + 2]];
       // A coin whose reads failed is kept aside and read again next time, never remembered with a blank ticker.
-      if (sym?.status !== "success" || uri?.status !== "success") return void next.push(token);
-      known.push({ token, symbol: sym.result as string, metadata: parseTokenMeta(uri.result as string) });
+      if (sym?.status !== "success" || uri?.status !== "success") return void next.push(f);
+      known.push({ ...f, symbol: sym.result as string, name: name?.status === "success" ? (name.result as string) : (sym.result as string), metadata: parseTokenMeta(uri.result as string) });
     });
     unread = next;
   }
