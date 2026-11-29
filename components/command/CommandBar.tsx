@@ -1243,8 +1243,15 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
               {scan.status === "buying" ? `Found ${scan.coin?.symbol ?? "a coin"}: buying…` : `Crux is scanning · ${scan.looked} coins checked · ${left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min`} left`}
             </p>
             {scan.status === "watching" && (
-              <button type="button" onClick={onStop} className={buttonClass("outline", "sm")}>
-                Stop
+              <button
+                type="button"
+                onClick={() => {
+                  // Easy to take for "close this card": the scan keeps running with the page closed, so ask first.
+                  if (window.confirm("Stop this scan? Crux will stop looking and won't buy anything.\n\nTo keep it running, just close this window instead.")) onStop();
+                }}
+                className={buttonClass("outline", "sm")}
+              >
+                Stop scanning
               </button>
             )}
           </div>
