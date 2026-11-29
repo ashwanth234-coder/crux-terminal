@@ -52,7 +52,14 @@ export function V4LaunchCard({ address }: { address: string }) {
         )}
         {l.toLiquidityBps > 0 && (
           <p>
-            {l.floorsPlaced > 0 ? "Locked floor: added" : "Locked floor: not added yet. It's added after the early fee ends."}
+            {/* The floor is built from early fees: none paid once the window is over means no floor, not a late one. */}
+            {l.floorsPlaced > 0
+              ? "Locked floor: added"
+              : live
+                ? "Locked floor: built from early fees, added when the early fee ends."
+                : l.floorEth > BigInt(0)
+                  ? "Locked floor: being added"
+                  : "Locked floor: none. Nobody bought during the early fee, so there was nothing to lock."}
             {l.floorEth > BigInt(0) ? ` · ${eth(l.floorEth)} waiting to be added` : ""}
           </p>
         )}
