@@ -74,6 +74,8 @@ const COIN = String.raw`(\$?[A-Za-z0-9][A-Za-z0-9.]{0,43})`;
  */
 export function rephrase(raw: string): string {
   let s = raw.trim().replace(/\s+/g, " ");
+  // "buy 10 more (of it)": more of the coin the conversation is about.
+  s = s.replace(/\bbuy\s+(?:\$\s?)?(\d+(?:\.\d+)?)\s*(?:\$|usd[ct]?|dollars?|bucks)?\s+more\b(?:\s+of\s+it)?/i, (_m, n: string) => `buy $${n} of it`);
   // A target before the sell: "when it reaches 2x sell it", "once bonk hits 3x volume, dump it", "sell it when it gets
   // to 2x" → the take-profit order "sell … at 2x" (never a sell now). A "volume"/"profit" after the multiple is the
   // trader's way of saying the price target.

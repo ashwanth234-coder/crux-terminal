@@ -46,7 +46,8 @@ const SLIPPAGE_BPS = 300;
 const SCAN_EVERY_MS = 20_000;
 
 /** `entryTx`: a buy's confirmed transaction, for an Ask Crux plan (the server reads the fill from it). */
-type Outcome = { ok: boolean; text: string; link?: string; entryTx?: string };
+/** `orderId`: an order the step placed (a dip buy's, for the exits that wait on it). */
+type Outcome = { ok: boolean; text: string; link?: string; entryTx?: string; orderId?: string };
 
 const STARTERS: ChatOption[] = [
   { label: "buy $5 of BONK", command: "buy $5 of BONK" },
@@ -378,7 +379,7 @@ function CruxReply({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply:
     case "lookup":
       return <CoinCard query={reply.coin} chain={reply.chain} onCommand={onCommand} onMissingCoin={onMissingCoin} />;
     case "plan":
-      return <PlanCard steps={reply.steps} onBusy={onBusy} onMissingCoin={onMissingCoin} onCommand={onCommand} />;
+      return <PlanCard steps={reply.steps} slippagePct={reply.slippagePct} onBusy={onBusy} onMissingCoin={onMissingCoin} onCommand={onCommand} />;
     case "scan":
       return <ScanCard rule={reply.rule} onBusy={onBusy} onCommand={onCommand} onMissingCoin={onMissingCoin} onCoin={onCoin} />;
     case "copy":
@@ -486,7 +487,7 @@ function TrendingCard({ chain, onCommand }: { chain?: FoundCoin["chain"]; onComm
   );
 }
 
-const ORDER_WORDS: Record<string, string> = { dip: "Buy the dip", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop" };
+const ORDER_WORDS: Record<string, string> = { dip: "Buy the dip", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
 
 /** The login's open price orders, each with Cancel (and Cancel all when asked). */
 function OrdersCard({ cancelAll }: { cancelAll: boolean }) {
@@ -496,7 +497,7 @@ function OrdersCard({ cancelAll }: { cancelAll: boolean }) {
   const [note, setNote] = useState<string | null>(null);
   if (!crux.loggedIn) return <p className="text-down">Log in first to see your orders.</p>;
   if (o.orders === null) return <p className="text-muted">Reading your orders…</p>;
-  const open = o.orders.filter((x) => x.status === "open");
+  const open = o.orders.filter((x) => x.status === "open" || x.status === "waiting");
   if (open.length === 0) return <p>{note ?? "You have no open orders. Want to set a take profit or stop loss on something you hold?"}</p>;
   const cancel = async (ids: string[]) => {
     setBusy(true);
@@ -517,6 +518,10 @@ function OrdersCard({ cancelAll }: { cancelAll: boolean }) {
           <li key={x.id} className="flex items-center justify-between gap-2 rounded-lg border border-line-2 px-3 py-1.5 text-[13px]">
             <span>
               {ORDER_WORDS[x.kind] ?? x.kind} <span className="font-medium">${x.symbol}</span>
+              {x.status === "waiting" && <span className="text-muted"> · starts when the dip buy fills</span>}
+              {x.status !== "waiting" && x.kind === "timed" && x.fireAt !== undefined && (
+                <span className="font-mono text-muted"> at {new Date(x.fireAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
+              )}
               {x.trigger !== undefined && <span className="font-mono text-muted"> at {fmtPrice(x.trigger)}</span>}
               {x.trailPct !== undefined && <span className="font-mono text-muted"> {x.trailPct}% under its high</span>}
             </span>
@@ -656,6 +661,7 @@ function PlanCard({
   onBusy,
   onMissingCoin,
   onCommand,
+  slippagePct,
 }: {
   steps: CommandStep[];
   preset?: FoundCoin;
@@ -664,6 +670,8 @@ function PlanCard({
   onMissingCoin?: (word: string) => void;
   /** Where the next-step buttons send their command (none inside a scan or a copy). */
   onCommand?: OnCommand;
+  /** "with 5% slippage": every trade and order in the plan. */
+  slippagePct?: number;
 }) {
   const crux = useCruxAccount();
   const launches = useLaunches();
@@ -703,6 +711,27 @@ function PlanCard({
   }, [coins, launchesReady, launchList, steps]);
 
   const chosen = (i: number): FoundCoin | undefined => coins?.[i]?.[pick[i]];
+  // An exit after a dip buy in this plan (same coin) waits on that dip's order and counts from its fill.
+  const dipBefore = (i: number): number => {
+    const s = steps[i];
+    if (s.kind === "wait" || s.kind === "buy" || s.kind === "dip" || s.kind === "sell") return -1;
+    for (let j = i - 1; j >= 0; j--) {
+      const t = steps[j];
+      if (t.kind === "dip" && t.coin === s.coin) return j;
+      if (t.kind === "buy" && t.coin === s.coin) return -1;
+    }
+    return -1;
+  };
+  const entryBefore = (i: number): "buy" | "dip" | undefined => {
+    const s = steps[i];
+    if (s.kind === "wait") return undefined;
+    for (let j = i - 1; j >= 0; j--) {
+      const t = steps[j];
+      if (t.kind !== "wait" && t.coin === s.coin && (t.kind === "buy" || t.kind === "dip")) return t.kind;
+    }
+    return undefined;
+  };
+  const slippageBps = slippagePct !== undefined ? Math.round(slippagePct * 100) : undefined;
 
   // Every coin a step buys goes through the buy check (lib/buySafety): traps block the card, warning signs must be
   // seen and ticked. Crux's own launches are exempt (fixed supply, no tax); a scan or copy filtered its coin already.
@@ -803,7 +832,7 @@ function PlanCard({
             <li key={i}>
               <div className="flex items-start justify-between gap-3">
                 <span>
-                  {i + 1}. {describeStep(s, c?.symbol)}
+                  {i + 1}. {describeStep(s, c?.symbol, entryBefore(i))}
                 </span>
                 {c && <span className="shrink-0 rounded-full border border-line-2 px-2 py-0.5 text-[11px] text-muted">{c.crux ? "Crux launch" : CHAIN_NAME[c.chain]}</span>}
               </div>
@@ -844,12 +873,24 @@ function PlanCard({
                 (s.kind === "wait" ? (
                   <WaitRunner seconds={s.seconds} go={active === i} onDone={(o2) => onStepDone(i, o2)} />
                 ) : (
-                  c && <Runner step={s} coin={c} go={active === i} onDone={(o2) => onStepDone(i, o2)} wantEntry={planEligible && (planChoice !== "none" || coachOn)} deskUsd={planEligible ? buyUsd : undefined} />
+                  c && (
+                    <Runner
+                      step={s}
+                      coin={c}
+                      go={active === i}
+                      onDone={(o2) => onStepDone(i, o2)}
+                      wantEntry={planEligible && (planChoice !== "none" || coachOn)}
+                      deskUsd={planEligible ? buyUsd : undefined}
+                      slippageBps={slippageBps}
+                      afterDip={dipBefore(i) >= 0 ? (outcomes[dipBefore(i)]?.orderId ?? null) : undefined}
+                    />
+                  )
                 ))}
             </li>
           );
         })}
       </ol>
+      {slippagePct !== undefined && <p className="mt-2 text-[12.5px] text-muted">{`Slippage: up to ${slippagePct}% on every trade in this plan.`}</p>}
       {planEligible && (
         <TradePlanSection
           choice={planChoice}
@@ -1321,7 +1362,11 @@ export function planProblems(steps: CommandStep[], coins: (FoundCoin | undefined
  * `wantEntry`: an Ask Crux plan rides on this buy, so the outcome also carries its transaction. `deskUsd`: the card showed
  * the Desk Check, so the server re-reads its red items right before sending the buy.
  */
-type RunnerProps = { step: TradeStep; coin: FoundCoin; go: boolean; onDone: (o: Outcome) => void; wantEntry?: boolean; deskUsd?: number };
+/**
+ * `slippageBps`: the plan's ("with 5% slippage"), else Crux's. `afterDip`: this exit follows a dip buy in the plan: that
+ * order's id (it waits on it), or null when the dip's order id is unknown (then it isn't placed: it would count from today's price).
+ */
+type RunnerProps = { step: TradeStep; coin: FoundCoin; go: boolean; onDone: (o: Outcome) => void; wantEntry?: boolean; deskUsd?: number; slippageBps?: number; afterDip?: string | null };
 
 /** A wait step: counts down on the card, then lets the next step run. */
 function WaitRunner({ seconds, go, onDone }: { seconds: number; go: boolean; onDone: (o: Outcome) => void }) {
@@ -1407,22 +1452,44 @@ async function unitsOf(held: () => bigint | null | undefined, pct: number, symbo
 }
 
 /** A price order (Solana and BNB Chain coins): Crux watches the price and trades with the page closed. */
-async function placeOrder(place: (o: PlaceCoinOrder[]) => Promise<void>, s: TradeStep, c: FoundCoin, sellUnits: () => Promise<bigint | "all">): Promise<Outcome> {
+async function placeOrder(
+  place: (o: PlaceCoinOrder[]) => Promise<string[]>,
+  s: TradeStep,
+  c: FoundCoin,
+  sellUnits: () => Promise<bigint | "all">,
+  opts: { slippageBps: number; afterDip?: string | null },
+): Promise<Outcome> {
   const chain = c.chain === "bnb" ? "bsc" : c.chain === "base" ? "base" : "solana";
   const price = c.price ?? 0;
   const cashUnits = (usd: number) => (c.chain === "bnb" ? BigInt(Math.round(usd * 1e6)) * BigInt(1_000_000_000_000) : BigInt(Math.round(usd * 1e6)));
-  const base = { chain, coin: c.address, symbol: c.symbol, slippageBps: SLIPPAGE_BPS } as const;
+  const base = { chain, coin: c.address, symbol: c.symbol, slippageBps: opts.slippageBps } as const;
+  // An exit after a dip buy waits on that order and is set from its fill (never from today's price).
+  if (opts.afterDip !== undefined && s.kind !== "dip" && s.kind !== "buy" && s.kind !== "sell") {
+    if (!opts.afterDip) throw new Error("The dip buy's order wasn't placed, so this exit wasn't either.");
+    const linked: PlaceCoinOrder =
+      s.kind === "takeProfit"
+        ? { ...base, kind: "takeProfit", after: opts.afterDip, multiple: s.multiple, pct: s.pct }
+        : s.kind === "stopLoss"
+          ? { ...base, kind: "stopLoss", after: opts.afterDip, dropPct: s.dropPct, pct: s.pct }
+          : s.kind === "trailing"
+            ? { ...base, kind: "trailing", after: opts.afterDip, trailPct: s.trailPct, pct: s.pct }
+            : { ...base, kind: "timed", after: opts.afterDip, afterSeconds: s.afterSeconds, pct: s.pct };
+    const [id] = await place([linked]);
+    return { ok: true, text: "Set. It starts when the dip buy fills, counted from the dip price. Crux does it, even with this page closed.", orderId: id };
+  }
   let order: PlaceCoinOrder;
-  if (s.kind === "takeProfit") order = { ...base, kind: "takeProfit", amount: String(await sellUnits()), trigger: price * s.multiple };
+  if (s.kind === "timedSell") order = { ...base, kind: "timed", amount: String(await sellUnits()), afterSeconds: s.afterSeconds };
+  else if (s.kind === "takeProfit") order = { ...base, kind: "takeProfit", amount: String(await sellUnits()), trigger: price * s.multiple };
   else if (s.kind === "stopLoss") order = { ...base, kind: "stopLoss", amount: String(await sellUnits()), trigger: price * (1 - s.dropPct / 100) };
   else if (s.kind === "trailing") order = { ...base, kind: "trailing", amount: String(await sellUnits()), trailPct: s.trailPct };
   else if (s.kind === "dip") order = { ...base, kind: "dip", amount: cashUnits(s.usd).toString(), trigger: price * (1 - s.dropPct / 100) };
   else throw new Error("Not a price order.");
-  await place([order]);
-  return { ok: true, text: "Order placed. Crux watches the price and trades for you, even with this page closed." };
+  const [id] = await place([order]);
+  return { ok: true, text: s.kind === "timedSell" ? "Timed sell set. Crux sells it then, even with this page closed." : "Order placed. Crux watches the price and trades for you, even with this page closed.", orderId: id };
 }
 
-function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd }: RunnerProps) {
+function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps, afterDip }: RunnerProps) {
+  const slip = slippageBps ?? SLIPPAGE_BPS;
   const t = useSolanaTrading(coin.address);
   const cash = useCashMove();
   const orders = useCoinOrders();
@@ -1438,8 +1505,8 @@ function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd }: RunnerProp
   const usd6 = step.kind === "buy" ? BigInt(Math.round(step.usd * 1e6)) : BigInt(0);
   const { prepare } = t;
   useEffect(() => {
-    if (step.kind === "buy") prepare("buy", usd6, { slippageBps: SLIPPAGE_BPS });
-  }, [prepare, step.kind, usd6]);
+    if (step.kind === "buy") prepare("buy", usd6, { slippageBps: slip });
+  }, [prepare, step.kind, usd6, slip]);
 
   const finish = async (): Promise<Outcome> => {
     const r = await waitFor(() => (result.current.kind === "done" || result.current.kind === "error" ? result.current : null), 90_000);
@@ -1454,7 +1521,7 @@ function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd }: RunnerProp
     async () => {
       if (step.kind === "buy") {
         if (!IS_TESTNET) await cash.ensure("solana", usd6);
-        void t.buy(usd6, { slippageBps: SLIPPAGE_BPS, deskUsd });
+        void t.buy(usd6, { slippageBps: slip, deskUsd });
         const o = await finish();
         if (o.ok) noteBuy();
         const r = result.current;
@@ -1462,17 +1529,18 @@ function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd }: RunnerProp
       }
       if (step.kind === "sell") {
         const before = pnl.current;
-        void t.sell(await unitsOf(() => held.current, step.pct, coin.symbol), { slippageBps: SLIPPAGE_BPS });
+        void t.sell(await unitsOf(() => held.current, step.pct, coin.symbol), { slippageBps: slip });
         return voiced(await finish(), before);
       }
-      return placeOrder(orders.place, step, coin, () => unitsOf(() => held.current, "pct" in step ? step.pct : 100, coin.symbol));
+      return placeOrder(orders.place, step, coin, () => unitsOf(() => held.current, "pct" in step ? step.pct : 100, coin.symbol), { slippageBps: slip, afterDip });
     },
     onDone,
   );
   return null;
 }
 
-function WalletRunner({ step, coin, go, onDone, wantEntry, deskUsd }: RunnerProps) {
+function WalletRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps, afterDip }: RunnerProps) {
+  const slip = slippageBps ?? SLIPPAGE_BPS;
   const chain = coin.chain === "bnb" ? "bnb" : "base";
   const t = useWalletTrading(chain, coin.address);
   const pnl = usePnlNow(coin, t.holdings?.coin?.decimals ?? undefined);
@@ -1488,8 +1556,8 @@ function WalletRunner({ step, coin, go, onDone, wantEntry, deskUsd }: RunnerProp
   const cashUnits = chain === "bnb" ? usd6 * BigInt(1_000_000_000_000) : usd6;
   const { prepare } = t;
   useEffect(() => {
-    if (step.kind === "buy") prepare("buy", cashUnits, SLIPPAGE_BPS);
-  }, [prepare, step.kind, cashUnits]);
+    if (step.kind === "buy") prepare("buy", cashUnits, slip);
+  }, [prepare, step.kind, cashUnits, slip]);
 
   const scan = chain === "bnb" ? "https://bscscan.com/tx/" : "https://basescan.org/tx/";
   const outcome = (r: Awaited<ReturnType<typeof t.buy>>): Outcome => {
@@ -1504,16 +1572,16 @@ function WalletRunner({ step, coin, go, onDone, wantEntry, deskUsd }: RunnerProp
     async () => {
       if (step.kind === "buy") {
         if (!IS_TESTNET) await cash.ensure(chain, usd6);
-        const r = await t.buy(cashUnits, SLIPPAGE_BPS, deskUsd);
+        const r = await t.buy(cashUnits, slip, deskUsd);
         const o = outcome(r);
         if (o.ok) noteBuy();
         return wantEntry && o.ok && r?.kind === "done" ? { ...o, entryTx: r.hash } : o;
       }
       if (step.kind === "sell") {
         const before = pnl.current;
-        return voiced(outcome(await t.sell(await unitsOf(() => held.current, step.pct, coin.symbol), SLIPPAGE_BPS)), before);
+        return voiced(outcome(await t.sell(await unitsOf(() => held.current, step.pct, coin.symbol), slip)), before);
       }
-      return placeOrder(orders.place, step, coin, () => unitsOf(() => held.current, "pct" in step ? step.pct : 100, coin.symbol));
+      return placeOrder(orders.place, step, coin, () => unitsOf(() => held.current, "pct" in step ? step.pct : 100, coin.symbol), { slippageBps: slip, afterDip });
     },
     onDone,
   );

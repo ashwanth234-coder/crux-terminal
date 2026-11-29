@@ -56,7 +56,7 @@ export type CopyRule = {
 };
 
 export type Reply =
-  | { kind: "plan"; steps: CommandStep[] }
+  | { kind: "plan"; steps: CommandStep[]; /** "with 5% slippage": every trade in the plan. */ slippagePct?: number }
   /** "hi", "help", "what can you do": a friendly menu of what Crux can do. */
   | { kind: "help"; greeting: boolean }
   /** "what do I hold?", "how am I doing?": the coins in the one balance with profit / loss. */
@@ -120,7 +120,7 @@ export function readQuestion(raw: string): Reply | null {
   if (/^(help|menu|options|commands|\?)$/.test(t) || /\bwhat can (you|crux) do\b|\bhow (does this|do i use this|does it) work\b|\bwhat (else )?can i (say|ask|do)\b/.test(t)) return { kind: "help", greeting: false };
   if (/\bcancel (all |every |my |all my )?(open )?orders?\b/.test(t)) return { kind: "orders", cancel: true };
   // A message that trades ("…sell when my profit reaches 20%") is a command, not a question.
-  if (!/^what (do|did) i\b/.test(t) && /\b(buy|ape|sell|dump|scan|snipe|copy|follow|take profit|stop loss|tp|sl)\b/.test(t)) return null;
+  if (!/^what (do|did) i\b/.test(t) && /\b(buy|ape|sell|dump|scan|snipe|copy|follow|take profit|stop loss|tp|sl|trail(?:ing)?)\b|\bcut\s+(?:my\s+)?loss/.test(t)) return null;
   if (/\b(my|open|show|list|see|check)\s+(my\s+)?(open\s+)?orders\b/.test(t) || /^orders$/.test(t)) return { kind: "orders", cancel: false };
   if (
     /\bwhat (do|did) i (hold|have|own|buy|bought)\b|\bhow am i doing\b|\bhow('?s| is| are) my\b|\bmy (coins|bags?|holdings|portfolio|positions|pnl|p&l|p\/l|profits?|losses)\b|^(portfolio|holdings|positions|pnl|bags?)$/.test(t)
@@ -220,7 +220,7 @@ function readCommand(raw: string, template?: string): Reply {
   // Questions about the account and the market come first (they name no coin, and "hi" mustn't vanish as filler).
   const q = template ? null : readQuestion(raw);
   if (q) return q;
-  const text = fillTemplate(raw, template);
+  let text = fillTemplate(raw, template);
   if (!text) return { kind: "error", text: "Type what you want to do, or paste a coin's address." };
 
   // "When <wallet> buys a coin, buy it…", "copy <wallet>": copy-trading (checked first: it names an address too).
@@ -237,10 +237,14 @@ function readCommand(raw: string, template?: string): Reply {
     return { kind: "lookup", coin: word.replace(/^\$/, ""), chain: at ? CHAIN_WORDS[at.toLowerCase()] : undefined };
   }
 
+  // "don't buy anything", "never sell": a message that opens by saying NOT to trade is never one.
+  if (/^(?:don'?t|dont|do\s+not|never)\b/i.test(text.trim())) return { kind: "error", text: "Okay, I won't trade anything. Tell me what you'd like to do instead." };
   if (isScan(text)) return readScan(text);
 
   const r = parseCommand(text);
-  if (r.ok) return { kind: "plan", steps: r.steps };
+  if (r.ok) return { kind: "plan", steps: r.steps, ...(r.slippagePct !== undefined ? { slippagePct: r.slippagePct } : {}) };
+  // A question fills its answer into the command as read (the clause it names is in that text).
+  if (r.text) text = r.text;
   if (r.missing?.what === "amount" && r.missing.coin) {
     const coin = r.missing.coin;
     return {
@@ -380,7 +384,10 @@ export function readScan(text: string): Reply {
   const rest = vol ? lower.replace(vol[0], " ") : lower;
 
   // Profit as a percent ("20% profit", "up 50%", "when it reaches 20%"): 20% → sell at 1.2×.
-  const gain = rest.match(/(\d+(?:\.\d+)?)\s?%\s*(?:profit|gain|up)\b/) ?? rest.match(/\b(?:up|profit of|gain of|reaches|hits)\s*\+?(\d+(?:\.\d+)?)\s?%/);
+  const gain =
+    rest.match(/(\d+(?:\.\d+)?)\s?%\s*(?:profit|gain|up)\b/) ??
+    rest.match(/\b(?:up|profit of|gain of|reaches|hits)\s*\+?(\d+(?:\.\d+)?)\s?%/) ??
+    rest.match(/\b(?:tp|take\s+profits?)\s*(?:at|@|of)?\s*\+?(\d+(?:\.\d+)?)\s?%/);
   const rest2 = gain ? rest.replace(gain[0], " ") : rest;
   const usd = rest2.match(/\$\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s?(?:usd[ct]?|dollars?|bucks)\b/);
   const tpx = rest2.match(/(\d+(?:\.\d+)?)\s?x\b/);

@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { relay } from "@/hooks/useSolanaTrading";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 
-export type CoinOrderKind = "dip" | "takeProfit" | "stopLoss" | "trailing";
+export type CoinOrderKind = "dip" | "takeProfit" | "stopLoss" | "trailing" | "timed";
 export type CoinOrderView = {
   id: string;
   chain: "solana" | "bsc" | "base";
@@ -18,8 +18,12 @@ export type CoinOrderView = {
   trailPct?: number;
   peak?: number;
   group?: string;
+  /** Timed sell: when it sells. */
+  fireAt?: number;
+  /** Waiting on a dip buy (set from its fill). */
+  after?: string;
   createdAt: number;
-  status: "open" | "firing" | "filled" | "failed" | "cancelled" | "expired";
+  status: "waiting" | "open" | "firing" | "filled" | "failed" | "cancelled" | "expired";
   firedPrice?: number;
   tx?: string;
   error?: string;
@@ -30,12 +34,19 @@ export type PlaceCoinOrder = {
   coin: string;
   symbol: string;
   kind: CoinOrderKind;
-  /** Buy: cash in the chain's units; sell: coins in base units, or "all". */
-  amount: string;
+  /** Buy: cash in the chain's units; sell: coins in base units, or "all" (none for an exit waiting on a dip buy). */
+  amount?: string;
   trigger?: number;
   trailPct?: number;
   slippageBps: number;
   group?: string;
+  /** Timed sell: how long from now (or from the dip buy it waits on). */
+  afterSeconds?: number;
+  /** An exit waiting on this dip buy, set from its fill: the multiple / drop over or under the dip price, and its share of what the dip bought. */
+  after?: string;
+  multiple?: number;
+  dropPct?: number;
+  pct?: number;
 };
 
 /**
@@ -60,10 +71,12 @@ export function useCoinOrders() {
   });
 
   const place = useCallback(
-    async (orders: PlaceCoinOrder[]) => {
+    async (orders: PlaceCoinOrder[]): Promise<string[]> => {
       const t = await token();
-      for (const o of orders) await relay("/v1/coin-orders/place", { token: t, owner: crux.owner ?? undefined, ...o });
+      const ids: string[] = [];
+      for (const o of orders) ids.push((await relay<{ order: { id: string } }>("/v1/coin-orders/place", { token: t, owner: crux.owner ?? undefined, ...o })).order.id);
       await qc.invalidateQueries({ queryKey: ["coin-orders"] });
+      return ids;
     },
     [token, crux.owner, qc],
   );

@@ -82,8 +82,16 @@ test("timing words become a wait step, never a coin", () => {
     { kind: "wait", seconds: 120 },
     { kind: "sell", coin: "BT", pct: 100, chain: undefined },
   ]);
-  assert.match(fails("buy $5 of BT and sell it in 2 hours"), /between 1 second and 10 minutes/);
-  assert.match(fails("buy $5 of BT and sell it in 20 min"), /between 1 second and 10 minutes/);
+  // Longer than 10 minutes: a timed sell Crux keeps on its server (the page may close).
+  assert.deepEqual(steps("buy $5 of BT and sell it in 2 hours"), [
+    { kind: "buy", coin: "BT", usd: 5, chain: undefined },
+    { kind: "timedSell", coin: "BT", afterSeconds: 7200, pct: 100 },
+  ]);
+  assert.deepEqual(steps("buy $5 of BT and sell it in 20 min"), [
+    { kind: "buy", coin: "BT", usd: 5, chain: undefined },
+    { kind: "timedSell", coin: "BT", afterSeconds: 1200, pct: 100 },
+  ]);
+  assert.match(fails("buy $5 of BT and wait 2 hours"), /up to 10 minutes/);
   assert.equal(describeStep({ kind: "wait", seconds: 90 }), "Wait 1 min 30 s (keep this page open)");
 });
 

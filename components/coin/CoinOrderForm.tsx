@@ -8,7 +8,7 @@ import { fmtPrice } from "@/lib/solanaCoins";
 
 export type OrderKind = "market" | CoinOrderKind | "bracket";
 
-const KIND_WORDS: Record<CoinOrderKind, string> = { dip: "Buy the dip", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop" };
+const KIND_WORDS: Record<CoinOrderKind, string> = { dip: "Buy the dip", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
 /** Quick trigger offsets from the price now, in percent. */
 const OFFSETS: Record<"dip" | "takeProfit" | "stopLoss", number[]> = { dip: [-10, -20, -30, -50], takeProfit: [25, 50, 100, 200], stopLoss: [-10, -20, -30, -50] };
 const TRAILS = [5, 10, 20, 30];
@@ -188,7 +188,7 @@ export function CoinOrderForm({
           value={trigger}
           onChange={setTrigger}
           price={price}
-          offsets={OFFSETS[kind === "bracket" ? "takeProfit" : kind]}
+          offsets={OFFSETS[kind === "bracket" || kind === "timed" ? "takeProfit" : kind]}
           tone={kind === "takeProfit" || kind === "bracket" ? "up" : "down"}
         />
       )}
@@ -214,15 +214,23 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
   const { orders, cancel } = useCoinOrders();
   const mine = (orders ?? []).filter((o) => o.coin.toLowerCase() === coin.toLowerCase());
   if (mine.length === 0) return null;
-  const open = mine.filter((o) => o.status === "open" || o.status === "firing");
-  const done = mine.filter((o) => o.status !== "open" && o.status !== "firing").slice(0, 4);
+  const live = (o: CoinOrderView) => o.status === "open" || o.status === "firing" || o.status === "waiting";
+  const open = mine.filter(live);
+  const done = mine.filter((o) => !live(o)).slice(0, 4);
   const what = (o: CoinOrderView) =>
     o.kind === "dip"
       ? `$${(Number(BigInt(o.amount)) / 10 ** cashDecimals).toFixed(2)}`
-      : o.amount === "all"
+      : o.amount === "all" || o.status === "waiting"
         ? `all $${o.symbol}`
         : `${(Number(BigInt(o.amount)) / 10 ** decimals).toLocaleString("en-US", { maximumFractionDigits: 2 })} $${o.symbol}`;
-  const at = (o: CoinOrderView) => (o.kind === "trailing" ? `${o.trailPct}% under the high${o.peak ? ` (${fmtPrice(o.peak * (1 - (o.trailPct ?? 0) / 100))} now)` : ""}` : `at ${fmtPrice(o.trigger ?? 0)}`);
+  const at = (o: CoinOrderView) =>
+    o.status === "waiting"
+      ? "once the dip buy fills (counted from the dip price)"
+      : o.kind === "timed"
+        ? `at ${new Date(o.fireAt ?? 0).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
+        : o.kind === "trailing"
+          ? `${o.trailPct}% under the high${o.peak ? ` (${fmtPrice(o.peak * (1 - (o.trailPct ?? 0) / 100))} now)` : ""}`
+          : `at ${fmtPrice(o.trigger ?? 0)}`;
   return (
     <section className="mt-3 rounded-xl border border-line bg-panel p-4">
       <p className="text-[11px] uppercase tracking-[0.14em] text-dim">Your orders</p>
@@ -234,7 +242,7 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
               {o.group && <span className="text-dim"> · paired</span>}
               {o.status === "firing" && <span className="text-signal"> · trading now…</span>}
             </span>
-            {o.status === "open" && (
+            {(o.status === "open" || o.status === "waiting") && (
               <button type="button" onClick={() => void cancel(o.group ? open.filter((x) => x.group === o.group).map((x) => x.id) : [o.id])} className="shrink-0 text-[11.5px] text-dim underline decoration-line-2 hover:text-chrome">
                 Cancel
               </button>
