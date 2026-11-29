@@ -107,12 +107,13 @@ export function CommandButton({ className = "" }: { className?: string }) {
           setMounted(true);
           setOpen(true);
         }}
-        className={`${buttonClass("outline", "sm", "gap-2 px-3")} ${className}`}
+        className={`group ${buttonClass("outline", "sm", "gap-2 px-3")} ${className}`}
         aria-label="Ask Crux what to trade"
       >
-        <span aria-hidden="true">›_</span>
+        {/* The Crux X: turns and glows on hover, and keeps turning while Crux works. */}
+        <CruxMark className={`h-3.5 w-3.5 text-signal ${working ? "crux-thinking" : "crux-hover-turn"}`} />
         <span>Ask Crux</span>
-        {working ? <CruxMark className="crux-thinking h-3 w-3 text-signal" /> : <kbd className="hidden rounded border border-line-2 px-1 font-mono text-[10.5px] text-dim lg:inline">Ctrl K</kbd>}
+        <kbd className="hidden rounded border border-line-2 px-1 font-mono text-[10.5px] text-dim lg:inline">Ctrl K</kbd>
       </button>
       {mounted && <CommandPanel open={open} onClose={() => setOpen(false)} onWorking={setWorking} />}
     </>
@@ -198,6 +199,18 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
       }
       const cruxMsg: Msg = { id: nextId.current++, from: "crux", reply, command: fillTemplate(t, template) };
       setMsgs((m) => [...m, you, cruxMsg]);
+      // An instant answer still gets a beat of the turning X, so the trader sees Crux react.
+      const beat = -cruxMsg.id;
+      setBusy((b) => new Set(b).add(beat));
+      setTimeout(
+        () =>
+          setBusy((b) => {
+            const next = new Set(b);
+            next.delete(beat);
+            return next;
+          }),
+        1_300,
+      );
       setTemplate(reply.kind === "ask" ? reply.template : undefined);
       setInput("");
     },
@@ -217,7 +230,19 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
   }, []);
 
   return (
-    <Modal open={open} onClose={onClose} title="Ask Crux" subtitle="Talk to Crux like a trading desk. Nothing happens until you confirm." size="lg">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Ask Crux"
+      subtitle="Talk to Crux like a trading desk. Nothing happens until you confirm."
+      size="lg"
+      // The Crux X: turns while Crux works (thinking, scanning, buying); a turn on hover otherwise.
+      titleIcon={
+        <span className="group inline-grid place-items-center" aria-hidden="true">
+          <CruxMark className={`h-5 w-5 text-signal ${busy.size > 0 ? "crux-thinking" : "crux-hover-turn"}`} />
+        </span>
+      }
+    >
       <div className="mt-4 flex max-h-[min(60svh,560px)] flex-col gap-3 overflow-y-auto pr-1">
         {/* The coach: what it would look at in your coins (on for allowlisted logins with ASK_CRUX_COACH=on). */}
         <CoachCards onCommand={send} />

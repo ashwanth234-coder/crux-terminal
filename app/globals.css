@@ -245,6 +245,16 @@ a {
   animation: crux-think 1.3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
   transform-origin: 50% 50%;
 }
+/* At rest it glows softly; hovering its button (or the chat's title) makes it turn. */
+.crux-hover-turn {
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--signal) 45%, transparent));
+  transition: filter 200ms ease;
+}
+.group:hover .crux-hover-turn,
+.group:focus-visible .crux-hover-turn {
+  animation: crux-think 1.3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {
