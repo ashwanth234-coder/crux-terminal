@@ -9,6 +9,8 @@ import { RELAY_URL } from "@/lib/readCache";
 import { AI_HISTORY, assistantTurn, cardsToReplies, goesToAi, pageCoin, type AiAnswer, type AiTurn } from "@/lib/askAi";
 import { Modal } from "@/components/ui/Modal";
 import { buttonClass } from "@/components/ui/Button";
+import { CruxMark } from "@/components/site/Logo";
+import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { useCashMove } from "@/hooks/useCashMove";
 import { useCoinOrders, type PlaceCoinOrder } from "@/hooks/useCoinOrders";
@@ -110,7 +112,7 @@ export function CommandButton({ className = "" }: { className?: string }) {
       >
         <span aria-hidden="true">›_</span>
         <span>Ask Crux</span>
-        {working ? <span className="h-2 w-2 animate-pulse rounded-full bg-signal" aria-label="working" /> : <kbd className="hidden rounded border border-line-2 px-1 font-mono text-[10.5px] text-dim lg:inline">Ctrl K</kbd>}
+        {working ? <CruxMark className="crux-thinking h-3 w-3 text-signal" /> : <kbd className="hidden rounded border border-line-2 px-1 font-mono text-[10.5px] text-dim lg:inline">Ctrl K</kbd>}
       </button>
       {mounted && <CommandPanel open={open} onClose={() => setOpen(false)} onWorking={setWorking} />}
     </>
@@ -170,6 +172,7 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
       if (typed && aiOn && crux.loggedIn && goesToAi(reply, aiTurns.current.length > 0, template !== undefined)) {
         const id = nextId.current++;
         setMsgs((m) => [...m, you, { id, from: "crux", reply: { kind: "thinking" } }]);
+        setBusy((b) => new Set(b).add(id));
         setTemplate(undefined);
         setInput("");
         const turns = [...aiTurns.current, { role: "user" as const, text: t }].slice(-AI_HISTORY);
@@ -185,6 +188,11 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
             shown = reply.kind === "ask" ? reply : { kind: "error", text: (e as Error).message || "Ask Crux couldn't answer just now. Try again in a moment." };
           }
           setMsgs((m) => m.map((x) => (x.id === id ? { ...x, reply: shown, command: t } : x)));
+          setBusy((b) => {
+            const next = new Set(b);
+            next.delete(id);
+            return next;
+          });
         })();
         return;
       }
@@ -195,6 +203,8 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
     },
     [template, aiOn, crux.loggedIn, getAccessToken, pathname],
   );
+
+  const voice = useVoiceInput({ onText: setInput, onDone: (said) => send(said) });
 
   const markBusy = useCallback((id: number, on: boolean) => {
     setBusy((b) => {
@@ -245,14 +255,31 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
           ref={box}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={template ? "Type your answer…" : "Type a trade or paste a coin's address"}
+          placeholder={voice.listening ? "Listening… say your trade" : template ? "Type your answer…" : "Type a trade or paste a coin's address"}
           aria-label="Message to Crux"
           className="h-11 min-w-0 flex-1 rounded-lg border border-line-2 bg-transparent px-3 text-[14px] text-chrome placeholder:text-dim focus:border-signal focus:outline-none"
         />
+        {voice.supported && (
+          <button
+            type="button"
+            onClick={voice.listening ? voice.stop : voice.start}
+            aria-label={voice.listening ? "Stop listening" : "Talk to Crux"}
+            title={voice.listening ? "Stop listening" : "Talk to Crux"}
+            aria-pressed={voice.listening}
+            className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition-colors ${voice.listening ? "border-signal text-signal" : "border-line-2 text-muted hover:border-chrome/40 hover:text-chrome"}`}
+          >
+            {voice.listening && <span className="absolute inset-0 animate-ping rounded-lg border border-signal/60" aria-hidden="true" />}
+            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="9" y="3" width="6" height="11" rx="3" />
+              <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
+            </svg>
+          </button>
+        )}
         <button type="submit" disabled={input.trim() === ""} className={buttonClass("primary", "sm", "h-11")}>
           Send
         </button>
       </form>
+      {voice.error && <p className="mt-1.5 text-[12px] text-down">{voice.error}</p>}
     </Modal>
   );
 }
@@ -262,6 +289,23 @@ function coinOfReply(r: Reply): string | undefined {
   if (r.kind === "lookup" || r.kind === "creator" || r.kind === "creatorCoins" || r.kind === "initials") return r.coin;
   if (r.kind === "plan") return r.steps.find((s) => s.kind !== "wait")?.coin as string | undefined;
   return undefined;
+}
+
+const THINKING_LINES = ["Thinking…", "Looking at live coins…", "Checking the numbers…", "Checking for warning signs…", "Putting your plan together…"];
+
+/** Ask Crux at work: the Crux X turns and glows, with a line on what it's doing. */
+function Thinking() {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setI((n) => Math.min(n + 1, THINKING_LINES.length - 1)), 2_500);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <p className="flex items-center gap-2.5 text-muted" role="status">
+      <CruxMark className="crux-thinking h-4 w-4 shrink-0 text-signal" />
+      <span>{THINKING_LINES[i]}</span>
+    </p>
+  );
 }
 
 /** A plain reply: text, then buttons that send a command. */
@@ -333,7 +377,7 @@ function CruxReply({ reply, onCommand, onBusy, onMissingCoin }: { reply: Reply; 
     case "initials":
       return <InitialsCard coin={reply.coin} chain={reply.chain} onCommand={onCommand} />;
     case "thinking":
-      return <p className="animate-pulse text-muted">Thinking…</p>;
+      return <Thinking />;
     case "coins":
       return <CoinsCard title={reply.title} chain={reply.chain} coins={reply.coins} onCommand={onCommand} />;
     case "ai":
