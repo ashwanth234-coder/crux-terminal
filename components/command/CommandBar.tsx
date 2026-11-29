@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
@@ -92,7 +92,10 @@ export function CommandButton({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [working, setWorking] = useState(false);
+  // On the Crux Desk page the desk is the page: no header button, and Ctrl/⌘+K leaves the page's box to it.
+  const onDeskPage = usePathname() === DESK_PATH;
   useEffect(() => {
+    if (onDeskPage) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -113,7 +116,8 @@ export function CommandButton({ className = "" }: { className?: string }) {
       window.removeEventListener(OPEN_DESK_EVENT, show);
       window.clearTimeout(fromLink);
     };
-  }, []);
+  }, [onDeskPage]);
+  if (onDeskPage) return null;
   return (
     <>
       <button
@@ -149,7 +153,32 @@ function useAskCruxAi(): boolean {
 /** `at`: when it was said (for the chat's memory). */
 type Msg = { id: number; from: "you" | "crux"; text?: string; options?: ChatOption[]; reply?: Reply; command?: string; at?: number };
 
-function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: () => void; onWorking: (w: boolean) => void }) {
+export const DESK_PATH = "/desk";
+
+/** Crux Desk as its own page (/desk): the same desk as the header's, laid out full width. */
+export function CruxDeskPage() {
+  const noop = useCallback(() => {}, []);
+  return <CommandPanel page open onClose={noop} onWorking={noop} />;
+}
+
+type FrameProps = { page: boolean; open: boolean; onClose: () => void; title: string; subtitle: string; size: "lg"; titleIcon: ReactNode; children: ReactNode };
+
+/** The desk in a popup (header button, Ctrl/⌘+K) or as the page itself (/desk). */
+function DeskFrame({ page, children, ...modal }: FrameProps) {
+  if (!page) return <Modal {...modal}>{children}</Modal>;
+  return (
+    <section aria-label={modal.title} className="mx-auto w-full max-w-3xl px-4 pb-16 pt-24 sm:px-8 md:pt-28">
+      <h1 className="flex items-center gap-3 font-display text-[clamp(2rem,6vw,3rem)] text-bright">
+        {modal.titleIcon}
+        {modal.title}
+      </h1>
+      <p className="mt-2 text-[15px] text-muted">{modal.subtitle}</p>
+      <div className="mt-6 rounded-2xl border border-line-2 bg-panel p-4 shadow-[0_0_60px_-20px_var(--gold)] md:p-6">{children}</div>
+    </section>
+  );
+}
+
+function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolean; onClose: () => void; onWorking: (w: boolean) => void; page?: boolean }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, from: "crux", text: "Hi! Tell me what to trade, or paste a coin's address and I'll check it for you.", options: STARTERS }]);
   const [input, setInput] = useState("");
   const [template, setTemplate] = useState<string | undefined>(undefined);
@@ -257,7 +286,8 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
   }, []);
 
   return (
-    <Modal
+    <DeskFrame
+      page={page}
       open={open}
       onClose={onClose}
       title="Crux Desk"
@@ -266,11 +296,11 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
       // The Crux X: turns while Crux works (thinking, scanning, buying); a turn on hover otherwise.
       titleIcon={
         <span className="group inline-grid place-items-center" aria-hidden="true">
-          <CruxMark className={`h-5 w-5 text-signal ${busy.size > 0 ? "crux-thinking" : "crux-hover-turn"}`} />
+          <CruxMark className={`${page ? "h-8 w-8 text-gold" : "h-5 w-5 text-signal"} ${busy.size > 0 ? "crux-thinking" : "crux-hover-turn"}`} />
         </span>
       }
     >
-      <div className="mt-4 flex max-h-[min(60svh,560px)] flex-col gap-3 overflow-y-auto pr-1">
+      <div className={`flex flex-col gap-3 overflow-y-auto pr-1 ${page ? "max-h-[max(360px,calc(100svh-360px))] min-h-[300px]" : "mt-4 max-h-[min(60svh,560px)]"}`}>
         {/* The coach: what it would look at in your coins (on for allowlisted logins with ASK_CRUX_COACH=on). */}
         <CoachCards onCommand={send} />
         {/* What was said before (this browser keeps it): text only, so nothing from before can run again. */}
@@ -357,7 +387,7 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
         </button>
       </form>
       {voice.error && <p className="mt-1.5 text-[12px] text-down">{voice.error}</p>}
-    </Modal>
+    </DeskFrame>
   );
 }
 

@@ -136,7 +136,7 @@ function BatchDiscover() {
       ) : error && launches.length === 0 ? (
         <Empty title={`${NETWORK_NAME} is not answering.`} body="The launch list could not be read. It retries on its own every few seconds." />
       ) : launches.length === 0 ? (
-        <Empty title="No markets yet." body="Launch a token to open the first uniform-price batch auction." action />
+        <Empty title="No markets yet." body="Launch a coin to start the list." action />
       ) : (
         <>
           <table className="w-full table-fixed border-t border-line text-left">

@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import { ArrowUpRight } from "@/components/ui/Button";
 import { CruxMark } from "./Logo";
 import { TERMINAL_HREF } from "@/lib/site";
-import { openCruxDesk } from "@/lib/cruxDesk";
 
 /**
  * The three ways in, as big doors on the landing page: launch a coin, trade in the terminal, tell Crux Desk what to
@@ -18,7 +17,7 @@ const DOORS: Door[] = [
     key: "launch",
     name: "Launchpad",
     title: "Launch a coin",
-    body: "Free, no gas. Pair it with ETH or with dollars. Creators earn 30% of trading fees.",
+    body: "Free, no gas. It trades from the first second, and creators earn 30% of trading fees.",
     cta: "Launch a coin",
     glow: "from-signal/25",
     ring: "hover:border-signal/70 hover:shadow-[0_0_40px_-8px_var(--signal)]",
@@ -62,7 +61,7 @@ const DOORS: Door[] = [
 ];
 
 const card =
-  "group relative flex min-h-[220px] flex-col overflow-hidden rounded-2xl border border-line-2 bg-panel p-6 text-left transition duration-300 hover:-translate-y-1 md:min-h-[250px] md:p-7";
+  "group relative flex min-h-[190px] flex-col overflow-hidden rounded-2xl border border-line-2 bg-panel p-5 text-left transition duration-300 hover:-translate-y-1 md:min-h-[200px] md:p-6";
 
 function Inside({ d }: { d: Door }) {
   return (
@@ -72,9 +71,9 @@ function Inside({ d }: { d: Door }) {
         <span className="grid h-11 w-11 place-items-center rounded-xl border border-line-2 bg-panel-2">{d.mark}</span>
         <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">{d.name}</span>
       </span>
-      <span className="relative mt-6 block text-[24px] font-semibold leading-tight text-bright md:text-[27px]">{d.title}</span>
-      <span className="relative mt-3 block flex-1 text-[14.5px] leading-relaxed text-muted">{d.body}</span>
-      <span className="relative mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-chrome">
+      <span className="relative mt-4 block text-[22px] font-semibold leading-tight text-bright md:text-[25px]">{d.title}</span>
+      <span className="relative mt-2 block flex-1 text-[14.5px] leading-relaxed text-muted">{d.body}</span>
+      <span className="relative mt-4 inline-flex items-center gap-2 text-[15px] font-semibold text-chrome">
         {d.cta} <ArrowUpRight />
       </span>
     </>
@@ -96,9 +95,9 @@ export function ProductDoors({ className = "" }: { className?: string }) {
               <Inside d={d} />
             </a>
           ) : (
-            <button type="button" onClick={openCruxDesk} className={`${card} ${d.ring} w-full`}>
+            <Link href="/desk" className={`${card} ${d.ring} w-full`}>
               <Inside d={d} />
-            </button>
+            </Link>
           )}
         </li>
       ))}

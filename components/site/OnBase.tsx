@@ -1,25 +1,25 @@
 import { Chapter } from "./Chapter";
 import { IS_TESTNET } from "@/lib/network";
 
-// Built on Base, in four short claims.
+// What keeps a first-timer safe, in four short claims (each one is in the product today).
 const PARTS = [
-  { n: "01", title: "One pool.", body: "Every coin has one Uniswap pool on Base. Same price on every chain.", tag: "Uniswap · Base" },
-  { n: "02", title: "Fills in seconds.", body: "Every trade fills on Base in about 3 seconds.", tag: "~3 s fills" },
-  { n: "03", title: "Your account, your wallet.", body: "Money only ever leaves to the wallet you choose.", tag: "Smart account" },
-  { n: "04", title: "Fair by contract.", body: "Optional one-price opening. Creator coins vest on-chain.", tag: "Anti-sniper · Vesting" },
+  { n: "01", title: "Checked before you buy.", body: "Every coin page and every Crux Desk scan checks the coin first: can it be sold, is there a tax, can more be printed.", tag: "Coin checks" },
+  { n: "02", title: "Nothing trades without you.", body: "Crux Desk shows you the plan, then waits. A trade only happens when you confirm it.", tag: "Confirm first" },
+  { n: "03", title: "Told when the creator sells.", body: "Hold a coin and Crux tells you the moment its creator sells. You decide what to do.", tag: "Creator alerts" },
+  { n: "04", title: "Your money, your wallet.", body: "Sign in with email or Google. Money only ever leaves to the wallet you choose.", tag: "Your own wallets" },
 ];
 
 const FACTS = [
-  { value: IS_TESTNET ? "5" : "3", label: "chains" },
-  { value: "1", label: "pool per coin" },
-  { value: "~3 s", label: "fills" },
-  { value: "30%", label: "of fees to creators" },
+  { value: IS_TESTNET ? "5" : "3", label: "chains live" },
+  { value: "$0", label: "gas to pay" },
+  { value: "0.5 s", label: "Base trades to your chart" },
+  { value: "24/7", label: "exits, page closed or not" },
 ];
 
-/** Built on Base: four claims and the numbers. */
+/** Built for first-timers: four safety claims and the numbers. */
 export function OnBase() {
   return (
-    <Chapter id="base" title="Built on Base." intro="Every trade settles on Base.">
+    <Chapter id="base" title="Built for your first trade." intro="Crux checks the coin, shows you the plan and waits for you. Built on Base.">
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {PARTS.map((p) => (
           <li key={p.n} className="flex flex-col rounded-xl border border-line bg-panel p-6">

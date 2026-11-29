@@ -10,7 +10,8 @@ import { IS_TESTNET } from "@/lib/network";
 // Only destinations that exist: no legal pages have been published yet.
 const LINKS = [
   { label: "Discover", href: "/discover" },
-  { label: "Protocol", href: "/#protocol" },
+  { label: "Crux Desk", href: "/desk" },
+  { label: "How launches work", href: "/#protocol" },
   ...(IS_TESTNET ? [{ label: "Docs", href: "/alpha-guide" }] : []),
   { label: "API", href: "/developers" },
   { label: "Settler on Basescan", href: `${TESTNET_EXPLORER}/address/${SETTLER}` },

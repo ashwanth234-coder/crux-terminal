@@ -30,10 +30,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Crux — One account. Every chain.",
   description:
-    `One CRUX Account, funded from Base, Ethereum, Solana, BNB Chain or Arbitrum, to launch and trade with no gas and no bridges. Every trade settles in one pool on Base. Fair one-price launch openings, liquidity locked forever.${IS_TESTNET ? ` Testnet on ${NETWORK_NAME}.` : ""}`,
+    `Crux is a launchpad and terminal: one account for Base, Solana and BNB Chain coins. Add money once, launch and trade with no gas and no bridges, set exits that keep running, or tell Crux Desk what to trade.${IS_TESTNET ? ` Testnet on ${NETWORK_NAME}.` : ""}`,
   openGraph: {
     title: "Crux — One account. Every chain.",
-    description: "Deposit from any chain. Launch and trade from one account. Fair from the first second.",
+    description: "Launchpad and terminal. One account for Base, Solana and BNB Chain. Launch, trade, or tell Crux Desk what to buy.",
     type: "website",
   },
   twitter: { card: "summary_large_image" },

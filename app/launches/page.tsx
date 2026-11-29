@@ -6,7 +6,7 @@ import { NETWORK_LONG } from "@/lib/network";
 
 export const metadata: Metadata = {
   title: "Launches · Crux",
-  description: `Every Crux token launch on ${NETWORK_LONG}: live uniform-price batch auctions, graduations and refunds.`,
+  description: `Every Crux token launch on ${NETWORK_LONG}: on its curve, graduated to Uniswap, or still to come.`,
 };
 
 export default function LaunchesPage() {
