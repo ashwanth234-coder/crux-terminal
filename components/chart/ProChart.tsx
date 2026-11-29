@@ -66,6 +66,7 @@ import { useChartLayoutSync } from "./useChartLayoutSync";
 import { Toolbar } from "./Toolbar";
 import { NETWORK_LONG, NETWORK_NAME } from "@/lib/network";
 import { useRemoteChart, type RemoteCoin } from "@/hooks/useRemoteChart";
+import { useChartEntry } from "@/lib/chartEntry";
 
 /** A new chart in a multi-chart layout starts on a different timeframe: auto, 1 minute, 15 minutes, 1 hour. */
 const SLOT_INTERVALS: (number | "auto")[] = ["auto", 60, 900, 3_600];
@@ -300,6 +301,8 @@ export function ProChart({
   const savedIndex = savedWallets.index;
   const savedEvents = savedWallets.events;
   const kols = useKolTrades(remote?.network ?? null, remote?.token ?? null);
+  // Another chain's coin: your average entry from its ticket (lib/chartEntry), while you hold it.
+  const remoteEntry = useChartEntry(remote?.network ?? null, remote?.token ?? null);
   const kolTrades = kols.trades;
   const rcGraduatedAt = remote ? rc.graduatedAt : null;
   const swapData = useThrottled(remote ? rc.swapData : swaps.data, redrawMs);
@@ -783,6 +786,8 @@ export function ProChart({
     // panel). Shown whether or not your swaps are marked on the candles.
     if (!marksHidden && mine.balance > 0 && mine.entry !== null) {
       lines.push({ price: mine.entry * k, color: "#4cc9f0", title: "Avg entry" });
+    } else if (!marksHidden && remote && remoteEntry !== null) {
+      lines.push({ price: remoteEntry * k, color: "#4cc9f0", title: "Avg entry" });
     }
     // Your standing orders on this token, where they'd fire (a trailing stop where it stands now).
     if (settings.showOrders && !marksHidden) {
@@ -826,7 +831,7 @@ export function ProChart({
         return time === null ? [] : [{ time, text: m.text, color: m.color, price: m.price }];
       }),
     );
-  }, [engine, candles, k, fmt, minMove, config.type, drawnStudies, config.alerts, settings, marksHidden, gradPrice, mine, standingOrders, auction.token, auction.settledAt, graduatedAt, external, market.protectedUntil, vestDays, interval, remote, rcGraduatedAt]);
+  }, [engine, candles, k, fmt, minMove, config.type, drawnStudies, config.alerts, settings, marksHidden, gradPrice, mine, standingOrders, auction.token, auction.settledAt, graduatedAt, external, market.protectedUntil, vestDays, interval, remote, rcGraduatedAt, remoteEntry]);
 
   // Your trades on their way are drawn in the candles themselves (drawnCandles above), so the separate overlay candle
   // stays off. This takes each one off the list once its real trade is on the chart: the moment a trade with its hash

@@ -19,6 +19,7 @@ import { useBuyCheck } from "@/hooks/useBuyCheck";
 import { useEarlyFee } from "@/hooks/useEarlyFee";
 import { buyClear, type BuyCheck } from "@/lib/buySafety";
 import { pnlOf, pnlText } from "@/lib/pnl";
+import { setChartEntry } from "@/lib/chartEntry";
 
 type Side = "buy" | "sell";
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -90,6 +91,12 @@ function Ticket(v: Venue) {
   const heldCoins = Number(v.held) / scale;
   const heldUsd = v.price !== undefined ? heldCoins * v.price : null;
   const n = Number(amount) || 0;
+  // The chart's "Avg entry" line while you hold the coin (lib/chartEntry).
+  const chartEntry = heldCoins > 0 && v.entry !== undefined ? v.entry : null;
+  useEffect(() => {
+    setChartEntry(v.chain, v.coin, chartEntry);
+    return () => setChartEntry(v.chain, v.coin, null);
+  }, [v.chain, v.coin, chartEntry]);
   // Buy: the box is dollars. Sell: coins (Max fills the whole bag, sold as "all" so nothing is left behind).
   const sellAll = side === "sell" && n > 0 && n >= heldCoins;
   const sellUnits = side === "sell" && n > 0 ? (sellAll ? ("all" as const) : BigInt(Math.floor(n * scale))) : null;
@@ -198,9 +205,12 @@ function Ticket(v: Venue) {
                   disabled={v.busy || v.held === BigInt(0)}
                   onPointerEnter={() => v.held > BigInt(0) && v.prepare("sell", pct(p), bps)}
                   onClick={() => (instant ? v.sell(pct(p), bps) : setAmount(String(p >= 100 ? heldCoins : (heldCoins * p) / 100)))}
-                  className="h-9 rounded-lg border border-down/40 font-mono text-[12.5px] text-down transition-colors hover:border-down hover:bg-down/[0.06] disabled:opacity-35"
+                  title={heldUsd !== null && heldUsd > 0 ? `Sell ${p >= 100 ? "all" : `${p}%`}: about ${usdShort((heldUsd * Math.min(p, 100)) / 100)} before fees` : undefined}
+                  className="flex h-11 flex-col items-center justify-center rounded-lg border border-down/40 font-mono text-[12.5px] leading-tight text-down transition-colors hover:border-down hover:bg-down/[0.06] disabled:opacity-35"
                 >
                   {p >= 100 ? "All" : `${p}%`}
+                  {/* What it brings in at today's price, before fees and price impact. */}
+                  {heldUsd !== null && heldUsd > 0 && <span className="text-[10.5px] text-down/75">≈{usdShort((heldUsd * Math.min(p, 100)) / 100)}</span>}
                 </button>
               ))}
         </div>
@@ -366,6 +376,9 @@ function SafetyPanel({ check, symbol, asking, note, onAccept, onCancel }: { chec
     </div>
   );
 }
+
+/** A sell button's takings, short: "$0.84", "$12.40", "$1.2k". */
+const usdShort = (x: number) => (x >= 1_000 ? "$" + (x / 1_000).toFixed(1) + "k" : x >= 0.01 ? "$" + x.toFixed(2) : "<$0.01");
 
 /** Profit or loss on the bag against what it cost (green up, red down), with the average entry. */
 function PnlLine({ pnl, entry }: { pnl: { usd: number; pct: number }; entry: number }) {
