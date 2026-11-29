@@ -26,6 +26,9 @@ export const miniAppEmbed = {
  */
 export const TERMINAL_HREF = "/terminal";
 
+/** The launch form: Crux V4 coins on Base mainnet (ETH or dollars, early-buyer fee, liquidity locked forever); the V9 curve on testnet. */
+export const LAUNCH_HREF = IS_TESTNET ? "/launch/v9/new" : "/launch/new";
+
 /**
  * Primary navigation: Discover | Launch | Terminal | Portfolio | Protocol | Docs. Launch opens the
  * token launch modal; the rest are routes, absolute so they work on every page.

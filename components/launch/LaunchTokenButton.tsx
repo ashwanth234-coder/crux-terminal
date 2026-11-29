@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, buttonClass } from "@/components/ui/Button";
 import Link from "next/link";
+import { LAUNCH_HREF } from "@/lib/site";
 import { useLaunchModal } from "@/providers/LaunchProvider";
 import { V9_ON } from "@/lib/v9";
 
@@ -23,7 +24,7 @@ export function LaunchTokenButton({
   // Launches are curve launches now: the button opens their form.
   if (V9_ON) {
     return (
-      <Link href="/launch/v9/new" onClick={onOpen} aria-current={current ? "page" : undefined} className={className || buttonClass("outline", "md")}>
+      <Link href={LAUNCH_HREF} onClick={onOpen} aria-current={current ? "page" : undefined} className={className || buttonClass("outline", "md")}>
         {label} {icon && <ArrowUpRight />}
       </Link>
     );

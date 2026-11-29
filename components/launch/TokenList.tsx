@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { LAUNCH_HREF } from "@/lib/site";
 import { useState } from "react";
 import { MajorsTable } from "@/components/launch/MajorsTable";
 import { NotOfficial } from "@/components/ui/NotOfficial";
@@ -43,7 +44,7 @@ export function TokenList() {
             <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.4rem)] text-bright">Discover</h1>
             <p className="mt-1 text-[13px] text-muted">{blurb}</p>
           </div>
-          <Link href="/launch/v9/new" className={buttonClass("primary", "sm", "rounded-lg")}>
+          <Link href={LAUNCH_HREF} className={buttonClass("primary", "sm", "rounded-lg")}>
             Launch a token
           </Link>
         </div>

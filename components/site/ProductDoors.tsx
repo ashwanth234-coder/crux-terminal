@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowUpRight } from "@/components/ui/Button";
 import { CruxMark } from "./Logo";
-import { TERMINAL_HREF } from "@/lib/site";
+import { LAUNCH_HREF, TERMINAL_HREF } from "@/lib/site";
 
 /**
  * The three ways in, as big doors on the landing page: launch a coin, trade in the terminal, tell Crux Desk what to
@@ -17,7 +17,7 @@ const DOORS: Door[] = [
     key: "launch",
     name: "Launchpad",
     title: "Launch a coin",
-    body: "Free, no gas. It trades from the first second, and creators earn 30% of trading fees.",
+    body: "Free, no gas. Pair it with ETH or dollars. Early buyers pay a fee that falls to 1%, and you choose where it goes.",
     cta: "Launch a coin",
     glow: "from-signal/25",
     ring: "hover:border-signal/70 hover:shadow-[0_0_40px_-8px_var(--signal)]",
@@ -86,7 +86,7 @@ export function ProductDoors({ className = "" }: { className?: string }) {
       {DOORS.map((d) => (
         <li key={d.key} className="flex">
           {d.key === "launch" ? (
-            <Link href="/launch/v9/new" className={`${card} ${d.ring} w-full`}>
+            <Link href={LAUNCH_HREF} className={`${card} ${d.ring} w-full`}>
               <Inside d={d} />
             </Link>
           ) : d.key === "terminal" ? (

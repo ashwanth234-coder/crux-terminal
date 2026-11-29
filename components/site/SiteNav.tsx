@@ -18,7 +18,7 @@ const ROW =
  * its mobile menu, the launch pages and the pro terminal. Launch opens the token launch
  * modal. The link for the page you are on is marked current and set in Signal Orange.
  */
-/** The launch form (/launch/v9/new): Launch is the current tab there, not Terminal. */
+/** The launch form (/launch/new, or /launch/v9/new on testnet): Launch is the current tab there, not Terminal. */
 const isLaunchForm = (pathname: string) => /^\/launch(\/v9)?\/new\/?$/.test(pathname);
 
 export function SiteNav({ variant, onNavigate, hide = [] }: { variant: "inline" | "rows"; onNavigate?: () => void; hide?: string[] }) {

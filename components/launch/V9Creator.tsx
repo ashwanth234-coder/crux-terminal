@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { LAUNCH_HREF } from "@/lib/site";
 import { formatUnits, type Address } from "viem";
 import { useConfig, useConnection, useReadContracts, useSwitchChain } from "wagmi";
 import { waitForTransactionReceipt } from "wagmi/actions";
@@ -116,7 +117,7 @@ export function CreatorRewards({ bare = false }: { bare?: boolean } = {}) {
         <p className="mt-3 text-[12.5px] text-dim">Reading your launches…</p>
       ) : mine.length === 0 ? (
         <p className="mt-3 text-[12.5px] text-dim">
-          No launches yet. <Link href="/launch/v9/new" className="text-chrome underline decoration-line-2">Launch a token</Link> to start earning.
+          No launches yet. <Link href={LAUNCH_HREF} className="text-chrome underline decoration-line-2">Launch a token</Link> to start earning.
         </p>
       ) : (
         <div className="mt-4 grid gap-3">

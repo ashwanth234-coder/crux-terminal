@@ -1,19 +1,22 @@
 import { Chapter } from "./Chapter";
 import { IS_TESTNET } from "@/lib/network";
 
-// A launch in three steps, one line each. The mainnet beta launches on Base only, without the fair opening (it needs
-// Crux's own money to fill), so mainnet says what it does today.
-const STEPS = [
+// A launch in three steps, one line each. Mainnet launches Crux V4 coins (/launch/new); testnet the V9 curve.
+const STEPS = IS_TESTNET ? [
   { name: "Launch", body: IS_TESTNET ? "Name it, launch it. Free, no gas. Creators earn 30% of trading fees." : "Name it, launch it on Base. Free, no gas. Creators earn 30% of trading fees.", fact: "Free" },
   IS_TESTNET
     ? { name: "Fair opening", body: "Optional: everyone in the first minute pays the same price. No snipers.", fact: "One price" }
     : { name: "Trade", body: "Buyers trade it from the first second, from cash on Base, Solana or BNB Chain.", fact: "3 chains" },
   { name: "Graduate", body: "Hits its target, moves to Uniswap on Base. Liquidity burned.", fact: "LP burned" },
+] : [
+  { name: "Launch", body: "Name it and pair it with ETH or dollars. Free, no gas. Its address ends in 5afe.", fact: "Free" },
+  { name: "Early fee", body: "Buyers in the first minutes pay an extra fee that falls to the normal 1%. You choose where it goes: to you, to locked liquidity, or to your holders.", fact: "Snipers pay" },
+  { name: "Trade everywhere", body: "Its Uniswap pool on Base opens at launch with liquidity locked forever. Buy it on Crux from the first second.", fact: "Locked forever" },
 ];
 
 const TRUST = IS_TESTNET
   ? ["Creator vests 30 days", "LP burned", "Anti-sniper opening", "Priced in USDC", "Withdraw only to your wallet"]
-  : ["Creator vests 30 days", "LP burned", "Priced in USDC", "Your own wallets", "Launches on Base"];
+  : ["Liquidity locked forever", "Address ends in 5afe", "Early-buyer fee", "ETH or dollars", "Rules can never change"];
 
 export function HowItWorks() {
   return (
