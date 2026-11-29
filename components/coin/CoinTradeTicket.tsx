@@ -19,6 +19,7 @@ import { useBuyCheck } from "@/hooks/useBuyCheck";
 import { useEarlyFee } from "@/hooks/useEarlyFee";
 import { buyClear, type BuyCheck } from "@/lib/buySafety";
 import { pnlOf, pnlText } from "@/lib/pnl";
+import { ShareTrade } from "@/components/coin/ShareTrade";
 import { setChartEntry } from "@/lib/chartEntry";
 
 type Side = "buy" | "sell";
@@ -245,7 +246,7 @@ function Ticket(v: Venue) {
         </span>
       </div>
       {heldCoins > 0 && v.entry !== undefined && v.price !== undefined && v.price > 0 && (
-        <PnlLine pnl={pnlOf(heldCoins, v.price, v.entry)} entry={v.entry} />
+        <PnlLine pnl={pnlOf(heldCoins, v.price, v.entry)} entry={v.entry} symbol={v.symbol} chain={v.chain} paid={heldCoins * v.entry} worth={heldCoins * v.price} />
       )}
 
       {estimate && (
@@ -381,13 +382,18 @@ function SafetyPanel({ check, symbol, asking, note, onAccept, onCancel }: { chec
 const usdShort = (x: number) => (x >= 1_000 ? "$" + (x / 1_000).toFixed(1) + "k" : x >= 0.01 ? "$" + x.toFixed(2) : "<$0.01");
 
 /** Profit or loss on the bag against what it cost (green up, red down), with the average entry. */
-function PnlLine({ pnl, entry }: { pnl: { usd: number; pct: number }; entry: number }) {
+function PnlLine({ pnl, entry, symbol, chain, paid, worth }: { pnl: { usd: number; pct: number }; entry: number; symbol: string; chain: string; paid: number; worth: number }) {
+  const chainName = chain === "solana" ? "Solana" : chain === "bnb" || chain === "bsc" ? "BNB Chain" : "Base";
   return (
-    <p className="mt-1 flex justify-between text-[12px] text-muted">
+    <p className="mt-1 flex items-center justify-between gap-2 text-[12px] text-muted">
       <span>
         Bought at <span className="font-mono text-chrome">{fmtPrice(entry)}</span>
       </span>
-      <span className={`font-mono ${pnl.usd >= 0 ? "text-up" : "text-down"}`}>{pnlText(pnl)}</span>
+      <span className="flex items-center gap-2">
+        <span className={`font-mono ${pnl.usd >= 0 ? "text-up" : "text-down"}`}>{pnlText(pnl)}</span>
+        {/* The bag as a picture to post: what it cost and what it's worth now. */}
+        <ShareTrade card={{ symbol, chain: chainName, title: "Open trade", pnl, facts: [["Paid", usdShort(paid)], ["Worth now", usdShort(worth)]] }} />
+      </span>
     </p>
   );
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { usePositions } from "@/hooks/usePositions";
 import { closedTrades, pnlText, type PositionChain } from "@/lib/pnl";
+import { ShareTrade } from "@/components/coin/ShareTrade";
 
 const DEX: Record<PositionChain, string> = { solana: "solana", bsc: "bsc", base: "base" };
 const PAGE: Record<PositionChain, string> = { solana: "sol", bsc: "bnb", base: "base" };
@@ -57,6 +58,9 @@ export function ClosedTrades() {
               <th className="px-3 py-2 font-normal">Got back</th>
               <th className="px-3 py-2 font-normal">Result</th>
               <th className="px-3 py-2 font-normal">When</th>
+              <th className="px-3 py-2 font-normal">
+                <span className="sr-only">Share</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -72,6 +76,9 @@ export function ClosedTrades() {
                 <td className="px-3 py-2 font-mono">{money(c.gotUsd)}</td>
                 <td className={`px-3 py-2 font-mono ${c.pnl.usd >= 0 ? "text-up" : "text-down"}`}>{pnlText(c.pnl)}</td>
                 <td className="px-3 py-2 text-muted">{new Date(c.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
+                <td className="px-3 py-2 text-right">
+                  <ShareTrade card={{ symbol: nameOf(c), chain: CHAIN[c.chain], title: "Closed trade", pnl: c.pnl, facts: [["Paid", money(c.paidUsd)], ["Got back", money(c.gotUsd)]], at: c.at }} />
+                </td>
               </tr>
             ))}
           </tbody>

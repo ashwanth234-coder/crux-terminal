@@ -46,6 +46,10 @@ export function replyLine(r: Reply): string | null {
       return "Showed what I can do.";
     case "initials":
       return `Took your initials out of ${r.coin}.`;
+    case "alert":
+      return `Offered an alert on ${r.coin}.`;
+    case "alerts":
+      return "Showed your alerts.";
     default:
       return null;
   }

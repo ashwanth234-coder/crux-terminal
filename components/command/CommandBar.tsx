@@ -37,6 +37,7 @@ import { presetPlan, PRESET_NAMES, TEST_FLOOR_NAME, testFloorPlan, watchPlan } f
 import { TradePlanSection, type PlanChoice } from "@/components/command/TradePlanSection";
 import { CoachCards, InitialsCard } from "@/components/command/CoachCards";
 import { CreatorCard, CreatorCoinsCard } from "@/components/command/CreatorCards";
+import { AlertCard, AlertsCard } from "@/components/command/AlertCards";
 import { usePositions } from "@/hooks/usePositions";
 import { entryPrice } from "@/lib/pnl";
 import { noteBuy, noteSell } from "@/lib/coachSession";
@@ -54,7 +55,7 @@ type Outcome = { ok: boolean; text: string; link?: string; entryTx?: string; ord
 
 const STARTERS: ChatOption[] = [
   { label: "buy $5 of BONK", command: "buy $5 of BONK" },
-  { label: "buy $5 of BT and sell it in 1 min", command: "buy $5 of BT and sell it in 1 min" },
+  { label: "tell me if BONK drops 20%", command: "tell me if BONK drops 20%" },
   { label: "scan Solana for 1 hour, buy $5, sell at 2x", command: "scan solana for 1 hour, buy $5 of a coin with 50k volume, sell at 2x" },
   { label: "stop loss 20% on BONK", command: "stop loss 20% on BONK" },
   { label: "copy a wallet's trades", command: "copy a wallet" },
@@ -405,7 +406,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
 
 /** The coin a reply is about (for "it" in the next message), when it names one. */
 function coinOfReply(r: Reply): string | undefined {
-  if (r.kind === "lookup" || r.kind === "creator" || r.kind === "creatorCoins" || r.kind === "initials") return r.coin;
+  if (r.kind === "lookup" || r.kind === "alert" || r.kind === "creator" || r.kind === "creatorCoins" || r.kind === "initials") return r.coin;
   if (r.kind === "plan") return r.steps.find((s) => s.kind !== "wait")?.coin as string | undefined;
   return undefined;
 }
@@ -463,6 +464,10 @@ function CruxReply({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply:
       return <Said text={reply.text} options={reply.options} onCommand={onCommand} />;
     case "error":
       return <Said text={reply.text} tone="error" options={reply.options ?? [{ label: "What can you do?", command: "help" }, ...STARTERS.slice(0, 2)]} onCommand={onCommand} />;
+    case "alert":
+      return <AlertCard ask={reply} onCommand={onCommand} />;
+    case "alerts":
+      return <AlertsCard onCommand={onCommand} />;
     case "creator":
       return <CreatorCard coin={reply.coin} chain={reply.chain} onCommand={onCommand} />;
     case "creatorCoins":

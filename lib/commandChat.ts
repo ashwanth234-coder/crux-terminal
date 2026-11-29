@@ -2,6 +2,7 @@ import { parseCommand, plainSymbols, withoutFiller, type CommandChain, type Comm
 import { deslang } from "./traderSlang.ts";
 import { fixTypos, hasPronoun, numberWords, readCoinQuestion, rephrase, withCoin } from "./understand.ts";
 import { readOffTrack, tooMuch } from "./offTrack.ts";
+import { asksAlertList, readAlert, type AlertAsk } from "./deskAlert.ts";
 
 /**
  * The conversation on top of the command reader (lib/commandIntent): every message gets a reply a trader can act on,
@@ -56,6 +57,9 @@ export type CopyRule = {
 };
 
 export type Reply =
+  /** "tell me when DC hits $50k": a price alert the trader confirms (lib/deskAlert); "my alerts": the list. */
+  | ({ kind: "alert" } & AlertAsk)
+  | { kind: "alerts" }
   | { kind: "plan"; steps: CommandStep[]; /** "with 5% slippage": every trade in the plan. */ slippagePct?: number }
   /** "hi", "help", "what can you do": a friendly menu of what Crux can do. */
   | { kind: "help"; greeting: boolean }
@@ -163,6 +167,12 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
   }
   // Typos and number words first, then everyday phrasing into the plain commands.
   const said = rephrase(numberWords(fixTypos(raw.trim())));
+  // Price alerts read before chat and trades ("tell me when…" isn't a question about a coin).
+  if (asksAlertList(raw)) return { kind: "alerts" };
+  if (readAlert(raw)) {
+    const r = readCommand(raw);
+    return last && hasPronoun(raw) && needsTheCoin(r) ? readCommand(withCoin(raw, last)) : r;
+  }
   // Something Crux doesn't do, the money itself, a problem or plain chat: an honest line and the way back.
   const off = readOffTrack(said, last);
   if (off) return off;
@@ -191,6 +201,7 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
 
 /** A reply that didn't find its coin (it asks which, or took a pronoun for one). */
 function needsTheCoin(r: Reply): boolean {
+  if (r.kind === "alert") return /^(IT|THIS|THAT)$/i.test(r.coin);
   if (r.kind === "ask" || r.kind === "error") return true;
   if (r.kind === "plan") return r.steps.some((s) => s.kind !== "wait" && /^(IT|THIS|THAT|DAT|DIS|ONE|COIN|TOKEN)$/i.test(s.coin));
   if (r.kind === "lookup") return /^(IT|THIS|THAT|DAT|DIS|ONE|COIN|TOKEN)$/i.test(r.coin);
@@ -211,6 +222,14 @@ export function suggestionsFor(text: string): ChatOption[] {
 const COMMON = new Set("i me my you your a an the to of in on at for and or but is are was be do does did can could would should will want wanna need please pls just now then that this it its what whats how why when where who which some any all half more less much many get got buy sell coin coins token tokens price safe dollars bucks usd tell about show give find pull make made creator dev deployer info check know thanks thank hey hi hello yo also like good bad new old today tonight his her their our up down out into from with without there here have has had been am im it's let lets go going gonna wanna kinda really very so too okay ok yes no not dont don't cant can't why help more again thing things stuff bro bruh man dude guys sir fam pls plz something anything everything".split(" "));
 
 function readCommand(raw: string, template?: string): Reply {
+  // A price alert (lib/deskAlert), also as the answer to its own "which coin?".
+  const alertText = template ? fillTemplate(raw, template) : raw;
+  const alert = alertText ? readAlert(alertText) : null;
+  if (alert) {
+    if ("ask" in alert) return { kind: "ask", text: alert.ask };
+    if (!alert.coin || alert.coin === "it") return { kind: "ask", text: "Which coin? Type its name or paste its address.", template: `${alertText.replace(/,\s*coin\s+\S*$/i, "")}, coin {}` };
+    return { kind: "alert", ...alert };
+  }
   // Trader slang first ("ape 5 into bonk", "leave a moon bag", "sl 20"): rewritten into the plain commands below.
   if (!template) {
     const slang = deslang(raw);

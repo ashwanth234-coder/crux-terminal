@@ -38,6 +38,7 @@ export const NAV_LINKS = [
   { label: "Launch", href: null },
   { label: "Terminal", href: TERMINAL_HREF },
   { label: "Portfolio", href: "/portfolio" },
+  { label: "Rewards", href: "/rewards" },
   { label: "Protocol", href: "/#protocol" },
   ...(IS_TESTNET ? ([{ label: "Docs", href: "/alpha-guide" }] as const) : []),
 ] as const;

@@ -11,6 +11,7 @@ import { IS_TESTNET } from "@/lib/network";
 const LINKS = [
   { label: "Discover", href: "/discover" },
   { label: "Crux Desk", href: "/desk" },
+  { label: "Rewards", href: "/rewards" },
   { label: "How launches work", href: "/#protocol" },
   ...(IS_TESTNET ? [{ label: "Docs", href: "/alpha-guide" }] : []),
   { label: "API", href: "/developers" },
