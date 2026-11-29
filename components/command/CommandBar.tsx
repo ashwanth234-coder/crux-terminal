@@ -235,6 +235,8 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
                   onBusy={(on) => markBusy(m.id, on)}
                   // A coin it can't find: the next message (its address) takes the coin word's place in this command.
                   onMissingCoin={(word) => m.command && setTemplate(askForCoin(m.command, word))}
+                  // A scan's coin becomes "it" for the next message ("when it hits 2x sell it").
+                  onCoin={(coin) => (lastCoin.current = coin)}
                 />
               ) : (
                 <Said text={m.text ?? ""} options={m.options} onCommand={send} />
@@ -255,7 +257,7 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
           ref={box}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={voice.listening ? "Listening… say your trade" : template ? "Type your answer…" : "Type a trade or paste a coin's address"}
+          placeholder={voice.listening ? "Listening… say your trade, then pause to send" : template ? "Type your answer…" : "Type a trade or paste a coin's address"}
           aria-label="Message to Crux"
           className="h-11 min-w-0 flex-1 rounded-lg border border-line-2 bg-transparent px-3 text-[14px] text-chrome placeholder:text-dim focus:border-signal focus:outline-none"
         />
@@ -338,7 +340,7 @@ function Choices({ options, onCommand }: { options: ChatOption[]; onCommand: OnC
   );
 }
 
-function CruxReply({ reply, onCommand, onBusy, onMissingCoin }: { reply: Reply; onCommand: OnCommand; onBusy: (on: boolean) => void; onMissingCoin: (word: string) => void }) {
+function CruxReply({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply: Reply; onCommand: OnCommand; onBusy: (on: boolean) => void; onMissingCoin: (word: string) => void; onCoin?: (coin: string) => void }) {
   switch (reply.kind) {
     case "ask":
       return <Said text={reply.text} options={reply.options} onCommand={onCommand} />;
@@ -353,7 +355,7 @@ function CruxReply({ reply, onCommand, onBusy, onMissingCoin }: { reply: Reply; 
     case "plan":
       return <PlanCard steps={reply.steps} onBusy={onBusy} onMissingCoin={onMissingCoin} onCommand={onCommand} />;
     case "scan":
-      return <ScanCard rule={reply.rule} onBusy={onBusy} />;
+      return <ScanCard rule={reply.rule} onBusy={onBusy} onCommand={onCommand} onMissingCoin={onMissingCoin} onCoin={onCoin} />;
     case "copy":
       return <CopyCard rule={reply.rule} onBusy={onBusy} />;
     case "help":
@@ -893,7 +895,19 @@ function PlanCard({
  * "Scan / watch for 30 min": confirmed once, then the coins are re-read every 20 s while this page is open, the first
  * that passes is bought (at most one), and the exits are set as price orders (those keep running with the page closed).
  */
-function ScanCard({ rule, onBusy }: { rule: ScanRule; onBusy: (on: boolean) => void }) {
+function ScanCard({
+  rule,
+  onBusy,
+  onCommand,
+  onMissingCoin,
+  onCoin,
+}: {
+  rule: ScanRule;
+  onBusy: (on: boolean) => void;
+  onCommand: OnCommand;
+  onMissingCoin: (word: string) => void;
+  onCoin?: (coin: string) => void;
+}) {
   const crux = useCruxAccount();
   const [watching, setWatching] = useState(rule.watch);
   const [phase, setPhase] = useState<"confirm" | "searching" | "none" | "scanning" | "found" | "timeout" | "stopped">(rule.watch ? "confirm" : "searching");
@@ -902,6 +916,10 @@ function ScanCard({ rule, onBusy }: { rule: ScanRule; onBusy: (on: boolean) => v
   const [now, setNow] = useState(() => Date.now());
   const [found, setFound] = useState<FoundCoin | null>(null);
   const [buying, setBuying] = useState(false);
+  const onCoinRef = useRef(onCoin);
+  useEffect(() => {
+    onCoinRef.current = onCoin;
+  });
 
   useEffect(() => {
     onBusy(phase === "scanning" || phase === "searching" || buying);
@@ -947,6 +965,7 @@ function ScanCard({ rule, onBusy }: { rule: ScanRule; onBusy: (on: boolean) => v
         setChecked(seen.size);
         if (hit) {
           setFound(hit);
+          onCoinRef.current?.(hit.address);
           setPhase("found");
           return;
         }
@@ -1023,6 +1042,7 @@ function ScanCard({ rule, onBusy }: { rule: ScanRule; onBusy: (on: boolean) => v
       {phase === "none" && (
         <div className="mt-3">
           <p className="text-[13px]">{`Nothing matches right now (${checked} coins checked). I didn't buy anything.`}</p>
+          {!rule.showOnly && (
           <button
             type="button"
             disabled={problems.length > 0}
@@ -1036,11 +1056,24 @@ function ScanCard({ rule, onBusy }: { rule: ScanRule; onBusy: (on: boolean) => v
           >
             {`Keep looking for 1 hour and buy the first match with $${rule.usd}`}
           </button>
+          )}
         </div>
       )}
       {phase === "timeout" && <p className="mt-3 text-[13px] text-muted">{"Time's up: no coin passed the rules, so I didn't buy anything."}</p>}
       {phase === "stopped" && <p className="mt-3 text-[13px] text-muted">Stopped. Nothing was bought.</p>}
-      {phase === "found" && found && (
+      {/* Show only: the coin's card (its numbers, safety check and buy buttons); nothing is bought. */}
+      {phase === "found" && found && rule.showOnly && (
+        <div className="mt-3">
+          <p className="text-[13px]">
+            Best match right now: <span className="font-medium">{found.symbol}</span> on {CHAIN_NAME[found.chain]}
+            {found.liquidity ? ` (pool ${fmtCompact(found.liquidity)})` : ""}. Nothing bought.
+          </p>
+          <div className="mt-2">
+            <CoinCard query={found.address} chain={found.chain} onCommand={onCommand} onMissingCoin={onMissingCoin} />
+          </div>
+        </div>
+      )}
+      {phase === "found" && found && !rule.showOnly && (
         <div className="mt-3 rounded-lg border border-line-2 p-3">
           <p className="text-[13px]">
             {watching ? "Found " : "Best match right now: "}

@@ -74,6 +74,20 @@ const COIN = String.raw`(\$?[A-Za-z0-9][A-Za-z0-9.]{0,43})`;
  */
 export function rephrase(raw: string): string {
   let s = raw.trim().replace(/\s+/g, " ");
+  // A target before the sell: "when it reaches 2x sell it", "once bonk hits 3x volume, dump it", "sell it when it gets
+  // to 2x" → the take-profit order "sell … at 2x" (never a sell now). A "volume"/"profit" after the multiple is the
+  // trader's way of saying the price target.
+  s = s.replace(
+    new RegExp(String.raw`^(?:when|once|if|after)\s+(?:it|this|that|the coin|the price|${COIN})(?:'s|\s+is)?\s+(?:reaches|hits|gets\s+to|goes\s+to|touches|does|becomes|is at|at)\s+(\d+(?:\.\d+)?)\s?x(?:\s+(?:volume|profit|gain|gains|up))?\s*,?\s*(?:then\s+)?(?:sell|dump|exit|close)(?:\s+(it|all|everything|all of it|${COIN}))?$`, "i"),
+    (_m: string, c1: string | undefined, x: string, c2: string | undefined) => {
+      const named = [c2, c1].find((c) => c && !/^(it|all|everything|all of it)$/i.test(c));
+      return `sell ${named ?? "it"} at ${x}x`;
+    },
+  );
+  s = s.replace(
+    /^(sell|dump|exit)\s+(it|all|everything|all of it)\s+(?:when|once|if)\s+it\s+(?:reaches|hits|gets\s+to|goes\s+to|touches|does)\s+(\d+(?:\.\d+)?)\s?x(?:\s+(?:volume|profit|gain|gains|up))?$/i,
+    (_, v: string, _w: string, x: string) => `${v} it at ${x}x`,
+  );
   // Stop losses said other ways: "cut bonk at -20%", "stop out bonk at 20%", "protect my bonk at 20% down".
   s = s.replace(new RegExp(String.raw`^(?:cut|stop\s+out|protect)\s+(?:my\s+)?${COIN}\s+(?:at|if it drops|below)\s+-?(\d+(?:\.\d+)?)\s?%(?:\s+down)?$`, "i"), (_, c: string, p: string) => `stop loss ${p}% on ${c}`);
   // A trailing stop with the coin first: "trail bonk 15%".

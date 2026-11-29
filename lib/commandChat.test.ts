@@ -66,7 +66,7 @@ test("a scan asked for without the word scan, with launch age and percent profit
   const r = readMessage("buy a solana coin which is launched in 1 hour and with 50 k in volume atleast and sell it when it reaches 20% profit");
   assert.equal(r.kind, "ask");
   if (r.kind !== "ask") return;
-  assert.equal(r.text, "How much should I buy when I find a coin?");
+  assert.equal(r.text, "How much should I buy when I find a coin? Or say “just show me” to see it without buying.");
   const filled = readMessage("$1", r.template);
   assert.deepEqual(filled, { kind: "scan", rule: { chains: ["solana"], watch: false, minutes: 60, minVolume: 50_000, usd: 1, takeProfit: 1.2, stopLossPct: 30, safetyStop: true, maxAgeHours: 1, minAgeHours: 0 } });
   assert.deepEqual(readMessage("find me a new coin under 30 min old with $100k volume, buy $5, sell when up 50%"), {
@@ -188,4 +188,49 @@ test("a coin described instead of named is a scan (live 2026-11-24: 'WAS' was re
   // Named coins stay plain buys.
   assert.equal(readMessage("buy $5 of BONK").kind, "plan");
   assert.equal(readMessage("buy $5 of WAS").kind, "plan");
+});
+
+// The founder's live chat, 2026-11-29 (the AI off): "15 minutes old" was lost after the "How much?" question, so the
+// scan bought a 24-hour-old coin; "when it reaches 2x volume sell it" read VOLUME as a coin; a misheard sentence
+// answering "paste its address" became "sell all your TREE".
+test("live 2026-11-29: answers to 'How much?' keep the scan's rules; 'just show me' buys nothing", () => {
+  const first = readMessage("hey can you scan a coin which is 15 minutes old and had gained 50k in volume");
+  assert.equal(first.kind, "ask");
+  if (first.kind !== "ask") return;
+  // Not an amount: asked again, the rules kept (never "buy $this can ensure the coin").
+  const again = readMessage("this can ensure the coin", first.template);
+  assert.equal(again.kind, "ask");
+  if (again.kind !== "ask") return;
+  assert.equal(again.template, first.template);
+  assert.deepEqual(again.options?.map((o) => o.label), ["$5", "$10", "$25", "Just show me"]);
+  assert.match(again.options![0].command, /15 minutes old.*buy \$5$/);
+  // "just scan and show the coin": the same rules, shown only.
+  assert.deepEqual(readMessage("just scan and show the coin", again.template), {
+    kind: "scan",
+    rule: { chains: ["solana", "base", "bnb"], watch: false, minutes: 60, minVolume: 50_000, usd: 0, safetyStop: false, maxAgeHours: 0.25, minAgeHours: 0, showOnly: true },
+  });
+  // An amount: the scan keeps "15 minutes old".
+  const bought = readMessage("$1", again.template);
+  assert.equal(bought.kind, "scan");
+  if (bought.kind === "scan") assert.equal(bought.rule.maxAgeHours, 0.25);
+});
+
+test("live 2026-11-29: 'when it reaches 2x (volume) sell it' is a take profit on the coin just found, never a sell now", () => {
+  const coin = "0x627C5aaC31a203565e52945e8c8bc66dFdC85afe";
+  for (const said of ["when it reaches 2x volume sell it", "when it reaches 2x sell it", "once it hits 2x dump it", "sell it when it hits 2x"]) {
+    assert.deepEqual(readMessage(said, undefined, coin), { kind: "plan", steps: [{ kind: "takeProfit", coin, multiple: 2, pct: 100, chain: undefined }] }, said);
+  }
+});
+
+test("live 2026-11-29: a sentence answering 'paste its address' is read on its own, never as the coin", () => {
+  const template = askForCoin("sell all VOLUME", "VOLUME");
+  const r = readMessage("when a tree when Etios coin reaches to us for", template);
+  assert.notEqual(r.kind, "plan");
+  // An address (or one ticker) still answers it.
+  assert.deepEqual(readMessage("0x627C5aaC31a203565e52945e8c8bc66dFdC85afe", template), { kind: "plan", steps: [{ kind: "sell", coin: "0x627C5aaC31a203565e52945e8c8bc66dFdC85afe", pct: 100, chain: undefined }] });
+});
+
+test("show-only scans need no amount", () => {
+  const r = readMessage("find a solana coin under 30 min old with 100k volume, don't buy");
+  assert.deepEqual(r, { kind: "scan", rule: { chains: ["solana"], watch: false, minutes: 60, minVolume: 100_000, usd: 0, safetyStop: false, maxAgeHours: 0.5, minAgeHours: 0, showOnly: true } });
 });

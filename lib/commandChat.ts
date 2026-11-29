@@ -36,6 +36,8 @@ export type ScanRule = {
   maxAgeHours: number;
   /** …and at least this many hours ago (0: any). */
   minAgeHours: number;
+  /** Just show the best match ("just show me", "don't buy"): nothing is bought, no amount needed. */
+  showOnly?: boolean;
 };
 
 /** Every chain Crux trades, in the order a scan lists them. */
@@ -136,8 +138,28 @@ export function readQuestion(raw: string): Reply | null {
  * What a message means. `last`: the coin the conversation was about (the coin page open, or the last one talked
  * about), so "buy 20 of it", "is it safe" and "who made it" read as that coin. Pure.
  */
+/** "just show me", "only list them", "don't buy": find without buying. */
+const SHOW_ONLY = /\b(?:just|only)\s+(?:show|list|find|scan|see|check)\b|\bshow\s+(?:me\s+)?(?:the\s+|a\s+|some\s+|those\s+)?(?:coins?|tokens?|them|it|matches|results)\b|\b(?:don'?t|do not|no|without|not)\s+buy(?:ing)?\b/i;
+/** A reply that is only a dollar amount: "$5", "5", "10 bucks", "25 usd". */
+const AMOUNT_ONLY = /^\$?\s?\d+(?:\.\d+)?\s*(?:\$|usd[ct]?|dollars?|bucks)?$/i;
+
 export function readMessage(raw: string, template?: string, last?: string): Reply {
-  if (template) return readCommand(raw, template);
+  if (template) {
+    const said = raw.trim();
+    if (template.includes("${}")) {
+      // "How much?": a dollar amount answers it. For a scan, "just show me" keeps every rule and buys nothing; anything
+      // else that isn't a new command asks again (the rules said so far are kept, never overwritten by the reply).
+      const base = template.replace(/,?\s*buy \$\{\}$/, "");
+      if (!AMOUNT_ONLY.test(said) && isScan(base) && SHOW_ONLY.test(said)) return readScan(`${base}, just show me`);
+      if (!AMOUNT_ONLY.test(said) && !VERBS.test(withoutFiller(said))) {
+        return { kind: "ask", text: "I need a dollar amount for the buy, like $5. Or say “just show me” to see the coin without buying.", options: [...BUY_SIZES.map((d) => ({ label: `$${d}`, command: template.split("${}").join(`$${d}`) })), ...(isScan(base) ? [{ label: "Just show me", command: `${base}, just show me` }] : [])], template };
+      }
+    } else if (template.includes("{}") && !/^\$?[A-Za-z0-9.]{2,64}$/.test(said) && said.split(/\s+/).length > 2) {
+      // "Which coin? / paste its address": a whole sentence isn't a coin, so it's read as a message of its own.
+      return readMessage(raw, undefined, last);
+    }
+    return readCommand(raw, template);
+  }
   // Typos and number words first, then everyday phrasing into the plain commands.
   const said = rephrase(numberWords(fixTypos(raw.trim())));
   // Something Crux doesn't do, the money itself, a problem or plain chat: an honest line and the way back.
@@ -357,10 +379,17 @@ export function readScan(text: string): Reply {
   const tp = tpx ? num(tpx[1]) : gain ? 1 + num(gain[1]) / 100 : undefined;
   const sl = rest2.match(/\b(?:stop[- ]?loss|sl)\s*(?:at|of)?\s*-?(\d+(?:\.\d+)?)\s?%/) ?? rest2.match(/\b(?:drops?|falls?|dips?)\s*(?:by)?\s*(\d+(?:\.\d+)?)\s?%/);
 
+  const showOnly = SHOW_ONLY.test(lower) && !usd;
+  if (showOnly) {
+    const rule: ScanRule = { chains, watch: false, minutes, minVolume, usd: 0, safetyStop: false, maxAgeHours, minAgeHours, showOnly: true };
+    if (minAgeHours >= maxAgeHours) return { kind: "error", text: `I look at coins up to ${maxAgeHours} hours old, so “at least ${minAgeHours} hours old” leaves nothing. Try a smaller age.` };
+    if (!(maxAgeHours > 0 && maxAgeHours <= SCAN_LIMITS.maxAgeHours)) return { kind: "error", text: `I can look at coins launched within the last ${SCAN_LIMITS.maxAgeHours} hours at most.` };
+    return { kind: "scan", rule };
+  }
   if (!usd) {
     return {
       kind: "ask",
-      text: "How much should I buy when I find a coin?",
+      text: "How much should I buy when I find a coin? Or say “just show me” to see it without buying.",
       options: BUY_SIZES.map((d) => ({ label: `$${d}`, command: `${text}, buy $${d}` })),
       template: text + ", buy $" + "{}",
     };
@@ -404,6 +433,12 @@ export function describeScan(r: ScanRule): string[] {
   const age = r.minAgeHours > 0 ? `launched between ${span(r.minAgeHours * 60)} and ${span(r.maxAgeHours * 60)} ago` : `launched within the last ${span(r.maxAgeHours * 60)}`;
   const profit = r.takeProfit ? (r.takeProfit < 2 ? `when it's up ${Math.round((r.takeProfit - 1) * 100)}%` : `at ${r.takeProfit}× the price I paid`) : null;
   const exits = [profit ? `sell it all ${profit}` : null, r.stopLossPct ? `sell it all if it drops ${r.stopLossPct}%${r.safetyStop ? " (a safety stop; say “no stop loss” to skip it)" : ""}` : null].filter(Boolean).join(", or ");
+  if (r.showOnly) {
+    return [
+      `Find the best coin on ${chainList(r.chains)} right now: ${age}, at least ${moneyShort(r.minVolume)} traded in its last hour, and passing the safety checks.`,
+      "Show it to you. Nothing is bought.",
+    ];
+  }
   if (!r.watch) {
     return [
       `Find the best coin on ${chainList(r.chains)} right now: ${age}, at least ${moneyShort(r.minVolume)} traded in its last hour, and passing the safety checks.`,
