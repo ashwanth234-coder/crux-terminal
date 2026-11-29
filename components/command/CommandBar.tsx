@@ -1234,6 +1234,15 @@ function ScanCard({
   );
 }
 
+/** "Last look: 312 coins. Skipped: 200 too old, 90 not enough trading, 3 too few holders, and 2 more." */
+export function lastLookLine(look: ServerScan["lastLook"]): string | null {
+  if (!look || look.coins === 0) return null;
+  const top = look.skipped.slice(0, 3).map((s) => `${s.count} ${s.reason}`);
+  const rest = look.skipped.slice(3).reduce((n, s) => n + s.count, 0);
+  if (top.length === 0) return `Last look: ${look.coins} coins.`;
+  return `Last look: ${look.coins} coins. Skipped: ${top.join(", ")}${rest > 0 ? `, and ${rest} more` : ""}.`;
+}
+
 /** A scan Crux's server runs: how it's going, what it bought, or why it ended (refreshed every 10 s). */
 function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: () => void }) {
   const [now, setNow] = useState(() => Date.now());
@@ -1267,6 +1276,7 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
               </button>
             )}
           </div>
+          {scan.status === "watching" && lastLookLine(scan.lastLook) && <p className="mt-1 text-[12px] text-chrome/80">{lastLookLine(scan.lastLook)}</p>}
           <p className="mt-1 text-[12px] text-muted">You can close this page: Crux keeps looking and tells you when it buys.</p>
         </div>
       );
@@ -1287,7 +1297,12 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
         </div>
       );
     case "expired":
-      return <p className="mt-3 text-[13px] text-muted">{"Time's up: no coin passed your rules and the safety checks, so nothing was bought."}</p>;
+      return (
+        <div className="mt-3 text-[13px] text-muted">
+          <p>{"Time's up: no coin passed your rules and the safety checks, so nothing was bought."}</p>
+          {lastLookLine(scan.lastLook) && <p className="mt-1 text-[12px]">{lastLookLine(scan.lastLook)}</p>}
+        </div>
+      );
     case "stopped":
       return <p className="mt-3 text-[13px] text-muted">Stopped. Nothing was bought.</p>;
     case "failed":

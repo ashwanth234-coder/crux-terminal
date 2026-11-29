@@ -19,6 +19,8 @@ export type ServerScan = {
   status: "watching" | "buying" | "bought" | "expired" | "stopped" | "failed";
   looked: number;
   lastChecked?: number;
+  /** The latest look: coins read, and why the ones passed over were skipped (most common first). */
+  lastLook?: { coins: number; skipped: { reason: string; count: number }[] };
   coin?: { chain: "solana" | "base" | "bnb"; address: string; symbol: string };
   tx?: string;
   bought?: { usd: number; units: string; price: number };
