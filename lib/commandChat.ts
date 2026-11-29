@@ -84,7 +84,8 @@ export type Reply =
   /** A list of coins the AI found (e.g. a creator's coins that reached a value), each tappable. */
   | { kind: "coins"; title: string; chain: CommandChain; coins: { address: string; symbol?: string; note?: string }[] };
 
-export const SCAN_LIMITS = { minMinutes: 5, maxMinutes: 180, maxAgeHours: 24 };
+/** Scans now run on Crux's server (up to a day: "I'm going to sleep"). */
+export const SCAN_LIMITS = { minMinutes: 5, maxMinutes: 24 * 60, maxAgeHours: 24 };
 /** A scan buys a coin it found itself: unless told otherwise, it's sold if it drops this much. */
 export const SAFETY_STOP_PCT = 30;
 export const COPY_LIMITS = { maxCopies: 10, defaultCopies: 3 };
@@ -444,7 +445,8 @@ const chainList = (cs: CommandChain[]) => {
   return n.length <= 1 ? (n[0] ?? "") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;
 };
 
-export function describeScan(r: ScanRule): string[] {
+/** `onServer`: Crux's server watches (the page may close); else this page watches (it must stay open). */
+export function describeScan(r: ScanRule, onServer = false): string[] {
   const age = r.minAgeHours > 0 ? `launched between ${span(r.minAgeHours * 60)} and ${span(r.maxAgeHours * 60)} ago` : `launched within the last ${span(r.maxAgeHours * 60)}`;
   const profit = r.takeProfit ? (r.takeProfit < 2 ? `when it's up ${Math.round((r.takeProfit - 1) * 100)}%` : `at ${r.takeProfit}× the price I paid`) : null;
   const exits = [profit ? `sell it all ${profit}` : null, r.stopLossPct ? `sell it all if it drops ${r.stopLossPct}%${r.safetyStop ? " (a safety stop; say “no stop loss” to skip it)" : ""}` : null].filter(Boolean).join(", or ");
@@ -462,7 +464,7 @@ export function describeScan(r: ScanRule): string[] {
     ];
   }
   return [
-    `Watch coins on ${chainList(r.chains)} for ${span(r.minutes)} (keep this page open).`,
+    onServer ? `Crux watches coins on ${chainList(r.chains)} for ${span(r.minutes)}, even with this page closed.` : `Watch coins on ${chainList(r.chains)} for ${span(r.minutes)} (keep this page open).`,
     `Buy $${r.usd} of the first coin ${age} with at least ${moneyShort(r.minVolume)} traded in its last hour that passes the safety checks. One coin at most.`,
     exits ? `Then ${exits}. That part keeps running even with the page closed.` : "No exit set: you sell it yourself.",
   ];

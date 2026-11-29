@@ -11,6 +11,7 @@ import { Modal } from "@/components/ui/Modal";
 import { buttonClass } from "@/components/ui/Button";
 import { CruxMark } from "@/components/site/Logo";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { useServerScans, useServerScansOn, type ServerScan } from "@/hooks/useServerScans";
 import { readTranscript, replyLine, writeTranscript, type TranscriptLine } from "@/lib/askTranscript";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { useCashMove } from "@/hooks/useCashMove";
@@ -1012,7 +1013,24 @@ function ScanCard({
 }) {
   const crux = useCruxAccount();
   const [watching, setWatching] = useState(rule.watch);
-  const [phase, setPhase] = useState<"confirm" | "searching" | "none" | "scanning" | "found" | "timeout" | "stopped">(rule.watch ? "confirm" : "searching");
+  const [phase, setPhase] = useState<"confirm" | "searching" | "none" | "scanning" | "found" | "timeout" | "stopped" | "server">(rule.watch ? "confirm" : "searching");
+  // Watching runs on Crux's server when it can (the page may close); else in this page, as before.
+  const serverOn = useServerScansOn();
+  const server = useServerScans(phase === "server");
+  const [serverId, setServerId] = useState<string | null>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+  const serverScan = serverId ? (server.scans?.find((x) => x.id === serverId) ?? null) : null;
+  const handOver = async (minutes: number) => {
+    setStartError(null);
+    try {
+      const s = await server.start({ ...rule, watch: true, minutes });
+      setServerId(s.id);
+      setWatching(true);
+      setPhase("server");
+    } catch (e) {
+      setStartError((e as Error).message.split("\n")[0]);
+    }
+  };
   const [checked, setChecked] = useState(0);
   const [endsAt, setEndsAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -1023,9 +1041,15 @@ function ScanCard({
     onCoinRef.current = onCoin;
   });
 
+  const serverWatching = phase === "server" && (!serverScan || serverScan.status === "watching" || serverScan.status === "buying");
   useEffect(() => {
-    onBusy(phase === "scanning" || phase === "searching" || buying);
-  }, [phase, buying, onBusy]);
+    onBusy(phase === "scanning" || phase === "searching" || buying || serverWatching);
+  }, [phase, buying, onBusy, serverWatching]);
+  // A coin the server's scan bought becomes "it" for the next message.
+  const boughtCoin = serverScan?.coin?.address;
+  useEffect(() => {
+    if (boughtCoin) onCoinRef.current?.(boughtCoin);
+  }, [boughtCoin]);
 
   useEffect(() => {
     if (phase !== "scanning" && phase !== "searching") return;
@@ -1106,7 +1130,7 @@ function ScanCard({
     <div>
       <p className="text-[12px] uppercase tracking-wide text-dim">{watching ? "Scan" : "Find a coin"}</p>
       <ul className="mt-2 space-y-1">
-        {describeScan({ ...rule, watch: watching }).map((l) => (
+        {describeScan({ ...rule, watch: watching }, serverOn).map((l) => (
           <li key={l}>{l}</li>
         ))}
       </ul>
@@ -1122,14 +1146,16 @@ function ScanCard({
             type="button"
             disabled={problems.length > 0}
             onClick={() => {
+              if (serverOn) return void handOver(rule.minutes);
               setEndsAt(Date.now() + rule.minutes * 60_000);
               setNow(Date.now());
               setPhase("scanning");
             }}
             className={buttonClass("primary", "sm", "mt-3 w-full")}
           >
-            Start scanning
+            {serverOn ? "Start scanning (runs on Crux, even with this page closed)" : "Start scanning"}
           </button>
+          {startError && <p className="mt-2 text-[12.5px] text-down">{startError}</p>}
         </>
       )}
       {phase === "scanning" && (
@@ -1151,6 +1177,7 @@ function ScanCard({
             type="button"
             disabled={problems.length > 0}
             onClick={() => {
+              if (serverOn) return void handOver(60);
               setWatching(true);
               setEndsAt(Date.now() + 60 * 60_000);
               setNow(Date.now());
@@ -1163,6 +1190,8 @@ function ScanCard({
           )}
         </div>
       )}
+      {phase === "none" && startError && <p className="mt-2 text-[12.5px] text-down">{startError}</p>}
+      {phase === "server" && <ServerScanStatus scan={serverScan} onStop={() => serverId && void server.stop(serverId)} />}
       {phase === "timeout" && <p className="mt-3 text-[13px] text-muted">{"Time's up: no coin passed the rules, so I didn't buy anything."}</p>}
       {phase === "stopped" && <p className="mt-3 text-[13px] text-muted">Stopped. Nothing was bought.</p>}
       {/* Show only: the coin's card (its numbers, safety check and buy buttons); nothing is bought. */}
@@ -1191,6 +1220,60 @@ function ScanCard({
       )}
     </div>
   );
+}
+
+/** A scan Crux's server runs: how it's going, what it bought, or why it ended (refreshed every 10 s). */
+function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!scan) return <p className="mt-3 font-mono text-[12.5px] text-signal">Handing the scan to Crux…</p>;
+  const chainWord = (c: string) => (c === "solana" ? "Solana" : c === "bnb" ? "BNB Chain" : "Base");
+  const page = scan.coin ? `/${scan.coin.chain === "solana" ? "sol" : scan.coin.chain}/${scan.coin.address}` : null;
+  switch (scan.status) {
+    case "watching":
+    case "buying": {
+      const left = Math.max(0, Math.ceil((scan.endsAt - now) / 60_000));
+      return (
+        <div className="mt-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="font-mono text-[12.5px] text-signal">
+              {scan.status === "buying" ? `Found ${scan.coin?.symbol ?? "a coin"}: buying…` : `Crux is scanning · ${scan.looked} coins checked · ${left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min`} left`}
+            </p>
+            {scan.status === "watching" && (
+              <button type="button" onClick={onStop} className={buttonClass("outline", "sm")}>
+                Stop
+              </button>
+            )}
+          </div>
+          <p className="mt-1 text-[12px] text-muted">You can close this page: Crux keeps looking and tells you when it buys.</p>
+        </div>
+      );
+    }
+    case "bought":
+      return (
+        <div className="mt-3 rounded-lg border border-line-2 p-3 text-[13px]">
+          <p className="text-up">
+            Bought ${scan.bought?.usd ?? scan.rule.usd} of {scan.coin?.symbol} on {chainWord(scan.coin?.chain ?? "")}
+            {scan.bought ? ` at about ${fmtPrice(scan.bought.price)}` : ""}.
+          </p>
+          {scan.exits && scan.exits.length > 0 && <p className="mt-1 text-muted">Then: {scan.exits.join(", ")}. Crux does it, even with this page closed.</p>}
+          {page && (
+            <a href={page} className="mt-1 inline-block text-[12.5px] underline">
+              Open {scan.coin?.symbol}
+            </a>
+          )}
+        </div>
+      );
+    case "expired":
+      return <p className="mt-3 text-[13px] text-muted">{"Time's up: no coin passed your rules and the safety checks, so nothing was bought."}</p>;
+    case "stopped":
+      return <p className="mt-3 text-[13px] text-muted">Stopped. Nothing was bought.</p>;
+    case "failed":
+      return <p className="mt-3 text-[13px] text-down">{`The scan stopped: ${scan.error ?? "the buy didn't go through"}.`}</p>;
+  }
 }
 
 const ignoreBusy = () => undefined;

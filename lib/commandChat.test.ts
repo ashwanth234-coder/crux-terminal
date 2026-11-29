@@ -115,7 +115,7 @@ test("a scan on the chains named, or all of them; silly lengths refused", () => 
   assert.equal(base.kind === "scan" && base.rule.chains.join(), "base");
   const two = readMessage("scan base and bnb for 30 min, buy $5");
   assert.equal(two.kind === "scan" && two.rule.chains.join(), "base,bnb");
-  assert.equal(readMessage("scan solana for 10 hours, buy $5").kind, "error");
+  assert.equal(readMessage("scan solana for 30 hours, buy $5").kind, "error");
 });
 
 test("the founder's all-chains scan: older than an hour, 50k volume, $1, +20%", () => {

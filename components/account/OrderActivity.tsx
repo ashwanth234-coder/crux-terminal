@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { relay } from "@/hooks/useSolanaTrading";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { type CoinOrderView } from "@/hooks/useCoinOrders";
+import { type ServerScan } from "@/hooks/useServerScans";
 import { IS_TESTNET } from "@/lib/network";
 import { fmtPrice } from "@/lib/solanaCoins";
 
@@ -39,6 +40,14 @@ export function activityLine(o: Pick<CoinOrderView, "kind" | "status" | "symbol"
   return `${WORDS[o.kind]} sold ${what}${at}.${crashed ? " The price collapsed in seconds, past your stop: its pool was likely emptied (a rug)." : ""}`;
 }
 
+/** What a server scan did, in one plain line. Pure. */
+export function scanLine(s: Pick<ServerScan, "status" | "coin" | "bought" | "rule" | "exits" | "error">): string {
+  const sym = s.coin ? `$${s.coin.symbol}` : "a coin";
+  if (s.status === "bought") return `Your scan bought $${s.bought?.usd ?? s.rule.usd} of ${sym}${s.bought ? ` at ${fmtPrice(s.bought.price)}` : ""}.${s.exits?.length ? ` Then: ${s.exits.join(", ")}.` : ""}`;
+  if (s.status === "failed") return `Your scan stopped: ${s.error ?? "its buy didn't go through"}.`;
+  return "Your scan ended: no coin passed your rules and the safety checks, so nothing was bought.";
+}
+
 /**
  * Every trade Crux made for the login while it wasn't looking (price orders and timed sells fill with the page closed):
  * a card in the corner on any page, until dismissed (founder 2026-11-29: "it happened and I had no clue, nor was it in
@@ -58,11 +67,23 @@ export function OrderActivity() {
       return (await relay<{ orders: CoinOrderView[] }>("/v1/coin-orders/list", { token })).orders;
     },
   });
+  // Scans Crux's server ran (scans.ts): what one bought, or that it ended or stopped without buying.
+  const scansQ = useQuery({
+    queryKey: ["scan-activity", crux.owner],
+    enabled: crux.loggedIn && !IS_TESTNET,
+    refetchInterval: 20_000,
+    queryFn: async () => {
+      const token = await getAccessToken();
+      if (!token) return [];
+      return (await relay<{ scans: ServerScan[] }>("/v1/scans/list", { token }).catch(() => ({ scans: [] as ServerScan[] }))).scans;
+    },
+  });
   const fresh = (q.data ?? []).filter((o) => (o.status === "filled" || o.status === "failed") && (o.firedAt ?? 0) > seenAt).slice(0, 4);
-  if (fresh.length === 0) return null;
+  const scans = (scansQ.data ?? []).filter((s) => (s.status === "bought" || s.status === "expired" || s.status === "failed") && (s.endedAt ?? 0) > seenAt).slice(0, 3);
+  if (fresh.length + scans.length === 0) return null;
   const dismiss = () => {
     // Seen up to the newest trade shown (a later one still shows).
-    const at = Math.max(...fresh.map((o) => o.firedAt ?? 0));
+    const at = Math.max(...fresh.map((o) => o.firedAt ?? 0), ...scans.map((s) => s.endedAt ?? 0));
     try {
       localStorage.setItem(SEEN_KEY, String(at));
     } catch {
@@ -72,8 +93,14 @@ export function OrderActivity() {
   };
   return (
     <div role="status" aria-live="polite" className="fixed bottom-4 left-4 z-50 w-[min(380px,calc(100vw-32px))] rounded-xl border border-line-2 bg-panel p-4 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)]">
-      <p className="text-[10.5px] uppercase tracking-[0.14em] text-dim">{fresh.length === 1 ? "Crux traded for you" : `Crux made ${fresh.length} trades for you`}</p>
+      <p className="text-[10.5px] uppercase tracking-[0.14em] text-dim">{fresh.length + scans.length === 1 ? "While you were away" : `${fresh.length + scans.length} things Crux did for you`}</p>
       <ul className="mt-2 space-y-2 text-[13px] text-chrome">
+        {scans.map((s) => (
+          <li key={s.id}>
+            <span className={s.status === "bought" ? "text-up" : s.status === "failed" ? "text-down" : ""}>{scanLine(s)}</span>
+            {s.endedAt && <span className="text-dim"> · {new Date(s.endedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>}
+          </li>
+        ))}
         {fresh.map((o) => (
           <li key={o.id}>
             <span className={o.status === "failed" ? "text-down" : o.kind === "dip" ? "text-up" : ""}>{activityLine(o)}</span>
