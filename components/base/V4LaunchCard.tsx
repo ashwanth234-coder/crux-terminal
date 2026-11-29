@@ -40,6 +40,12 @@ export function V4LaunchCard({ address }: { address: string }) {
   const eth = (v: bigint) => fmtQuote(v, quoteOf(l));
   const left = l.launchedAt + l.windowSec - now;
   const live = l.windowSec > 0 && left > 0;
+  // Shown during the early fee; after it, only while something is still on its way: a floor being added, or a
+  // holders' share not yet paid out (holders claim it here).
+  const paidOut = l.reward.swept || (l.reward.pot > BigInt(0) && l.reward.claimed >= l.reward.pot);
+  const holdersPending = l.toHoldersBps > 0 && (l.reward.posted ? l.reward.pot > BigInt(0) && !paidOut : l.holdersEth > BigInt(0));
+  const floorPending = l.toLiquidityBps > 0 && l.floorEth > BigInt(0);
+  if (!live && !holdersPending && !floorPending) return null;
   return (
     <section aria-label="Launch rules" className="mb-3 rounded-xl border border-line p-4">
       <p className="text-[10.5px] uppercase tracking-[0.14em] text-dim">Launch rules{quoteOf(l) === "USDC" ? " · dollar coin" : ""}</p>
