@@ -161,10 +161,12 @@ export function CruxDeskPage() {
   return <CommandPanel page open onClose={noop} onWorking={noop} />;
 }
 
-type FrameProps = { page: boolean; open: boolean; onClose: () => void; title: string; subtitle: string; size: "lg"; titleIcon: ReactNode; children: ReactNode };
+/** A glow behind the desk page's box: orange when you send, gold when Crux answers (`n` restarts it). */
+type Pulse = { who: "you" | "crux"; n: number };
+type FrameProps = { page: boolean; pulse: Pulse | null; open: boolean; onClose: () => void; title: string; subtitle: string; size: "lg"; titleIcon: ReactNode; children: ReactNode };
 
 /** The desk in a popup (header button, Ctrl/⌘+K) or as the page itself (/desk). */
-function DeskFrame({ page, children, ...modal }: FrameProps) {
+function DeskFrame({ page, pulse, children, ...modal }: FrameProps) {
   if (!page) return <Modal {...modal}>{children}</Modal>;
   return (
     <section aria-label={modal.title} className="mx-auto w-full max-w-3xl px-4 pb-16 pt-24 sm:px-8 md:pt-28">
@@ -173,7 +175,10 @@ function DeskFrame({ page, children, ...modal }: FrameProps) {
         {modal.title}
       </h1>
       <p className="mt-2 text-[15px] text-muted">{modal.subtitle}</p>
-      <div className="mt-6 rounded-2xl border border-line-2 bg-panel p-4 shadow-[0_0_60px_-20px_var(--gold)] md:p-6">{children}</div>
+      <div className="relative mt-6">
+        {pulse && <span key={pulse.n} aria-hidden="true" className={`desk-pulse desk-pulse-${pulse.who}`} />}
+        <div className="relative rounded-2xl border border-line-2 bg-panel p-4 shadow-[0_0_60px_-20px_var(--gold)] md:p-6">{children}</div>
+      </div>
     </section>
   );
 }
@@ -183,6 +188,8 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
   const [input, setInput] = useState("");
   const [template, setTemplate] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState<Set<number>>(new Set());
+  const [pulse, setPulse] = useState<Pulse | null>(null);
+  const glow = useCallback((who: Pulse["who"]) => setPulse((p) => ({ who, n: (p?.n ?? 0) + 1 })), []);
   const box = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
   const nextId = useRef(1);
@@ -219,6 +226,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
     (text: string, say?: string) => {
       const t = text.trim();
       if (!t) return;
+      glow("you");
       const reply = readMessage(t, template, lastCoin.current ?? pageCoin(pathname)?.coin);
       const talked = coinOfReply(reply);
       if (talked) lastCoin.current = talked;
@@ -245,6 +253,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
             shown = reply.kind === "ask" ? reply : { kind: "error", text: (e as Error).message || "Crux Desk couldn't answer just now. Try again in a moment." };
           }
           setMsgs((m) => m.map((x) => (x.id === id ? { ...x, reply: shown, command: t } : x)));
+          glow("crux");
           setBusy((b) => {
             const next = new Set(b);
             next.delete(id);
@@ -267,10 +276,12 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
           }),
         1_300,
       );
+      // An instant answer: its glow follows yours, as a reply would.
+      setTimeout(() => glow("crux"), 700);
       setTemplate(reply.kind === "ask" ? reply.template : undefined);
       setInput("");
     },
-    [template, aiOn, crux.loggedIn, getAccessToken, pathname],
+    [template, aiOn, crux.loggedIn, getAccessToken, pathname, glow],
   );
 
   const voice = useVoiceInput({ onText: setInput, onDone: (said) => send(said) });
@@ -288,6 +299,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
   return (
     <DeskFrame
       page={page}
+      pulse={pulse}
       open={open}
       onClose={onClose}
       title="Crux Desk"

@@ -268,6 +268,36 @@ a {
   animation: crux-think 1.3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
+/* Crux Desk page: a soft glow behind the box when you send (orange) and when Crux answers (gold). */
+.desk-pulse {
+  position: absolute;
+  inset: -28px;
+  border-radius: 40px;
+  pointer-events: none;
+  filter: blur(30px);
+  opacity: 0;
+  animation: desk-pulse 1.5s ease-out forwards;
+}
+.desk-pulse-you {
+  background: radial-gradient(ellipse 70% 60% at 50% 100%, var(--signal), transparent 75%);
+}
+.desk-pulse-crux {
+  background: radial-gradient(ellipse 75% 65% at 50% 35%, var(--gold), transparent 75%);
+}
+@keyframes desk-pulse {
+  0% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  25% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
