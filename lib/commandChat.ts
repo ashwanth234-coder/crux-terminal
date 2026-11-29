@@ -180,8 +180,9 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
     const parts = tooMuch(said);
     if (parts) return parts;
   }
-  // "buy 20 of it", "sell half of this": the coin the conversation was about.
-  if (last && hasPronoun(said) && needsTheCoin(first)) return readCommand(withCoin(said, last));
+  // "buy 20 of it", "sell half of this": the coin the conversation was about. Not in a scan: there "it" is the coin
+  // being looked for ("find a new coin and buy it when it has 50k volume"), never the coin on screen (live 2026-11-29).
+  if (last && hasPronoun(said) && needsTheCoin(first) && !isScan(said)) return readCommand(withCoin(said, last));
   // Not understood: its best guesses as buttons (a plain "not yet" keeps its own words and no guesses).
   if (first.kind === "error" && !first.options && /^I didn't understand/.test(first.text)) return { ...first, options: suggestionsFor(said) };
   return first;
@@ -255,10 +256,17 @@ function readCommand(raw: string, template?: string): Reply {
   return { kind: "error", text: r.error };
 }
 
-/** Whether a message asks to copy a wallet's trades: a wallet address with "copy"/"follow", or "when … buys". Pure. */
+/**
+ * Whether a message asks to copy a wallet's trades: a wallet address with "copy"/"follow", or "when <wallet> buys".
+ * The wallet must be the one buying ("when it gets 50k volume" with a coin's address in it is not a copy). Pure.
+ */
 export function isCopy(text: string): boolean {
-  const wallet = /\b(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})\b/.test(text);
-  return wallet && (/\b(copy|copies|copying|follow|mirror|track|copytrade)\b/i.test(text) || /\b(when|whenever|if|once)\b.*\b(buys?|bought|apes?|gets?)\b/i.test(text));
+  const addr = String.raw`(?:0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})`;
+  if (!new RegExp(String.raw`\b${addr}\b`).test(text)) return false;
+  return (
+    /\b(copy|copies|copying|follow|mirror|track|copytrade)\b/i.test(text) ||
+    new RegExp(String.raw`\b(?:when|whenever|if|once)\s+(?:this\s+|that\s+|the\s+)?(?:wallet\s+|trader\s+|dev\s+|whale\s+)?${addr}\s+(?:\w+\s+){0,2}(?:buys?|bought|apes?|aped)\b`, "i").test(text)
+  );
 }
 
 /** "when <wallet> buys a coin, buy $5 and sell when it sells or at 20% profit". Pure, for tests. */

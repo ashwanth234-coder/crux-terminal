@@ -234,3 +234,18 @@ test("show-only scans need no amount", () => {
   const r = readMessage("find a solana coin under 30 min old with 100k volume, don't buy");
   assert.deepEqual(r, { kind: "scan", rule: { chains: ["solana"], watch: false, minutes: 60, minVolume: 100_000, usd: 0, safetyStop: false, maxAgeHours: 0.5, minAgeHours: 0, showOnly: true } });
 });
+
+// Live 2026-11-29 on a BNB coin's page: "…buy it when it has 50k volume" swapped "it" for the coin on screen, which
+// then read as copying a wallet ("Copying works for Solana wallets for now").
+test("live 2026-11-29: in a scan, 'it' is the coin being looked for, never the coin on screen", () => {
+  const page = "0x678030f7cDaD53a2283ef5CB66D7d9847B2E7777";
+  for (const said of ["find a coin launched in the last 15 min and buy it when it has 50k volume", "scan a coin which is 15 minutes old and when it gets 50k volume buy it"]) {
+    const r = readMessage(said, undefined, page);
+    assert.equal(r.kind, "ask", said);
+    if (r.kind !== "ask") continue;
+    assert.ok(!r.template?.includes(page), said);
+    const filled = readMessage("1", r.template, page);
+    assert.equal(filled.kind, "scan", said);
+    if (filled.kind === "scan") assert.equal(filled.rule.maxAgeHours, 0.25);
+  }
+});
