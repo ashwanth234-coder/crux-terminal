@@ -32,6 +32,7 @@ import { buyCheckOf, isCruxV4Coin } from "@/hooks/useBuyCheck";
 import { trendingSolanaCoins } from "@/lib/solanaCoins";
 import { trendingEvmCoins } from "@/lib/coinMarket";
 import { useAskCruxCoach, useAskCruxPlans, useDeskCheck, usePlacePlan } from "@/hooks/useTradePlans";
+import { OPEN_DESK_EVENT } from "@/lib/cruxDesk";
 import { presetPlan, PRESET_NAMES, TEST_FLOOR_NAME, testFloorPlan, watchPlan } from "@/lib/tradePlan";
 import { TradePlanSection, type PlanChoice } from "@/components/command/TradePlanSection";
 import { CoachCards, InitialsCard } from "@/components/command/CoachCards";
@@ -100,7 +101,18 @@ export function CommandButton({ className = "" }: { className?: string }) {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    // The landing page's Crux Desk door (lib/cruxDesk), and links with ?desk.
+    const show = () => {
+      setMounted(true);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_DESK_EVENT, show);
+    const fromLink = new URLSearchParams(window.location.search).has("desk") ? window.setTimeout(show, 0) : undefined;
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_DESK_EVENT, show);
+      window.clearTimeout(fromLink);
+    };
   }, []);
   return (
     <>
@@ -111,11 +123,11 @@ export function CommandButton({ className = "" }: { className?: string }) {
           setOpen(true);
         }}
         className={`group ${buttonClass("outline", "sm", "gap-2 px-3")} ${className}`}
-        aria-label="Ask Crux what to trade"
+        aria-label="Open Crux Desk: tell Crux what to trade"
       >
         {/* The Crux X: turns and glows on hover, and keeps turning while Crux works. */}
         <CruxMark className={`h-3.5 w-3.5 text-signal ${working ? "crux-thinking" : "crux-hover-turn"}`} />
-        <span>Ask Crux</span>
+        <span>Crux Desk</span>
         <kbd className="hidden rounded border border-line-2 px-1 font-mono text-[10.5px] text-dim lg:inline">Ctrl K</kbd>
       </button>
       {mounted && <CommandPanel open={open} onClose={() => setOpen(false)} onWorking={setWorking} />}
@@ -201,7 +213,7 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
             shown = { kind: "ai", text: a.text, cards: cardsToReplies(a.cards) };
           } catch (e) {
             // The AI is unreachable: the patterns' own reply (a question or a hint), with what went wrong.
-            shown = reply.kind === "ask" ? reply : { kind: "error", text: (e as Error).message || "Ask Crux couldn't answer just now. Try again in a moment." };
+            shown = reply.kind === "ask" ? reply : { kind: "error", text: (e as Error).message || "Crux Desk couldn't answer just now. Try again in a moment." };
           }
           setMsgs((m) => m.map((x) => (x.id === id ? { ...x, reply: shown, command: t } : x)));
           setBusy((b) => {
@@ -248,7 +260,7 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
     <Modal
       open={open}
       onClose={onClose}
-      title="Ask Crux"
+      title="Crux Desk"
       subtitle="Talk to Crux like a trading desk. Nothing happens until you confirm."
       size="lg"
       // The Crux X: turns while Crux works (thinking, scanning, buying); a turn on hover otherwise.

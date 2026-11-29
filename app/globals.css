@@ -21,6 +21,8 @@
   /* Price direction only, never decoration */
   --color-up: var(--up);
   --color-down: var(--down);
+  /* Crux Desk's accent and the odd win: a warm gold, used sparingly */
+  --color-gold: var(--gold);
 
   --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
@@ -54,23 +56,29 @@
 
 :root {
   color-scheme: dark;
-  --void: #000000;
-  --void-2: #050505;
-  --panel: #0a0a0a;
-  --panel-2: #111111;
-  --line: #1f1f1f;
-  --line-2: #2e2e2e;
-  --signal: #ff5500;
-  --signal-lift: #ff7733;
+  /* A lit room, not a black void (founder 2026-11-29: "brighter, like a casino"): deep plum grounds, lifted panels,
+     vivid greens and reds, a warm glow behind the page. Text keeps its contrast (muted about 9:1 on the panels). */
+  --void: #0b0a13;
+  --void-2: #110f1b;
+  --panel: #171525;
+  --panel-2: #201d33;
+  --line: #2f2b47;
+  --line-2: #433d61;
+  --signal: #ff5a0a;
+  --signal-lift: #ff7d36;
   --on-signal: #000000;
   --chrome: #ffffff;
-  --muted: #a3a3a3;
-  --dim: #7a7a7a;
+  --muted: #b9b6cc;
+  --dim: #8d8aa4;
   --tint: #ffffff;
-  --up: #22c55e;
-  --down: #ef4444;
+  --up: #2ee774;
+  --down: #ff4d5e;
+  --gold: #ffc53d;
+  --aura: radial-gradient(1100px 620px at 8% -8%, rgba(255, 90, 10, 0.13), transparent 62%),
+    radial-gradient(1000px 640px at 96% -4%, rgba(150, 90, 255, 0.13), transparent 62%),
+    radial-gradient(900px 500px at 50% 110%, rgba(255, 197, 61, 0.06), transparent 65%);
   /* The orange glow on primary buttons and focused inputs */
-  --glow: 0 0 15px rgba(255, 85, 0, 0.4);
+  --glow: 0 0 22px rgba(255, 90, 10, 0.5);
 }
 
 :root[data-theme="light"] {
@@ -90,6 +98,9 @@
   --tint: #000000;
   --up: #15803d;
   --down: #dc2626;
+  --gold: #a86b00;
+  --aura: radial-gradient(1100px 620px at 8% -8%, rgba(255, 90, 10, 0.07), transparent 62%),
+    radial-gradient(1000px 640px at 96% -4%, rgba(150, 90, 255, 0.06), transparent 62%);
   --glow: 0 0 15px rgba(255, 85, 0, 0.35);
 }
 
@@ -99,7 +110,8 @@ html {
 }
 
 body {
-  background: var(--color-void);
+  background: var(--aura), var(--color-void);
+  background-attachment: fixed;
   color: var(--color-chrome);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;

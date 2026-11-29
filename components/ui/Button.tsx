@@ -4,14 +4,14 @@ type Variant = "primary" | "buy" | "sell" | "outline" | "ghost";
 type Size = "sm" | "md";
 
 const base =
-  "group inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-[background-color,border-color,color,transform] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
+  "group inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-[background-color,border-color,color,transform,box-shadow] duration-200 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-signal active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
 
 const variants: Record<Variant, string> = {
   // Electric Orange with black text and the orange glow: the one primary action on a surface.
   primary: "bg-signal text-on-signal glow-signal hover:bg-signal-lift",
   // Trades carry their direction: green to buy, red to sell.
-  buy: "bg-up text-void hover:brightness-110",
-  sell: "bg-down text-void hover:brightness-110",
+  buy: "bg-up text-void shadow-[0_0_18px_-5px_var(--up)] hover:brightness-110 hover:shadow-[0_0_24px_-4px_var(--up)]",
+  sell: "bg-down text-void shadow-[0_0_18px_-5px_var(--down)] hover:brightness-110 hover:shadow-[0_0_24px_-4px_var(--down)]",
   outline: "border border-line-2 text-chrome hover:border-chrome/60 hover:bg-tint/[0.04]",
   ghost: "text-muted hover:text-chrome",
 };

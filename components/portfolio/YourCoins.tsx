@@ -157,7 +157,7 @@ export function YourCoins({ compact = false, onCommand }: { compact?: boolean; o
             {rows.length === 0 && (
               <tr>
                 <td colSpan={5} className="px-4 py-8 text-center text-[13px] text-dim">
-                  {reading ? "Reading your coins…" : "No coins yet. Buy one from any coin's page, or ask Crux."}
+                  {reading ? "Reading your coins…" : "No coins yet. Buy one from any coin's page, or tell Crux Desk what to buy."}
                 </td>
               </tr>
             )}

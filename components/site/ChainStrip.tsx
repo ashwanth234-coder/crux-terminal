@@ -1,5 +1,5 @@
 import { StatusTag } from "@/components/ui/StatusTag";
-import { NETWORKS, SOON_MAINNET } from "@/lib/networks";
+import { ACCOUNT_NETWORKS, SOON_MAINNET } from "@/lib/networks";
 import { ChainMark } from "./ChainMarks";
 import { IS_TESTNET } from "@/lib/network";
 
@@ -12,7 +12,7 @@ export function ChainStrip({ className = "" }: { className?: string }) {
         <StatusTag status={IS_TESTNET ? "testnet" : "live"} />
       </div>
       <ul className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-        {NETWORKS.map((c) => (
+        {ACCOUNT_NETWORKS.map((c) => (
           <li key={c.key} title={c.network} className={`group flex items-center gap-2 text-[13.5px] ${c.live ? "text-chrome/90" : "text-dim"}`}>
             <span className="text-muted transition-colors duration-200 group-hover:text-[var(--chain)]" style={{ ["--chain" as string]: c.color }}>
               <ChainMark chain={c.key} className="h-[18px] w-[18px]" />

@@ -50,6 +50,18 @@ const MAINNET_NETWORKS: Network[] = TESTNET_NETWORKS.map((n): Network => {
 
 export const NETWORKS: Network[] = IS_TESTNET ? TESTNET_NETWORKS : MAINNET_NETWORKS;
 
+/**
+ * Where a CRUX Account deposits and buys today (the landing page's strip). On mainnet the one balance holds cash on
+ * Base, Solana and BNB Chain and trades coins on all three, whether or not that chain can also pay for a Crux launch on
+ * Base (NETWORKS' `live`); the chains it can't use yet come after, marked Coming soon.
+ */
+export const ACCOUNT_NETWORKS: Network[] = IS_TESTNET
+  ? TESTNET_NETWORKS
+  : [
+      ...MAINNET_NETWORKS.filter((n) => n.key === "base" || n.key === "solana" || n.key === "bnb").map((n) => ({ ...n, live: true })),
+      ...MAINNET_NETWORKS.filter((n) => n.key !== "base" && n.key !== "solana" && n.key !== "bnb").map((n) => ({ ...n, live: false })),
+    ];
+
 export const LIVE_NETWORKS = NETWORKS.filter((n) => n.live);
 export const SOON_NETWORKS = NETWORKS.filter((n) => !n.live);
 
