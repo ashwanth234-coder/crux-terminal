@@ -6,14 +6,14 @@ const PARTS = [
   { n: "01", title: "Checked before you buy.", body: "Every coin page and every Crux Desk scan checks the coin first: can it be sold, is there a tax, can more be printed.", tag: "Coin checks" },
   { n: "02", title: "Nothing trades without you.", body: "Crux Desk shows you the plan, then waits. A trade only happens when you confirm it.", tag: "Confirm first" },
   { n: "03", title: "Told when the creator sells.", body: "Hold a coin and Crux tells you the moment its creator sells. You decide what to do.", tag: "Creator alerts" },
-  { n: "04", title: "Your money, your wallet.", body: "Sign in with email or Google. Money only ever leaves to the wallet you choose.", tag: "Your own wallets" },
+  { n: "04", title: "Know before you sell.", body: "Sell buttons show about what each one brings in at today's price, before you tap.", tag: "Clear sells" },
 ];
 
 const FACTS = [
   { value: IS_TESTNET ? "5" : "3", label: "chains live" },
   { value: "$0", label: "gas to pay" },
   { value: "0.5 s", label: "Base trades to your chart" },
-  { value: "24/7", label: "exits, page closed or not" },
+  { value: "24/7", label: "take profit and stop loss" },
 ];
 
 /** Built for first-timers: four safety claims and the numbers. */
