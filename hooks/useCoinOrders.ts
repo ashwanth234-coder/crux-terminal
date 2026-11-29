@@ -24,6 +24,7 @@ export type CoinOrderView = {
   after?: string;
   createdAt: number;
   status: "waiting" | "open" | "firing" | "filled" | "failed" | "cancelled" | "expired";
+  firedAt?: number;
   firedPrice?: number;
   tx?: string;
   error?: string;

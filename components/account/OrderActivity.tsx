@@ -1,0 +1,99 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { usePrivy } from "@privy-io/react-auth";
+import { useQuery } from "@tanstack/react-query";
+import { relay } from "@/hooks/useSolanaTrading";
+import { useCruxAccount } from "@/hooks/useCruxAccount";
+import { type CoinOrderView } from "@/hooks/useCoinOrders";
+import { IS_TESTNET } from "@/lib/network";
+import { fmtPrice } from "@/lib/solanaCoins";
+
+const WORDS: Record<CoinOrderView["kind"], string> = { dip: "Buy the dip", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
+const SEEN_KEY = "crux-order-activity-seen";
+/** On a first visit, what already happened in the last day is still shown (then only what's new). */
+const FIRST_LOOK_MS = 86_400_000;
+
+const readSeen = () => {
+  try {
+    const v = Number(localStorage.getItem(SEEN_KEY));
+    return Number.isFinite(v) && v > 0 ? v : Date.now() - FIRST_LOOK_MS;
+  } catch {
+    return Date.now() - FIRST_LOOK_MS;
+  }
+};
+
+const explorer = (o: CoinOrderView) =>
+  o.tx ? (o.chain === "solana" ? `https://solscan.io/tx/${o.tx}` : o.chain === "bsc" ? `https://bscscan.com/tx/${o.tx}` : `https://basescan.org/tx/${o.tx}`) : undefined;
+
+/** What an order did, in one plain line (and why, when the price ran straight through a stop). Pure. */
+export function activityLine(o: Pick<CoinOrderView, "kind" | "status" | "symbol" | "amount" | "firedPrice" | "trigger" | "error">): string {
+  const sym = `$${o.symbol}`;
+  if (o.status === "failed") return `${WORDS[o.kind]} on ${sym} didn't go through: ${o.error ?? "open the coin to see why."}`;
+  const at = o.firedPrice ? ` at ${fmtPrice(o.firedPrice)}` : "";
+  if (o.kind === "dip") return `${WORDS.dip} bought ${sym}${at}.`;
+  const what = o.amount === "all" ? `all your ${sym}` : `some of your ${sym}`;
+  // A stop that filled far under its trigger: the price fell through it in one go (often a rug: the pool was emptied).
+  const crashed = o.kind === "stopLoss" && o.trigger && o.firedPrice !== undefined && o.firedPrice < o.trigger * 0.5;
+  return `${WORDS[o.kind]} sold ${what}${at}.${crashed ? " The price collapsed in seconds, past your stop: its pool was likely emptied (a rug)." : ""}`;
+}
+
+/**
+ * Every trade Crux made for the login while it wasn't looking (price orders and timed sells fill with the page closed):
+ * a card in the corner on any page, until dismissed (founder 2026-11-29: "it happened and I had no clue, nor was it in
+ * my portfolio"). Read every 20 s; what was shown is remembered in this browser.
+ */
+export function OrderActivity() {
+  const crux = useCruxAccount();
+  const { getAccessToken } = usePrivy();
+  const [seenAt, setSeenAt] = useState(readSeen);
+  const q = useQuery({
+    queryKey: ["order-activity", crux.owner],
+    enabled: crux.loggedIn && !IS_TESTNET,
+    refetchInterval: 20_000,
+    queryFn: async () => {
+      const token = await getAccessToken();
+      if (!token) return [];
+      return (await relay<{ orders: CoinOrderView[] }>("/v1/coin-orders/list", { token })).orders;
+    },
+  });
+  const fresh = (q.data ?? []).filter((o) => (o.status === "filled" || o.status === "failed") && (o.firedAt ?? 0) > seenAt).slice(0, 4);
+  if (fresh.length === 0) return null;
+  const dismiss = () => {
+    // Seen up to the newest trade shown (a later one still shows).
+    const at = Math.max(...fresh.map((o) => o.firedAt ?? 0));
+    try {
+      localStorage.setItem(SEEN_KEY, String(at));
+    } catch {
+      // Private window: dismissed for this visit only.
+    }
+    setSeenAt(at);
+  };
+  return (
+    <div role="status" aria-live="polite" className="fixed bottom-4 left-4 z-50 w-[min(380px,calc(100vw-32px))] rounded-xl border border-line-2 bg-panel p-4 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)]">
+      <p className="text-[10.5px] uppercase tracking-[0.14em] text-dim">{fresh.length === 1 ? "Crux traded for you" : `Crux made ${fresh.length} trades for you`}</p>
+      <ul className="mt-2 space-y-2 text-[13px] text-chrome">
+        {fresh.map((o) => (
+          <li key={o.id}>
+            <span className={o.status === "failed" ? "text-down" : o.kind === "dip" ? "text-up" : ""}>{activityLine(o)}</span>
+            {o.firedAt && <span className="text-dim"> · {new Date(o.firedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>}
+            {explorer(o) && (
+              <a href={explorer(o)} target="_blank" rel="noreferrer" className="ml-1.5 text-[12px] text-muted underline">
+                receipt
+              </a>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex items-center gap-3 text-[12.5px]">
+        <Link href="/portfolio#closed" onClick={dismiss} className="text-signal underline">
+          See your closed trades
+        </Link>
+        <button type="button" onClick={dismiss} className="text-muted underline hover:text-chrome">
+          Got it
+        </button>
+      </div>
+    </div>
+  );
+}

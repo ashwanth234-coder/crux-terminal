@@ -11,6 +11,7 @@ import { Modal } from "@/components/ui/Modal";
 import { buttonClass } from "@/components/ui/Button";
 import { CruxMark } from "@/components/site/Logo";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { readTranscript, replyLine, writeTranscript, type TranscriptLine } from "@/lib/askTranscript";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { useCashMove } from "@/hooks/useCashMove";
 import { useCoinOrders, type PlaceCoinOrder } from "@/hooks/useCoinOrders";
@@ -20,13 +21,13 @@ import { describeStep, waitText, type CommandStep, type TradeStep } from "@/lib/
 import { askForCoin, BUY_SIZES, describeCopy, describeScan, fillTemplate, moneyShort, readMessage, type ChatOption, type CopyRule, type Reply, type ScanRule } from "@/lib/commandChat";
 import { COPY_EVERY_MS, hasSold, holdingsOf, shortWallet, walletChanges, type Holdings } from "@/lib/walletCopy";
 import { CHAIN_NAME, findCoins, type FoundCoin, type LaunchLite } from "@/lib/commandCoins";
-import { evmCandidates, pickScanCoin, scanSolana, SCAN_SAFETY, SCAN_SAFETY_TEXT, solanaFacts, solanaWarnings } from "@/lib/coinScan";
+import { evmCandidates, evmSafetyRefusal, pickScanCoin, scanSolana, SCAN_SAFETY_TEXT, solanaFacts, solanaWarnings } from "@/lib/coinScan";
 import { scanEvmCoins } from "@/lib/coinMarket";
 import { evmSafety } from "@/lib/tokenSafety";
 import { fmtCompact, fmtPrice } from "@/lib/solanaCoins";
 import { IS_TESTNET } from "@/lib/network";
 import { YourCoins } from "@/components/portfolio/YourCoins";
-import { buyCheckOf } from "@/hooks/useBuyCheck";
+import { buyCheckOf, isCruxV4Coin } from "@/hooks/useBuyCheck";
 import { trendingSolanaCoins } from "@/lib/solanaCoins";
 import { trendingEvmCoins } from "@/lib/coinMarket";
 import { useAskCruxCoach, useAskCruxPlans, useDeskCheck, usePlacePlan } from "@/hooks/useTradePlans";
@@ -132,7 +133,8 @@ function useAskCruxAi(): boolean {
 }
 
 /** `command`: what a reply was read from (the trader's words, with any question's answer filled in). */
-type Msg = { id: number; from: "you" | "crux"; text?: string; options?: ChatOption[]; reply?: Reply; command?: string };
+/** `at`: when it was said (for the chat's memory). */
+type Msg = { id: number; from: "you" | "crux"; text?: string; options?: ChatOption[]; reply?: Reply; command?: string; at?: number };
 
 function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: () => void; onWorking: (w: boolean) => void }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, from: "crux", text: "Hi! Tell me what to trade, or paste a coin's address and I'll check it for you.", options: STARTERS }]);
@@ -150,6 +152,16 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
   const aiTurns = useRef<AiTurn[]>([]);
   // The coin the conversation is about ("buy 20 of it", "who made it"): the last one talked about, else the page's.
   const lastCoin = useRef<string | undefined>(undefined);
+  // The chat's memory: what was said before (other visits, other pages), as text; this visit's messages join it.
+  const [earlier, setEarlier] = useState<TranscriptLine[]>(readTranscript);
+  useEffect(() => {
+    const now = msgs.flatMap((m): TranscriptLine[] => {
+      if (!m.at) return [];
+      const text = m.from === "you" ? (m.text ?? "") : m.reply ? replyLine(m.reply) : (m.text ?? null);
+      return text ? [{ from: m.from, text, at: m.at }] : [];
+    });
+    writeTranscript([...earlier, ...now]);
+  }, [msgs, earlier]);
 
   useEffect(() => {
     onWorking(busy.size > 0);
@@ -168,12 +180,13 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
       const reply = readMessage(t, template, lastCoin.current ?? pageCoin(pathname)?.coin);
       const talked = coinOfReply(reply);
       if (talked) lastCoin.current = talked;
-      const you: Msg = { id: nextId.current++, from: "you", text: say ?? t };
+      const at = Date.now();
+      const you: Msg = { id: nextId.current++, from: "you", text: say ?? t, at };
       // Typed (a button passes its label as `say` and sends an exact command, which the patterns read).
       const typed = say === undefined;
       if (typed && aiOn && crux.loggedIn && goesToAi(reply, aiTurns.current.length > 0, template !== undefined)) {
         const id = nextId.current++;
-        setMsgs((m) => [...m, you, { id, from: "crux", reply: { kind: "thinking" } }]);
+        setMsgs((m) => [...m, you, { id, from: "crux", reply: { kind: "thinking" }, at }]);
         setBusy((b) => new Set(b).add(id));
         setTemplate(undefined);
         setInput("");
@@ -198,7 +211,7 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
         })();
         return;
       }
-      const cruxMsg: Msg = { id: nextId.current++, from: "crux", reply, command: fillTemplate(t, template) };
+      const cruxMsg: Msg = { id: nextId.current++, from: "crux", reply, command: fillTemplate(t, template), at };
       setMsgs((m) => [...m, you, cruxMsg]);
       // An instant answer still gets a beat of the turning X, so the trader sees Crux react.
       const beat = -cruxMsg.id;
@@ -247,6 +260,29 @@ function CommandPanel({ open, onClose, onWorking }: { open: boolean; onClose: ()
       <div className="mt-4 flex max-h-[min(60svh,560px)] flex-col gap-3 overflow-y-auto pr-1">
         {/* The coach: what it would look at in your coins (on for allowlisted logins with ASK_CRUX_COACH=on). */}
         <CoachCards onCommand={send} />
+        {/* What was said before (this browser keeps it): text only, so nothing from before can run again. */}
+        {earlier.length > 0 && (
+          <details className="rounded-xl border border-line px-3 py-2 text-[12.5px] text-muted">
+            <summary className="cursor-pointer select-none text-dim">{`Earlier in this chat (${earlier.filter((l) => l.from === "you").length} messages)`}</summary>
+            <ul className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
+              {earlier.map((l, i) => (
+                <li key={i} className={l.from === "you" ? "text-chrome" : ""}>
+                  <span className="text-dim">{new Date(l.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · {l.from === "you" ? "You" : "Crux"}:</span> {l.text}
+                </li>
+              ))}
+            </ul>
+            <button
+              type="button"
+              onClick={() => {
+                setEarlier([]);
+                setMsgs((m) => m.slice(0, 1));
+              }}
+              className="mt-2 text-[12px] text-dim underline hover:text-chrome"
+            >
+              Clear the chat&apos;s memory
+            </button>
+          </details>
+        )}
         {msgs.map((m) =>
           m.from === "you" ? (
             <p key={m.id} className="ml-auto max-w-[85%] rounded-xl bg-tint/[0.06] px-3 py-2 text-[14px] text-chrome">
@@ -1018,8 +1054,10 @@ function ScanCard({
             const safety = top.length ? await evmSafety(network, top.map((c) => c.address)).catch(() => ({}) as Record<string, null>) : {};
             for (const c of top) {
               const s = safety[c.address.toLowerCase()];
-              // No warning signs in its code, and enough holders (when GoPlus has counted them) that it isn't a few wallets.
-              if (s && s.warnings.length === 0 && (s.holders === undefined || s.holders >= SCAN_SAFETY.minHolders)) {
+              // Every check known and passed: no warning signs, enough holders, its pool money locked, a small creator
+              // share (unknown is a no: lib/coinScan evmSafetyRefusal). Crux's own launches: their pool is Crux-locked.
+              const cruxLaunch = chain === "base" && (await isCruxV4Coin(c.address).catch(() => false));
+              if (evmSafetyRefusal(s, cruxLaunch) === null) {
                 hit = { chain, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity };
                 break;
               }

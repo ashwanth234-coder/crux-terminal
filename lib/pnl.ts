@@ -21,3 +21,22 @@ export function pnlText(p: { usd: number; pct: number }): string {
   const dollars = usd >= 100 ? usd.toFixed(0) : usd >= 1 ? usd.toFixed(2) : usd.toFixed(usd >= 0.01 ? 2 : 4);
   return `${sign}$${dollars} (${p.pct >= 0 ? "+" : "−"}${Math.abs(p.pct).toFixed(1)}%)`;
 }
+
+/** A coin bought and then fully sold through Crux: what went in, what came back. */
+export type ClosedTrade = { chain: PositionChain; coin: string; paidUsd: number; gotUsd: number; pnl: { usd: number; pct: number }; at: number };
+
+/**
+ * The coins sold out (at least 99% of what was bought is sold: dust left by rounding doesn't keep a trade open), newest
+ * first. Founder 2026-11-29: a coin a stop loss sold vanished, "nor was it in my portfolio". Pure.
+ */
+export function closedTrades(list: Position[], max = 30): ClosedTrade[] {
+  return list
+    .filter((p) => BigInt(p.boughtUnits) > BigInt(0) && BigInt(p.soldUnits) * BigInt(100) >= BigInt(p.boughtUnits) * BigInt(99))
+    .map((p) => {
+      const paidUsd = Number(p.boughtUsd6) / 1e6;
+      const gotUsd = Number(p.soldUsd6) / 1e6;
+      return { chain: p.chain, coin: p.coin, paidUsd, gotUsd, pnl: { usd: gotUsd - paidUsd, pct: paidUsd > 0 ? (gotUsd / paidUsd - 1) * 100 : 0 }, at: p.updatedAt };
+    })
+    .sort((a, b) => b.at - a.at)
+    .slice(0, max);
+}

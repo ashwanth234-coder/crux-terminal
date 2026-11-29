@@ -31,6 +31,7 @@ import { NETWORK_LONG, NETWORK_NAME } from "@/lib/network";
 import { USDC_WORD, USDC_WORD_CAP } from "@/lib/network";
 import { IS_TESTNET } from "@/lib/network";
 import { YourCoins } from "@/components/portfolio/YourCoins";
+import { ClosedTrades } from "@/components/portfolio/ClosedTrades";
 import { SavedWalletsList } from "@/components/wallets/SavedWalletsList";
 
 const TEST_USDC_SOURCE = PAY_SOURCES.find((s) => s.id === "base-usdc") ?? PAY_SOURCES[0];
@@ -179,6 +180,8 @@ export function Portfolio() {
 
         {/* The one balance's coins on every chain, with profit / loss (Base mainnet). */}
         {crux.loggedIn && !IS_TESTNET && <YourCoins />}
+        {/* Coins bought and sold out, including sales orders made with the page closed. */}
+        {crux.loggedIn && !IS_TESTNET && <ClosedTrades />}
 
         {!isConnected ? (
           <div className="rounded-xl border border-line px-6 py-12 text-center">

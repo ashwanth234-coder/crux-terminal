@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { entryPrice, pnlOf, pnlText, type Position } from "./pnl.ts";
+import { closedTrades, entryPrice, pnlOf, pnlText, type Position } from "./pnl.ts";
 
 const pos = (usd6: number, units: string): Position => ({ chain: "solana", coin: "M", boughtUsd6: String(usd6), boughtUnits: units, soldUsd6: "0", soldUnits: "0", updatedAt: 0 });
 
@@ -15,4 +15,15 @@ test("profit / loss on the holding", () => {
   assert.ok(Math.abs(p.pct - 14.28) < 0.05);
   assert.equal(pnlText(p), "+$0.14 (+14.3%)");
   assert.equal(pnlText(pnlOf(10, 0.9, 1)), "−$1.00 (−10.0%)");
+});
+
+test("closed trades: coins sold out, newest first, with what came back (live 2026-11-29: BEA, $1 in, $0.0000014 out)", () => {
+  const bea: Position = { chain: "bsc", coin: "0x7139B46F2174361eEcDC72fdaFb223EB983B4556", boughtUsd6: "1000000", boughtUnits: "3267053759826033500000", soldUsd6: "1", soldUnits: "3267053759826033500000", updatedAt: 2_000 };
+  const open: Position = { chain: "solana", coin: "HELD", boughtUsd6: "5000000", boughtUnits: "1000", soldUsd6: "0", soldUnits: "0", updatedAt: 3_000 };
+  const won: Position = { chain: "solana", coin: "WON", boughtUsd6: "1000000", boughtUnits: "1000", soldUsd6: "1300000", soldUnits: "995", updatedAt: 1_000 };
+  const c = closedTrades([won, open, bea]);
+  assert.deepEqual(c.map((x) => x.coin), [bea.coin, "WON"]);
+  assert.equal(c[0].paidUsd, 1);
+  assert.equal(pnlText(c[0].pnl), "−$1.00 (−100.0%)");
+  assert.equal(pnlText(c[1].pnl), "+$0.30 (+30.0%)");
 });

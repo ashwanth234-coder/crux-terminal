@@ -91,7 +91,15 @@ export async function buyCheckOf(chain: CheckChain, coin: string): Promise<BuyCh
   if (chain === "base" && (await isCruxV4Coin(coin))) return { blocks: [], warnings: [], checked: true };
   const s = (await evmSafety(chain === "bnb" ? "bsc" : "base", [coin]).catch(() => ({}) as Record<string, null>))[coin.toLowerCase()];
   const b = s?.top ? findBundle(s.top) : null;
-  return classify(s ? [...s.warnings, ...(b ? [bundleWarning(b)] : [])] : null);
+  // The rug signs a code scan can't see (live 2026-11-29: BEA, rugged 36 s after it was bought): pool money the creator
+  // can pull, and a coin too new for its holders and pool lock to be read.
+  const rug = s
+    ? [
+        ...(s.lpLockedPct !== undefined && s.lpLockedPct < 50 ? ["Most of the money in its pool isn't locked: its creator can pull it out (a rug)"] : []),
+        ...(s.holders === undefined || s.lpLockedPct === undefined ? ["Too new to check fully: its holders and whether its pool money is locked can't be read yet"] : []),
+      ]
+    : [];
+  return classify(s ? [...s.warnings, ...rug, ...(b ? [bundleWarning(b)] : [])] : null);
 }
 
 export function useBuyCheck(chain: CheckChain, coin: string | null): BuyCheck | null {

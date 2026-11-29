@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { askForCoin, readMessage, readScan } from "./commandChat.ts";
-import { evmCandidates, evmScanRefusal, pickScanCoin, scanRefusal, type ScanCoin } from "./coinScan.ts";
+import { evmCandidates, evmSafetyRefusal, evmScanRefusal, pickScanCoin, scanRefusal, type ScanCoin } from "./coinScan.ts";
 
 test("a pasted address or a bare ticker looks the coin up", () => {
   assert.deepEqual(readMessage("DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"), { kind: "lookup", coin: "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263", chain: undefined });
@@ -159,9 +159,11 @@ test("the rug-pull signs: \$MINELIUS (creator launched 90 coins, up 1,700% today
 
 test("the scan's safety rules", () => {
   const now = Date.now();
-  const good: ScanCoin = { mint: "A", symbol: "GOOD", name: "", price: 0.01, liquidity: 40_000, volume1h: 80_000, createdAt: now - 3_600_000, mintOff: true, freezeOff: true, creatorPct: 2, topHoldersPct: 30 };
+  const good: ScanCoin = { mint: "A", symbol: "GOOD", name: "", price: 0.01, liquidity: 40_000, volume1h: 80_000, createdAt: now - 3_600_000, mintOff: true, freezeOff: true, creatorPct: 2, topHoldersPct: 30, holders: 900 };
   const rule = { minVolume: 50_000, maxAgeHours: 24 };
   assert.equal(scanRefusal(good, rule, now), null);
+  // Holders not counted yet: too new to judge (unknown is a no).
+  assert.equal(scanRefusal({ ...good, holders: undefined }, rule, now), "too new to count its holders");
   assert.equal(scanRefusal({ ...good, mintOff: false }, rule, now), "more can be printed");
   assert.equal(scanRefusal({ ...good, volume1h: 10_000 }, rule, now), "not enough trading");
   assert.equal(scanRefusal({ ...good, createdAt: now - 48 * 3_600_000 }, rule, now), "too old");
@@ -248,4 +250,26 @@ test("live 2026-11-29: in a scan, 'it' is the coin being looked for, never the c
     assert.equal(filled.kind, "scan", said);
     if (filled.kind === "scan") assert.equal(filled.rule.maxAgeHours, 0.25);
   }
+});
+
+// Live 2026-11-29: BEA (BNB Chain), 6 minutes old, bought by a scan and rugged 36 seconds later. GoPlus knew no holder
+// count and no pool lock yet; the scan let "unknown" through. Unknown is a no now.
+test("live 2026-11-29: a Base/BNB coin whose holders or pool lock can't be read yet is never bought by a scan", () => {
+  const bea = { warnings: [], holders: undefined, lpLockedPct: undefined, creatorPct: undefined };
+  assert.equal(evmSafetyRefusal(bea), "too new to count its holders");
+  assert.equal(evmSafetyRefusal({ ...bea, holders: 500 }), "can't confirm the money in its pool is locked");
+  assert.equal(evmSafetyRefusal({ ...bea, holders: 500, lpLockedPct: 40 }), "the money in its pool isn't locked (its creator could pull it)");
+  assert.equal(evmSafetyRefusal({ ...bea, holders: 500, lpLockedPct: 99, creatorPct: 30 }), "the creator holds too much");
+  assert.equal(evmSafetyRefusal({ ...bea, holders: 500, lpLockedPct: 99, creatorPct: 2 }), null);
+  assert.equal(evmSafetyRefusal(null), "too new for a safety check");
+  assert.equal(evmSafetyRefusal({ ...bea, warnings: ["honeypot"], holders: 900, lpLockedPct: 100 }), "warning signs in its code");
+  // Crux's own launches: their pool is locked by Crux's locker (outside scanners can't see it).
+  assert.equal(evmSafetyRefusal(bea, true), null);
+});
+
+test("the chat's memory: each reply as one line of text", async () => {
+  const { replyLine } = await import("./askTranscript.ts");
+  assert.equal(replyLine({ kind: "thinking" }), null);
+  assert.equal(replyLine({ kind: "plan", steps: [{ kind: "buy", coin: "BONK", usd: 10 }, { kind: "timedSell", coin: "BONK", afterSeconds: 7200, pct: 100 }], slippagePct: 5 }), "Plan to confirm: Buy $10 of BONK; Sell all your BONK in 2 hours (Crux does it, even with this page closed) (slippage up to 5%).");
+  assert.equal(replyLine({ kind: "lookup", coin: "WIF" }), "Checked WIF.");
 });

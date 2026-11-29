@@ -55,8 +55,10 @@ export const SCAN_SAFETY = {
   /** Already up this much in 24 h: bought at the top of a pump. */
   maxPump24hPct: 500,
   minHolders: 300,
+  /** Base / BNB: this much of the money in its pool locked or burned (else its creator can pull it: a rug). */
+  minLpLockedPct: 95,
 };
-export const SCAN_SAFETY_TEXT = `Safety checks: nobody can print more or freeze coins, at least $${SCAN_SAFETY.minLiquidity / 1000}k in its pool and ${SCAN_SAFETY.minHolders} holders, the creator holds under ${SCAN_SAFETY.maxCreatorPct}% and hasn't launched ${SCAN_SAFETY.maxCreatorLaunches}+ other coins, the top holders own under ${SCAN_SAFETY.maxTopHoldersPct}%, real (not bot) trading, and not already up ${SCAN_SAFETY.maxPump24hPct}%+ today.`;
+export const SCAN_SAFETY_TEXT = `Safety checks: nobody can print more or freeze coins, at least $${SCAN_SAFETY.minLiquidity / 1000}k in its pool and ${SCAN_SAFETY.minHolders} holders (counted, not guessed), on Base and BNB Chain ${SCAN_SAFETY.minLpLockedPct}% of its pool money locked so its creator can't pull it, the creator holds under ${SCAN_SAFETY.maxCreatorPct}% and hasn't launched ${SCAN_SAFETY.maxCreatorLaunches}+ other coins, the top holders own under ${SCAN_SAFETY.maxTopHoldersPct}%, real (not bot) trading, and not already up ${SCAN_SAFETY.maxPump24hPct}%+ today.`;
 
 const toScan = (t: Jup): ScanCoin => ({
   mint: t.id,
@@ -99,6 +101,24 @@ export function evmScanRefusal(c: ScanPool, rule: AgeRule, now: number): string 
   return marketRefusal(c, rule, now);
 }
 
+/**
+ * A Base or BNB Chain coin's safety for a scan (GoPlus): anything unknown counts as a no. Live 2026-11-29: BEA, 6
+ * minutes old, with its holders and pool lock not yet known, passed (unknown was let through), was bought, and was
+ * rugged 36 seconds later (its creator pulled the pool's money). Crux's own launches pass: their pool is locked by
+ * Crux's locker, which outside scanners don't read. Pure, for tests.
+ */
+export function evmSafetyRefusal(s: { warnings: string[]; holders?: number; lpLockedPct?: number; creatorPct?: number } | null | undefined, cruxLaunch = false): string | null {
+  if (cruxLaunch) return null;
+  if (!s) return "too new for a safety check";
+  if (s.warnings.length > 0) return "warning signs in its code";
+  if (s.holders === undefined) return "too new to count its holders";
+  if (s.holders < SCAN_SAFETY.minHolders) return "too few holders";
+  if (s.lpLockedPct === undefined) return "can't confirm the money in its pool is locked";
+  if (s.lpLockedPct < SCAN_SAFETY.minLpLockedPct) return "the money in its pool isn't locked (its creator could pull it)";
+  if ((s.creatorPct ?? 0) >= SCAN_SAFETY.maxCreatorPct) return "the creator holds too much";
+  return null;
+}
+
 /** The Base/BNB coins that pass the market rules, most traded first (then checked for warning signs). Pure. */
 export function evmCandidates(list: ScanPool[], rule: AgeRule, now: number, skip: Set<string> = new Set()): ScanPool[] {
   return list.filter((c) => !skip.has(c.address.toLowerCase()) && evmScanRefusal(c, rule, now) === null).sort((a, b) => b.volume1h - a.volume1h);
@@ -115,7 +135,9 @@ export function scanRefusal(c: ScanCoin, rule: AgeRule, now: number): string | n
   if ((c.creatorLaunches ?? 0) >= SCAN_SAFETY.maxCreatorLaunches) return "its creator launches coin after coin";
   if ((c.change24h ?? 0) >= SCAN_SAFETY.maxPump24hPct) return "already pumped too hard today";
   if (c.organic === "low") return "its trading looks like bots";
-  if (c.holders !== undefined && c.holders < SCAN_SAFETY.minHolders) return "too few holders";
+  // Holders not counted yet: too new to judge (unknown is a no).
+  if (c.holders === undefined) return "too new to count its holders";
+  if (c.holders < SCAN_SAFETY.minHolders) return "too few holders";
   if (!(c.price && c.price > 0)) return "no price yet";
   return null;
 }

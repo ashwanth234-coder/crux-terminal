@@ -6,6 +6,7 @@ import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { useSolanaAutoDeposit } from "@/hooks/useSolanaAutoDeposit";
 import { useOneBalance } from "@/hooks/useSolanaTrading";
 import { AddMoneyButton } from "@/components/account/AddMoney";
+import { OrderActivity } from "@/components/account/OrderActivity";
 import { fmtUsdc } from "@/lib/launch";
 
 const noopSubscribe = () => () => {};
@@ -35,6 +36,8 @@ export function AccountButton() {
   const protectedNow = a.withdrawalAddress !== null;
   return (
     <span className="inline-flex items-center gap-2">
+      {/* Every trade Crux made for this login while it wasn't looking (the header is on every page). */}
+      <OrderActivity />
       {/* Add money sits beside the balance, wherever the balance is shown. */}
       <AddMoneyButton />
       <Link
