@@ -245,8 +245,13 @@ export function deepestPair(network: ChartNetwork, token: string): Promise<DexPa
   const hit = pairCache.get(key);
   if (hit && Date.now() - hit.at < 15_000) return hit.pair;
   const pair = (async () => {
-    const r = await fetch(`https://api.dexscreener.com/token-pairs/v1/${DEX_CHAIN[network]}/${token}`);
-    if (!r.ok) throw new Error(`markets ${r.status}`);
+    const r = await fetch(`https://api.dexscreener.com/token-pairs/v1/${DEX_CHAIN[network]}/${token}`).catch(() => null);
+    // A Crux coin DexScreener doesn't list (a quiet or minutes-old pool): its own pool from Crux's indexer.
+    if (!r?.ok) {
+      const own = network === "base" ? await cruxPair(token) : null;
+      if (own) return own;
+      throw new Error(`markets ${r?.status ?? "unreachable"}`);
+    }
     const t = token.toLowerCase();
     // A four.meme launch curve ("<coin>:4meme") is followed as the coin's own address, as the market data sites name it.
     const pairs = ((await r.json()) as DexPair[]).map((p) => (/^0x[0-9a-fA-F]{40}:4meme$/.test(p.pairAddress) ? { ...p, pairAddress: p.pairAddress.slice(0, 42) } : p)).filter(
@@ -261,7 +266,7 @@ export function deepestPair(network: ChartNetwork, token: string): Promise<DexPa
       const a = v(x);
       const b = v(y);
       return b[0] - a[0] || b[1] - a[1] || b[2] - a[2] || b[3] - a[3];
-    })[0] ?? null;
+    })[0] ?? (network === "base" ? await cruxPair(token) : null);
   })();
   pairCache.set(key, { at: Date.now(), pair });
   pair.catch(() => pairCache.delete(key));
@@ -269,18 +274,35 @@ export function deepestPair(network: ChartNetwork, token: string): Promise<DexPa
 }
 
 /** The coin's deepest pool (its candles, stats and trades follow that pool). */
-export const topPool = async (network: ChartNetwork, token: string) => (await deepestPair(network, token).catch(() => null))?.pairAddress ?? (network === "base" ? cruxPool(token) : null);
+export const topPool = async (network: ChartNetwork, token: string) => (await deepestPair(network, token))?.pairAddress ?? null;
 
-/** A Crux coin's own pool, from Crux's indexer (the server's /v1/crux-coins): the market data sites drop quiet pools. */
-async function cruxPool(token: string): Promise<string | null> {
-  try {
-    const r = await fetch(`${RELAY_URL}/v1/crux-coins`, { signal: AbortSignal.timeout(4_000) });
-    if (!r.ok) return null;
-    const coins = ((await r.json()) as { coins?: { token: string; pool: string | null }[] }).coins ?? [];
-    return coins.find((c) => c.token === token.toLowerCase())?.pool ?? null;
-  } catch {
-    return null;
+type CruxCoinRow = { token: string; symbol: string | null; name: string | null; pool: string | null; quoteToken: string | null; source: string | null; launchedAt: number | null; lastPrice: number | null; mcapUsd: number | null; vol24h?: { usd: number; trades: number } };
+let cruxCoins: { at: number; rows: Promise<CruxCoinRow[]> } | null = null;
+/**
+ * A Crux coin's own market as a pair, from Crux's indexer (the server's /v1/crux-coins, every trade since launch), or
+ * null for any other coin. The market data sites drop quiet pools and list new ones minutes late.
+ */
+async function cruxPair(token: string): Promise<DexPair | null> {
+  if (!cruxCoins || Date.now() - cruxCoins.at > 30_000) {
+    const rows = fetch(`${RELAY_URL}/v1/crux-coins`, { signal: AbortSignal.timeout(4_000) })
+      .then((r) => (r.ok ? (r.json() as Promise<{ coins?: CruxCoinRow[] }>) : { coins: [] }))
+      .then((j) => j.coins ?? [])
+      .catch(() => [] as CruxCoinRow[]);
+    cruxCoins = { at: Date.now(), rows };
   }
+  const c = (await cruxCoins.rows).find((x) => x.token === token.toLowerCase());
+  if (!c?.pool || !c.quoteToken) return null;
+  return {
+    dexId: "uniswap",
+    labels: c.pool.length === 66 ? ["v4"] : ["v3"],
+    pairAddress: c.pool,
+    baseToken: { address: c.token, name: c.name ?? undefined, symbol: c.symbol ?? undefined },
+    quoteToken: { address: c.quoteToken, symbol: c.source === "v4-usdc" ? "USDC" : "ETH" },
+    priceUsd: c.lastPrice !== null ? String(c.lastPrice) : undefined,
+    marketCap: c.mcapUsd ?? undefined,
+    volume: c.vol24h ? { h24: c.vol24h.usd } : undefined,
+    pairCreatedAt: c.launchedAt ? c.launchedAt * 1000 : undefined,
+  };
 }
 
 /** USD candles for a coin, oldest first, from its deepest pool. Empty when there's no pool or the API is busy. */
