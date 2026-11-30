@@ -151,7 +151,10 @@ test("the rug-pull signs: \$MINELIUS (creator launched 90 coins, up 1,700% today
   const minelius: ScanCoin = { mint: "E9rW", symbol: "MINELIUS", name: "", price: 0.015, liquidity: 76_000, volume1h: 900_000, createdAt: now - 18 * 3_600_000, mintOff: true, freezeOff: true, creatorPct: 0, topHoldersPct: 23, organic: "medium", holders: 2_865, creatorLaunches: 90, change24h: 1_704 };
   const rule = { minVolume: 50_000, maxAgeHours: 24, minAgeHours: 1 };
   assert.equal(scanRefusal(minelius, rule, now), "its creator launches coin after coin");
-  assert.equal(scanRefusal({ ...minelius, creatorLaunches: 2 }, rule, now), "already pumped too hard today");
+  // 18 hours old: judged on its last 5 minutes, not its day (a young coin's day is since launch).
+  assert.equal(scanRefusal({ ...minelius, creatorLaunches: 2, change5m: 140 }, rule, now), "spiking right now");
+  assert.equal(scanRefusal({ ...minelius, creatorLaunches: 2, change5m: 12 }, rule, now), null, "up 1,700% since launch, calm now: not refused for that");
+  assert.equal(scanRefusal({ ...minelius, creatorLaunches: 2, createdAt: now - 30 * 3_600_000 }, { ...rule, maxAgeHours: 48 }, now), "already pumped too hard today", "a day and more old: its day counts");
   assert.equal(scanRefusal({ ...minelius, creatorLaunches: 2, change24h: 80, organic: "low" }, rule, now), "its trading looks like bots");
   assert.equal(scanRefusal({ ...minelius, creatorLaunches: 2, change24h: 80, holders: 120 }, rule, now), "too few holders");
   assert.equal(scanRefusal({ ...minelius, creatorLaunches: 2, change24h: 80 }, rule, now), null);

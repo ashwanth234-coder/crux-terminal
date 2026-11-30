@@ -23,6 +23,8 @@ export type ScanCoin = {
   /** How many coins its creator launched (all time), and its price change over 24 h in percent. */
   creatorLaunches?: number;
   change24h?: number;
+  /** Its price change over the last 5 minutes, in percent. */
+  change5m?: number;
   holders?: number;
 };
 
@@ -39,6 +41,7 @@ type Jup = {
   holderCount?: number;
   stats1h?: { buyVolume?: number; sellVolume?: number };
   stats24h?: { priceChange?: number };
+  stats5m?: { priceChange?: number };
   audit?: { mintAuthorityDisabled?: boolean; freezeAuthorityDisabled?: boolean; devBalancePercentage?: number; topHoldersPercentage?: number; devMints?: number };
 };
 
@@ -54,11 +57,13 @@ export const SCAN_SAFETY = {
   maxCreatorLaunches: 10,
   /** Already up this much in 24 h: bought at the top of a pump. */
   maxPump24hPct: 500,
+  /** A coin under a day old: up this much in 5 minutes is mid-spike. */
+  maxSpike5mPct: 100,
   minHolders: 300,
   /** Base / BNB: this much of the money in its pool locked or burned (else its creator can pull it: a rug). */
   minLpLockedPct: 95,
 };
-export const SCAN_SAFETY_TEXT = `Safety checks: nobody can print more or freeze coins, at least $${SCAN_SAFETY.minLiquidity / 1000}k in its pool and ${SCAN_SAFETY.minHolders} holders (counted, not guessed), on Base and BNB Chain ${SCAN_SAFETY.minLpLockedPct}% of its pool money locked so its creator can't pull it, the creator holds under ${SCAN_SAFETY.maxCreatorPct}% and hasn't launched ${SCAN_SAFETY.maxCreatorLaunches}+ other coins, the top holders own under ${SCAN_SAFETY.maxTopHoldersPct}%, real (not bot) trading, and not already up ${SCAN_SAFETY.maxPump24hPct}%+ today.`;
+export const SCAN_SAFETY_TEXT = `Safety checks: nobody can print more or freeze coins, at least $${SCAN_SAFETY.minLiquidity / 1000}k in its pool and ${SCAN_SAFETY.minHolders} holders (counted, not guessed), on Base and BNB Chain ${SCAN_SAFETY.minLpLockedPct}% of its pool money locked so its creator can't pull it, the creator holds under ${SCAN_SAFETY.maxCreatorPct}% and hasn't launched ${SCAN_SAFETY.maxCreatorLaunches}+ other coins, the top holders own under ${SCAN_SAFETY.maxTopHoldersPct}%, real (not bot) trading, and not mid-spike (under a day old: not up ${SCAN_SAFETY.maxSpike5mPct}%+ in the last 5 minutes; older: not up ${SCAN_SAFETY.maxPump24hPct}%+ today).`;
 
 const toScan = (t: Jup): ScanCoin => ({
   mint: t.id,
@@ -76,6 +81,7 @@ const toScan = (t: Jup): ScanCoin => ({
   organic: t.organicScoreLabel,
   creatorLaunches: t.audit?.devMints,
   change24h: t.stats24h?.priceChange,
+  change5m: t.stats5m?.priceChange,
   holders: t.holderCount,
 });
 
@@ -124,6 +130,17 @@ export function evmCandidates(list: ScanPool[], rule: AgeRule, now: number, skip
   return list.filter((c) => !skip.has(c.address.toLowerCase()) && evmScanRefusal(c, rule, now) === null).sort((a, b) => b.volume1h - a.volume1h);
 }
 
+/**
+ * Already pumped: a coin under a day old is judged on its last 5 minutes (up ${SPIKE}%+ is mid-spike), an older one on
+ * its day (up 500%+). For a 15-minute-old coin, "today" is since launch, and any coin with real trading is up several
+ * times from there: the 24-hour rule refused nearly every coin a "launched in the last 15 minutes" scan looks for
+ * (live 2026-11-30: RED was up 762% at 7 minutes old). Null when it passes. Pure.
+ */
+export function pumpRefusal(c: { createdAt?: number; change24h?: number; change5m?: number }, now: number): string | null {
+  if (c.createdAt && now - c.createdAt < 86_400_000) return (c.change5m ?? 0) >= SCAN_SAFETY.maxSpike5mPct ? "spiking right now" : null;
+  return (c.change24h ?? 0) >= SCAN_SAFETY.maxPump24hPct ? "already pumped too hard today" : null;
+}
+
 export function scanRefusal(c: ScanCoin, rule: AgeRule, now: number): string | null {
   const market = marketRefusal(c, rule, now);
   if (market === "too old" || market === "too new" || market === "a stablecoin" || market === "not enough trading") return market;
@@ -133,7 +150,8 @@ export function scanRefusal(c: ScanCoin, rule: AgeRule, now: number): string | n
   if ((c.creatorPct ?? 0) >= SCAN_SAFETY.maxCreatorPct) return "the creator holds too much";
   if ((c.topHoldersPct ?? 0) >= SCAN_SAFETY.maxTopHoldersPct) return "a few wallets hold too much";
   if ((c.creatorLaunches ?? 0) >= SCAN_SAFETY.maxCreatorLaunches) return "its creator launches coin after coin";
-  if ((c.change24h ?? 0) >= SCAN_SAFETY.maxPump24hPct) return "already pumped too hard today";
+  const pumped = pumpRefusal(c, now);
+  if (pumped) return pumped;
   if (c.organic === "low") return "its trading looks like bots";
   // Holders not counted yet: too new to judge (unknown is a no).
   if (c.holders === undefined) return "too new to count its holders";
@@ -170,7 +188,7 @@ export async function solanaFacts(mint: string): Promise<ScanCoin | null> {
 }
 
 /** A Solana coin's warning signs in plain words (the same rules a scan applies). Pure. */
-export function solanaWarnings(c: ScanCoin): string[] {
+export function solanaWarnings(c: ScanCoin, now = Date.now()): string[] {
   const w: string[] = [];
   if (c.mintOff === false) w.push("More can be printed");
   if (c.freezeOff === false) w.push("Coins can be frozen");
@@ -178,7 +196,9 @@ export function solanaWarnings(c: ScanCoin): string[] {
   if ((c.creatorPct ?? 0) >= SCAN_SAFETY.maxCreatorPct) w.push(`Creator holds ${Math.round(c.creatorPct ?? 0)}%`);
   if ((c.topHoldersPct ?? 0) >= SCAN_SAFETY.maxTopHoldersPct) w.push(`Top holders own ${Math.round(c.topHoldersPct ?? 0)}%`);
   if ((c.creatorLaunches ?? 0) >= SCAN_SAFETY.maxCreatorLaunches) w.push(`Its creator has launched ${(c.creatorLaunches ?? 0).toLocaleString("en-US")} coins`);
-  if ((c.change24h ?? 0) >= SCAN_SAFETY.maxPump24hPct) w.push(`Already up ${Math.round(c.change24h ?? 0).toLocaleString("en-US")}% today`);
+  if (c.createdAt && now - c.createdAt < 86_400_000) {
+    if ((c.change5m ?? 0) >= SCAN_SAFETY.maxSpike5mPct) w.push(`Up ${Math.round(c.change5m ?? 0).toLocaleString("en-US")}% in the last 5 minutes`);
+  } else if ((c.change24h ?? 0) >= SCAN_SAFETY.maxPump24hPct) w.push(`Already up ${Math.round(c.change24h ?? 0).toLocaleString("en-US")}% today`);
   if (c.organic === "low") w.push("Its trading looks like bots");
   if (c.holders !== undefined && c.holders < SCAN_SAFETY.minHolders) w.push(`Only ${c.holders} holders`);
   return w;
