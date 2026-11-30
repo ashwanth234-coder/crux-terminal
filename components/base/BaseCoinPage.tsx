@@ -45,7 +45,7 @@ export function BaseCoinPage({ address }: { address: string }) {
       path={`/base/${address}`}
       trade={
         <>
-          {fresh && <p className="mb-3 text-[12.5px] text-muted">Just launched: you can trade it here now. Its chart and trades show up in a few minutes.</p>}
+          {fresh && <p className="mb-3 text-[12.5px] text-muted">A Crux coin: it trades here from its first block, with its chart and every trade from Crux&rsquo;s own record.</p>}
           {c === null && !v4.isPending && <p className="mb-3 text-[12.5px] text-down">This coin has no market on Base yet, so it can&rsquo;t be traded here.</p>}
           <V4LaunchCard address={address} />
           <BaseTicket key={address} address={address} symbol={c?.symbol} price={c?.price} />
