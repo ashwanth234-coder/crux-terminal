@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
@@ -22,7 +22,7 @@ import { describeStep, waitText, type CommandStep, type TradeStep } from "@/lib/
 import { askForCoin, BUY_SIZES, describeCopy, describeScan, fillTemplate, moneyShort, readMessage, type ChatOption, type CopyRule, type Reply, type ScanRule } from "@/lib/commandChat";
 import { COPY_EVERY_MS, hasSold, holdingsOf, shortWallet, walletChanges, type Holdings } from "@/lib/walletCopy";
 import { CHAIN_NAME, findCoins, type FoundCoin, type LaunchLite } from "@/lib/commandCoins";
-import { evmCandidates, evmSafetyRefusal, pickScanCoin, scanSolana, SCAN_SAFETY_TEXT, solanaFacts, solanaWarnings } from "@/lib/coinScan";
+import { evmCandidates, evmSafetyRefusal, pickScanCoin, RELAXED_WARNING, scanSolana, SCAN_RELAXED_TEXT, SCAN_SAFETY_TEXT, solanaFacts, solanaWarnings } from "@/lib/coinScan";
 import { scanEvmCoins } from "@/lib/coinMarket";
 import { evmSafety } from "@/lib/tokenSafety";
 import { fmtCompact, fmtPrice } from "@/lib/solanaCoins";
@@ -1071,6 +1071,9 @@ function ScanCard({
   onCoin?: (coin: string) => void;
 }) {
   const crux = useCruxAccount();
+  // Strict (default) or Relaxed checks: said in the prompt or picked here, with a warning, before anything starts.
+  const [relaxed, setRelaxed] = useState(!!rule.relaxed);
+  const scanRule = useMemo(() => ({ ...rule, relaxed }), [rule, relaxed]);
   const [watching, setWatching] = useState(rule.watch);
   const [phase, setPhase] = useState<"confirm" | "searching" | "none" | "scanning" | "found" | "timeout" | "stopped" | "server">(rule.watch ? "confirm" : "searching");
   // Watching runs on Crux's server when it can (the page may close); else in this page, as before.
@@ -1082,7 +1085,7 @@ function ScanCard({
   const handOver = async (minutes: number) => {
     setStartError(null);
     try {
-      const s = await server.start({ ...rule, watch: true, minutes });
+      const s = await server.start({ ...scanRule, watch: true, minutes });
       setServerId(s.id);
       setWatching(true);
       setPhase("server");
@@ -1126,21 +1129,21 @@ function ScanCard({
           if (chain === "solana") {
             const list = await scanSolana();
             list.forEach((c) => seen.add(c.mint));
-            const s = pickScanCoin(list, rule, t);
+            const s = pickScanCoin(list, scanRule, t);
             if (s) hit = { chain: "solana", address: s.mint, symbol: s.symbol, name: s.name, price: s.price, liquidity: s.liquidity };
           } else {
             const network = chain === "bnb" ? "bsc" : "base";
             const list = await scanEvmCoins(network).catch(() => []);
             list.forEach((c) => seen.add(c.address.toLowerCase()));
             // The most traded first; their code is checked (GoPlus) before one is bought.
-            const top = evmCandidates(list, rule, t, refused).slice(0, 5);
+            const top = evmCandidates(list, scanRule, t, refused).slice(0, 5);
             const safety = top.length ? await evmSafety(network, top.map((c) => c.address)).catch(() => ({}) as Record<string, null>) : {};
             for (const c of top) {
               const s = safety[c.address.toLowerCase()];
               // Every check known and passed: no warning signs, enough holders, its pool money locked, a small creator
               // share (unknown is a no: lib/coinScan evmSafetyRefusal). Crux's own launches: their pool is Crux-locked.
               const cruxLaunch = chain === "base" && (await isCruxV4Coin(c.address).catch(() => false));
-              if (evmSafetyRefusal(s, cruxLaunch) === null) {
+              if (evmSafetyRefusal(s, cruxLaunch, scanRule.relaxed) === null) {
                 hit = { chain, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity };
                 break;
               }
@@ -1173,7 +1176,7 @@ function ScanCard({
       live = false;
       clearInterval(tick);
     };
-  }, [phase, rule, endsAt]);
+  }, [phase, scanRule, endsAt]);
 
   const problems = [rule.usd > BETA_MAX_BUY ? `During the beta, one buy can be at most $${BETA_MAX_BUY}.` : null, !crux.loggedIn ? "Log in first: I trade from your Crux balance." : null].filter((x): x is string => x !== null);
   const left = Math.max(0, Math.ceil((endsAt - now) / 60_000));
@@ -1193,7 +1196,29 @@ function ScanCard({
           <li key={l}>{l}</li>
         ))}
       </ul>
-      <p className="mt-2 text-[12px] text-muted">{SCAN_SAFETY_TEXT}</p>
+      <p className="mt-2 text-[12px] text-muted">{relaxed ? SCAN_RELAXED_TEXT : SCAN_SAFETY_TEXT}</p>
+      {(phase === "confirm" || phase === "none") && (
+        <div className="mt-2">
+          <div className="flex gap-2" role="group" aria-label="Safety checks">
+            {([["Strict", false], ["Relaxed", true]] as const).map(([label, on]) => (
+              <button
+                key={label}
+                type="button"
+                aria-pressed={relaxed === on}
+                onClick={() => {
+                  setRelaxed(on);
+                  // A "find it now" answer that found nothing looks again with the new checks.
+                  if (phase === "none" && relaxed !== on) setPhase("searching");
+                }}
+                className={buttonClass(relaxed === on ? "primary" : "outline", "sm")}
+              >
+                {label === "Strict" ? "Strict checks" : "Relaxed checks"}
+              </button>
+            ))}
+          </div>
+          {relaxed && <p className="mt-2 text-[12.5px] text-down">{RELAXED_WARNING}</p>}
+        </div>
+      )}
       {phase === "confirm" && (
         <>
           {problems.map((p) => (

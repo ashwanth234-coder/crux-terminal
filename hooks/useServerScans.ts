@@ -69,6 +69,7 @@ export function useServerScans(enabled = true) {
           usd: rule.usd,
           ...(rule.takeProfit !== undefined ? { takeProfit: rule.takeProfit } : {}),
           ...(rule.stopLossPct !== undefined ? { stopLossPct: rule.stopLossPct } : {}),
+          ...(rule.relaxed ? { safety: "relaxed" } : {}),
         },
       });
       await qc.invalidateQueries({ queryKey: ["server-scans"] });

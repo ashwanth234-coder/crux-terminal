@@ -276,3 +276,22 @@ test("the chat's memory: each reply as one line of text", async () => {
   assert.equal(replyLine({ kind: "plan", steps: [{ kind: "buy", coin: "BONK", usd: 10 }, { kind: "timedSell", coin: "BONK", afterSeconds: 7200, pct: 100 }], slippagePct: 5 }), "Plan to confirm: Buy $10 of BONK; Sell all your BONK in 2 hours (Crux does it, even with this page closed) (slippage up to 5%).");
   assert.equal(replyLine({ kind: "lookup", coin: "WIF" }), "Checked WIF.");
 });
+
+test("Relaxed checks: asked for in words, and what they allow and never allow (live 2026-11-30)", () => {
+  const r = readScan("scan for a coin launched in the last 15 min with 50k volume, relaxed checks, buy $1");
+  assert.equal(r.kind === "scan" && r.rule.relaxed, true);
+  const strict = readScan("scan for a coin launched in the last 15 min with 50k volume, buy $1");
+  assert.equal(strict.kind === "scan" && strict.rule.relaxed, undefined, "Strict unless asked");
+  const now = Date.now();
+  const rule = { minVolume: 50_000, maxAgeHours: 0.25 };
+  // INFINITE: a creator with 191,359 launches, bot-looking trading, up 164% in 5 minutes, 823 holders, $10k pool.
+  const inf: ScanCoin = { mint: "INF", symbol: "INFINITE", name: "", price: 0.0002, liquidity: 10_400, volume1h: 206_000, createdAt: now - 9 * 60_000, mintOff: true, freezeOff: true, creatorPct: 2, topHoldersPct: 30, organic: "low", holders: 823, creatorLaunches: 191_359, change5m: 164 };
+  assert.equal(scanRefusal(inf, rule, now), "its creator launches coin after coin");
+  assert.equal(scanRefusal(inf, { ...rule, relaxed: true }, now), null);
+  assert.equal(scanRefusal({ ...inf, creatorPct: 35 }, { ...rule, relaxed: true }, now), "the creator holds too much", "never relaxed");
+  assert.equal(scanRefusal({ ...inf, mintOff: false }, { ...rule, relaxed: true }, now), "more can be printed", "never relaxed");
+  assert.equal(scanRefusal({ ...inf, holders: undefined }, { ...rule, relaxed: true }, now), "too new to count its holders", "never relaxed");
+  assert.equal(evmSafetyRefusal({ warnings: [], holders: 150, lpLockedPct: 100 }, false, true), null);
+  assert.equal(evmSafetyRefusal({ warnings: [], holders: 150, lpLockedPct: 40 }, false, true), "the money in its pool isn't locked (its creator could pull it)", "never relaxed");
+  assert.equal(evmSafetyRefusal({ warnings: ["Honeypot"], holders: 500, lpLockedPct: 100 }, false, true), "warning signs in its code", "never relaxed");
+});

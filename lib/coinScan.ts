@@ -62,7 +62,31 @@ export const SCAN_SAFETY = {
   minHolders: 300,
   /** Base / BNB: this much of the money in its pool locked or burned (else its creator can pull it: a rug). */
   minLpLockedPct: 95,
+  /** Bot-looking trading refused. */
+  noBots: true,
 };
+
+/**
+ * Relaxed checks, picked by the trader with a warning (founder 2026-11-30: a "launched in the last 15 minutes, $50k"
+ * scan only ever met bot-pushed and serial-launcher coins, so Strict never buys): fewer holders and a smaller pool, any
+ * number of the creator's other launches, bot-looking trading and spikes allowed. Never relaxed: nobody can print more
+ * or freeze coins, the creator holds under 20%, no warning signs in the code (honeypot, sell tax), the pool money locked
+ * on Base and BNB Chain, holders counted. The same limits as the server's (crux-solver scanrules.ts SCAN_RELAXED).
+ */
+export const SCAN_RELAXED: typeof SCAN_SAFETY = {
+  minLiquidity: 5_000,
+  maxCreatorPct: 20,
+  maxTopHoldersPct: 80,
+  maxCreatorLaunches: Number.POSITIVE_INFINITY,
+  maxPump24hPct: Number.POSITIVE_INFINITY,
+  maxSpike5mPct: Number.POSITIVE_INFINITY,
+  minHolders: 100,
+  minLpLockedPct: 95,
+  noBots: false,
+};
+const limitsOf = (relaxed?: boolean) => (relaxed ? SCAN_RELAXED : SCAN_SAFETY);
+export const SCAN_RELAXED_TEXT = `Relaxed checks: nobody can print more or freeze coins, at least $${SCAN_RELAXED.minLiquidity / 1000}k in its pool and ${SCAN_RELAXED.minHolders} holders (counted), on Base and BNB Chain ${SCAN_RELAXED.minLpLockedPct}% of its pool money locked, no warning signs in its code, the creator holds under ${SCAN_RELAXED.maxCreatorPct}% and the top holders under ${SCAN_RELAXED.maxTopHoldersPct}%. Allowed: serial launchers, bot-looking trading and coins mid-spike.`;
+export const RELAXED_WARNING = "Relaxed checks: higher rug risk. Only use money you can lose.";
 export const SCAN_SAFETY_TEXT = `Safety checks: nobody can print more or freeze coins, at least $${SCAN_SAFETY.minLiquidity / 1000}k in its pool and ${SCAN_SAFETY.minHolders} holders (counted, not guessed), on Base and BNB Chain ${SCAN_SAFETY.minLpLockedPct}% of its pool money locked so its creator can't pull it, the creator holds under ${SCAN_SAFETY.maxCreatorPct}% and hasn't launched ${SCAN_SAFETY.maxCreatorLaunches}+ other coins, the top holders own under ${SCAN_SAFETY.maxTopHoldersPct}%, real (not bot) trading, and not mid-spike (under a day old: not up ${SCAN_SAFETY.maxSpike5mPct}%+ in the last 5 minutes; older: not up ${SCAN_SAFETY.maxPump24hPct}%+ today).`;
 
 const toScan = (t: Jup): ScanCoin => ({
@@ -86,7 +110,7 @@ const toScan = (t: Jup): ScanCoin => ({
 });
 
 /** Why a coin fails the scan's rules, in plain words, or null when it passes. Pure, for tests. */
-export type AgeRule = { minVolume: number; maxAgeHours: number; minAgeHours?: number };
+export type AgeRule = { minVolume: number; maxAgeHours: number; minAgeHours?: number; relaxed?: boolean };
 
 /** The age, trading and money rules every chain shares. Pure. */
 function marketRefusal(c: { createdAt?: number; volume1h: number; liquidity?: number; price?: number; symbol: string }, rule: AgeRule, now: number): string | null {
@@ -94,7 +118,7 @@ function marketRefusal(c: { createdAt?: number; volume1h: number; liquidity?: nu
   if (now - c.createdAt < (rule.minAgeHours ?? 0) * 3_600_000) return "too new";
   if (isStable(c.symbol)) return "a stablecoin";
   if (c.volume1h < rule.minVolume) return "not enough trading";
-  if ((c.liquidity ?? 0) < SCAN_SAFETY.minLiquidity) return "too little in its pool";
+  if ((c.liquidity ?? 0) < limitsOf(rule.relaxed).minLiquidity) return "too little in its pool";
   if (!(c.price && c.price > 0)) return "no price yet";
   return null;
 }
@@ -113,15 +137,16 @@ export function evmScanRefusal(c: ScanPool, rule: AgeRule, now: number): string 
  * rugged 36 seconds later (its creator pulled the pool's money). Crux's own launches pass: their pool is locked by
  * Crux's locker, which outside scanners don't read. Pure, for tests.
  */
-export function evmSafetyRefusal(s: { warnings: string[]; holders?: number; lpLockedPct?: number; creatorPct?: number } | null | undefined, cruxLaunch = false): string | null {
+export function evmSafetyRefusal(s: { warnings: string[]; holders?: number; lpLockedPct?: number; creatorPct?: number } | null | undefined, cruxLaunch = false, relaxed = false): string | null {
   if (cruxLaunch) return null;
+  const L = limitsOf(relaxed);
   if (!s) return "too new for a safety check";
   if (s.warnings.length > 0) return "warning signs in its code";
   if (s.holders === undefined) return "too new to count its holders";
-  if (s.holders < SCAN_SAFETY.minHolders) return "too few holders";
+  if (s.holders < L.minHolders) return "too few holders";
   if (s.lpLockedPct === undefined) return "can't confirm the money in its pool is locked";
-  if (s.lpLockedPct < SCAN_SAFETY.minLpLockedPct) return "the money in its pool isn't locked (its creator could pull it)";
-  if ((s.creatorPct ?? 0) >= SCAN_SAFETY.maxCreatorPct) return "the creator holds too much";
+  if (s.lpLockedPct < L.minLpLockedPct) return "the money in its pool isn't locked (its creator could pull it)";
+  if ((s.creatorPct ?? 0) >= L.maxCreatorPct) return "the creator holds too much";
   return null;
 }
 
@@ -136,9 +161,10 @@ export function evmCandidates(list: ScanPool[], rule: AgeRule, now: number, skip
  * times from there: the 24-hour rule refused nearly every coin a "launched in the last 15 minutes" scan looks for
  * (live 2026-11-30: RED was up 762% at 7 minutes old). Null when it passes. Pure.
  */
-export function pumpRefusal(c: { createdAt?: number; change24h?: number; change5m?: number }, now: number): string | null {
-  if (c.createdAt && now - c.createdAt < 86_400_000) return (c.change5m ?? 0) >= SCAN_SAFETY.maxSpike5mPct ? "spiking right now" : null;
-  return (c.change24h ?? 0) >= SCAN_SAFETY.maxPump24hPct ? "already pumped too hard today" : null;
+export function pumpRefusal(c: { createdAt?: number; change24h?: number; change5m?: number }, now: number, relaxed = false): string | null {
+  const L = limitsOf(relaxed);
+  if (c.createdAt && now - c.createdAt < 86_400_000) return (c.change5m ?? 0) >= L.maxSpike5mPct ? "spiking right now" : null;
+  return (c.change24h ?? 0) >= L.maxPump24hPct ? "already pumped too hard today" : null;
 }
 
 export function scanRefusal(c: ScanCoin, rule: AgeRule, now: number): string | null {
@@ -146,16 +172,17 @@ export function scanRefusal(c: ScanCoin, rule: AgeRule, now: number): string | n
   if (market === "too old" || market === "too new" || market === "a stablecoin" || market === "not enough trading") return market;
   if (c.mintOff !== true) return "more can be printed";
   if (c.freezeOff !== true) return "coins can be frozen";
-  if ((c.liquidity ?? 0) < SCAN_SAFETY.minLiquidity) return "too little in its pool";
-  if ((c.creatorPct ?? 0) >= SCAN_SAFETY.maxCreatorPct) return "the creator holds too much";
-  if ((c.topHoldersPct ?? 0) >= SCAN_SAFETY.maxTopHoldersPct) return "a few wallets hold too much";
-  if ((c.creatorLaunches ?? 0) >= SCAN_SAFETY.maxCreatorLaunches) return "its creator launches coin after coin";
-  const pumped = pumpRefusal(c, now);
+  const L = limitsOf(rule.relaxed);
+  if ((c.liquidity ?? 0) < L.minLiquidity) return "too little in its pool";
+  if ((c.creatorPct ?? 0) >= L.maxCreatorPct) return "the creator holds too much";
+  if ((c.topHoldersPct ?? 0) >= L.maxTopHoldersPct) return "a few wallets hold too much";
+  if ((c.creatorLaunches ?? 0) >= L.maxCreatorLaunches) return "its creator launches coin after coin";
+  const pumped = pumpRefusal(c, now, rule.relaxed);
   if (pumped) return pumped;
-  if (c.organic === "low") return "its trading looks like bots";
+  if (L.noBots && c.organic === "low") return "its trading looks like bots";
   // Holders not counted yet: too new to judge (unknown is a no).
   if (c.holders === undefined) return "too new to count its holders";
-  if (c.holders < SCAN_SAFETY.minHolders) return "too few holders";
+  if (c.holders < L.minHolders) return "too few holders";
   if (!(c.price && c.price > 0)) return "no price yet";
   return null;
 }

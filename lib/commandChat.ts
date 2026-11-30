@@ -39,6 +39,8 @@ export type ScanRule = {
   minAgeHours: number;
   /** Just show the best match ("just show me", "don't buy"): nothing is bought, no amount needed. */
   showOnly?: boolean;
+  /** Relaxed safety checks (lib/coinScan SCAN_RELAXED): said ("relaxed", "risky", "degen") or picked on the card. */
+  relaxed?: boolean;
 };
 
 /** Every chain Crux trades, in the order a scan lists them. */
@@ -415,8 +417,10 @@ export function readScan(text: string): Reply {
   const sl = rest2.match(/\b(?:stop[- ]?loss|sl)\s*(?:at|of)?\s*-?(\d+(?:\.\d+)?)\s?%/) ?? rest2.match(/\b(?:drops?|falls?|dips?)\s*(?:by)?\s*(\d+(?:\.\d+)?)\s?%/);
 
   const showOnly = SHOW_ONLY.test(lower) && !usd;
+  // "relaxed checks", "risky", "degen": the looser safety checks (the card shows the warning before anything starts).
+  const relaxed = /\b(relaxed|relax|looser?|risky|degen|yolo)\b/.test(lower);
   if (showOnly) {
-    const rule: ScanRule = { chains, watch: false, minutes, minVolume, usd: 0, safetyStop: false, maxAgeHours, minAgeHours, showOnly: true };
+    const rule: ScanRule = { chains, watch: false, minutes, minVolume, usd: 0, safetyStop: false, maxAgeHours, minAgeHours, showOnly: true, ...(relaxed ? { relaxed } : {}) };
     if (minAgeHours >= maxAgeHours) return { kind: "error", text: `I look at coins up to ${maxAgeHours} hours old, so “at least ${minAgeHours} hours old” leaves nothing. Try a smaller age.` };
     if (!(maxAgeHours > 0 && maxAgeHours <= SCAN_LIMITS.maxAgeHours)) return { kind: "error", text: `I can look at coins launched within the last ${SCAN_LIMITS.maxAgeHours} hours at most.` };
     return { kind: "scan", rule };
@@ -441,6 +445,7 @@ export function readScan(text: string): Reply {
     safetyStop: !sl && !noStop,
     maxAgeHours,
     minAgeHours,
+    ...(relaxed ? { relaxed } : {}),
   };
   if (minAgeHours >= maxAgeHours) return { kind: "error", text: `I look at coins up to ${maxAgeHours} hours old, so “at least ${minAgeHours} hours old” leaves nothing. Try a smaller age.` };
   if (!(maxAgeHours > 0 && maxAgeHours <= SCAN_LIMITS.maxAgeHours)) return { kind: "error", text: `I can look at coins launched within the last ${SCAN_LIMITS.maxAgeHours} hours at most.` };
