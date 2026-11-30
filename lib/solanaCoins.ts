@@ -2,7 +2,7 @@
  * Solana coins for the terminal (plan: docs/one-account-everywhere.md, phase D): search and coin facts from Jupiter's
  * free token API, candles from GeckoTerminal's free API. Read straight from the browser; both allow it.
  */
-import { RELAY_URL } from "@/lib/readCache";
+import { RELAY_URL } from "./readCache.ts";
 
 export type SolanaCoin = {
   mint: string;
