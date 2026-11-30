@@ -104,7 +104,7 @@ export function useSolanaTrading(mint: string | null) {
       preparedAt.current.set(key, Date.now());
       preparedAt.current.set("*", Date.now());
       void tokens()
-        .then((t) => relay("/v1/solana/prepare", { ...t, side, mint, amount: amount.toString(), turbo: opts.turbo === true, slippageBps: opts.slippageBps ?? 300 }))
+        .then((t) => relay("/v1/solana/prepare", { ...t, side, mint, amount: amount.toString(), turbo: opts.turbo === true, slippageBps: opts.slippageBps ?? "auto" }))
         .catch(() => preparedAt.current.delete(key));
     },
     [mint, holdings.data, tokens],
@@ -120,7 +120,8 @@ export function useSolanaTrading(mint: string | null) {
         mint,
         amount: amount.toString(),
         turbo: opts.turbo === true,
-        slippageBps: opts.slippageBps ?? 300,
+        // None set: Crux sets it from how the coin trades (auto: 2% majors, 5% older coins, 10-15% new and fast ones).
+        slippageBps: opts.slippageBps ?? "auto",
         // An Ask Crux buy whose card showed the Desk Check: the server reads its red items again before sending.
         ...(side === "buy" && opts.deskUsd ? { deskCheck: opts.deskUsd } : {}),
       });

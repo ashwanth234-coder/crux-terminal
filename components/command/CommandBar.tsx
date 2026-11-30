@@ -1684,7 +1684,7 @@ async function placeOrder(
   s: TradeStep,
   c: FoundCoin,
   sellUnits: () => Promise<bigint | "all">,
-  opts: { slippageBps: number; afterDip?: string | null },
+  opts: { slippageBps?: number; afterDip?: string | null },
 ): Promise<Outcome> {
   const chain = c.chain === "bnb" ? "bsc" : c.chain === "base" ? "base" : "solana";
   const price = c.price ?? 0;
@@ -1716,7 +1716,8 @@ async function placeOrder(
 }
 
 function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps, afterDip }: RunnerProps) {
-  const slip = slippageBps ?? SLIPPAGE_BPS;
+  // None set: auto slippage on the server (founder 2026-11-30: a fixed 3% failed a fast meme coin's buy on chain).
+  const slip = slippageBps;
   const t = useSolanaTrading(coin.address);
   const cash = useCashMove();
   const orders = useCoinOrders();
@@ -1735,9 +1736,11 @@ function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps,
     if (step.kind === "buy") prepare("buy", usd6, { slippageBps: slip });
   }, [prepare, step.kind, usd6, slip]);
 
+  // Done only once Solana confirms it (live 2026-11-30: a buy that failed on chain showed "Bought" the moment it was
+  // sent, and the plan went on to its stop loss): a failure on chain comes back as the error, in plain words.
   const finish = async (): Promise<Outcome> => {
-    const r = await waitFor(() => (result.current.kind === "done" || result.current.kind === "error" ? result.current : null), 90_000);
-    if (!r) return { ok: false, text: "Still working on it. Check your balance in a moment." };
+    const r = await waitFor(() => ((result.current.kind === "done" && result.current.confirmed) || result.current.kind === "error" ? result.current : null), 90_000);
+    if (!r) return { ok: false, text: "Sent, but Solana hasn't confirmed it yet. Check your coins in a moment before doing anything else." };
     if (r.kind === "error") return { ok: false, text: r.message };
     if (r.kind !== "done") return { ok: false, text: "Something went wrong." };
     return { ok: true, text: `${r.side === "buy" ? "Bought" : "Sold"} in ${(r.ms / 1000).toFixed(1)} s.`, link: r.signature ? `https://solscan.io/tx/${r.signature}` : undefined };

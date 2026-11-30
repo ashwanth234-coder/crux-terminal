@@ -39,7 +39,8 @@ export type PlaceCoinOrder = {
   amount?: string;
   trigger?: number;
   trailPct?: number;
-  slippageBps: number;
+  /** None: Solana orders use auto slippage (set at fill time), Base / BNB Chain 10%. */
+  slippageBps?: number;
   group?: string;
   /** Timed sell: how long from now (or from the dip buy it waits on). */
   afterSeconds?: number;
