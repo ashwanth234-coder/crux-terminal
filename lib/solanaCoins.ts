@@ -2,6 +2,8 @@
  * Solana coins for the terminal (plan: docs/one-account-everywhere.md, phase D): search and coin facts from Jupiter's
  * free token API, candles from GeckoTerminal's free API. Read straight from the browser; both allow it.
  */
+import { RELAY_URL } from "@/lib/readCache";
+
 export type SolanaCoin = {
   mint: string;
   name: string;
@@ -267,7 +269,19 @@ export function deepestPair(network: ChartNetwork, token: string): Promise<DexPa
 }
 
 /** The coin's deepest pool (its candles, stats and trades follow that pool). */
-export const topPool = async (network: ChartNetwork, token: string) => (await deepestPair(network, token))?.pairAddress ?? null;
+export const topPool = async (network: ChartNetwork, token: string) => (await deepestPair(network, token).catch(() => null))?.pairAddress ?? (network === "base" ? cruxPool(token) : null);
+
+/** A Crux coin's own pool, from Crux's indexer (the server's /v1/crux-coins): the market data sites drop quiet pools. */
+async function cruxPool(token: string): Promise<string | null> {
+  try {
+    const r = await fetch(`${RELAY_URL}/v1/crux-coins`, { signal: AbortSignal.timeout(4_000) });
+    if (!r.ok) return null;
+    const coins = ((await r.json()) as { coins?: { token: string; pool: string | null }[] }).coins ?? [];
+    return coins.find((c) => c.token === token.toLowerCase())?.pool ?? null;
+  } catch {
+    return null;
+  }
+}
 
 /** USD candles for a coin, oldest first, from its deepest pool. Empty when there's no pool or the API is busy. */
 export async function coinCandles(network: ChartNetwork, token: string, tf: Timeframe): Promise<Candle[]> {
