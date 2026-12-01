@@ -12,6 +12,14 @@ import { findShowcase, showcasePath } from "@/lib/showcase";
 export type Hit = { key: string; version: number; auctionId: number; token: string; pool: string | null; name: string; symbol: string; phase: string };
 
 /** Ticker / name matches first by how early they match, then newest first (the feed's own order). */
+/** The one contract address in some text (an EVM 0x… or a Solana address), or null. */
+function addressIn(text: string): string | null {
+  const evm = text.match(/0x[a-fA-F0-9]{40}/);
+  if (evm) return evm[0];
+  const sol = text.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/);
+  return sol && isSolanaAddress(sol[0]) ? sol[0] : null;
+}
+
 export function search(launches: Hit[], q: string): Hit[] {
   const s = q.trim().replace(/^\$/, "").toLowerCase();
   if (!s) return [];
@@ -57,7 +65,8 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
     staleTime: 60_000,
   });
 
-  const q = value.trim();
+  // "buy 0x4376…" or a sentence with an address in it: the address is the search (live 2026-12-01).
+  const q = addressIn(value) ?? value.trim();
   // Any of the showcase coin's three addresses opens its showcase page.
   const showcase = findShowcase(q);
   const direct = showcase ? showcasePath(showcase) : isAddress(q, { strict: false }) ? `/token/${q}` : isSolanaAddress(q) ? `/sol/${q}` : null;
@@ -163,7 +172,7 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
           autoFocus={autoFocus}
           onPaste={(e) => {
             // A pasted contract address opens its coin at once: no list, no Enter.
-            const pasted = e.clipboardData.getData("text").trim();
+            const pasted = addressIn(e.clipboardData.getData("text")) ?? e.clipboardData.getData("text").trim();
             if (isAddress(pasted, { strict: false }) || isSolanaAddress(pasted)) {
               e.preventDefault();
               void goAddress(pasted);
