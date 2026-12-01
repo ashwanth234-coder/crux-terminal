@@ -277,6 +277,22 @@ test("the chat's memory: each reply as one line of text", async () => {
   assert.equal(replyLine({ kind: "lookup", coin: "WIF" }), "Checked WIF.");
 });
 
+test("'with a 30% dip' buys on a 30% dip, watched on the server (founder 2026-12-01)", () => {
+  const r = readScan("buy a coin which was launched in 15 mins with a 30% dip and 50k + volume trade, buy $1");
+  assert.ok(r.kind === "scan");
+  if (r.kind !== "scan") return;
+  assert.equal(r.rule.dipPct, 30);
+  assert.equal(r.rule.watch, true);
+  assert.equal(r.rule.minVolume, 50_000);
+  assert.equal(r.rule.maxAgeHours, 0.25);
+  assert.equal(r.rule.stopLossPct, 30, "the dip isn't read as a stop loss (the safety stop stays the default)");
+  assert.ok(r.rule.safetyStop);
+  const p = readScan("scan solana for a 20% pullback, buy $5, stop loss 25%");
+  assert.ok(p.kind === "scan" && p.rule.dipPct === 20 && p.rule.stopLossPct === 25 && !p.rule.safetyStop);
+  const none = readScan("scan for 1 hour, buy $5, stop loss 20%");
+  assert.ok(none.kind === "scan" && none.rule.dipPct === undefined);
+});
+
 test("Relaxed drops the automatic safety stop, never a stop loss the trader asked for", () => {
   const auto = readScan("scan for a coin launched in the last 15 min with 50k volume, buy $1, sell at 2x");
   assert.ok(auto.kind === "scan" && auto.rule.safetyStop && auto.rule.stopLossPct === 30);

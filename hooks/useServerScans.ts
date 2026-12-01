@@ -12,7 +12,7 @@ import type { ScanRule } from "@/lib/commandChat";
 /** A scan Crux's server runs (crux-solver scans.ts), as the list shows it. */
 export type ServerScan = {
   id: string;
-  rule: { chains: ("solana" | "base" | "bnb")[]; minutes: number; usd: number; takeProfit?: number; stopLossPct?: number };
+  rule: { chains: ("solana" | "base" | "bnb")[]; minutes: number; usd: number; takeProfit?: number; stopLossPct?: number; dipPct?: number };
   createdAt: number;
   endsAt: number;
   endedAt?: number;
@@ -70,6 +70,7 @@ export function useServerScans(enabled = true) {
           ...(rule.takeProfit !== undefined ? { takeProfit: rule.takeProfit } : {}),
           ...(rule.stopLossPct !== undefined ? { stopLossPct: rule.stopLossPct } : {}),
           ...(rule.relaxed ? { safety: "relaxed" } : {}),
+          ...(rule.dipPct ? { dipPct: rule.dipPct } : {}),
         },
       });
       await qc.invalidateQueries({ queryKey: ["server-scans"] });

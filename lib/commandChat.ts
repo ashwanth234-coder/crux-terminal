@@ -33,6 +33,8 @@ export type ScanRule = {
   stopLossPct?: number;
   /** The stop loss is Crux's default safety stop (the trader named none; "no stop loss" turns it off). */
   safetyStop: boolean;
+  /** Buy on a dip ("with a 30% dip"): a coin that passes is watched and bought once it's this much under its high. */
+  dipPct?: number;
   /** Only coins launched within this many hours… */
   maxAgeHours: number;
   /** …and at least this many hours ago (0: any). */
@@ -421,10 +423,14 @@ export function readScan(text: string): Reply {
     rest.match(/(\d+(?:\.\d+)?)\s?%\s*(?:profit|gain|up)\b/) ??
     rest.match(/\b(?:up|profit of|gain of|reaches|hits)\s*\+?(\d+(?:\.\d+)?)\s?%/) ??
     rest.match(/\b(?:tp|take\s+profits?)\s*(?:at|@|of)?\s*\+?(\d+(?:\.\d+)?)\s?%/);
-  const rest2 = gain ? rest.replace(gain[0], " ") : rest;
+  let rest2 = gain ? rest.replace(gain[0], " ") : rest;
   const usd = rest2.match(/\$\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s?(?:usd[ct]?|dollars?|bucks)\b/);
   const tpx = rest2.match(/(\d+(?:\.\d+)?)\s?x\b/);
   const tp = tpx ? num(tpx[1]) : gain ? 1 + num(gain[1]) / 100 : undefined;
+  // Buy on a dip: "with a 30% dip", "30% pullback", "on a dip of 30%" (a stop loss reads "drops 30%" / "SL 30%").
+  const dipM = rest2.match(/(\d+(?:\.\d+)?)\s?%\s*(?:dip|pullback|retrace(?:ment)?)\b/) ?? rest2.match(/\b(?:dip|pullback)\s+of\s+(\d+(?:\.\d+)?)\s?%/);
+  const dipPct = dipM ? num(dipM[1]) : undefined;
+  if (dipM) rest2 = rest2.replace(dipM[0], " ");
   const sl = rest2.match(/\b(?:stop[- ]?loss|sl)\s*(?:at|of)?\s*-?(\d+(?:\.\d+)?)\s?%/) ?? rest2.match(/\b(?:drops?|falls?|dips?)\s*(?:by)?\s*(\d+(?:\.\d+)?)\s?%/);
 
   const showOnly = SHOW_ONLY.test(lower) && !usd;
@@ -447,10 +453,12 @@ export function readScan(text: string): Reply {
   const noStop = /\bno stop[- ]?loss\b|\bwithout (?:a )?stop[- ]?loss\b|\bno safety stop\b/.test(lower);
   const rule: ScanRule = {
     chains,
-    watch,
+    // A dip takes time to come: always watched (on Crux's server).
+    watch: watch || dipPct !== undefined,
     minutes,
     minVolume,
     usd: num(usd[1] ?? usd[2]),
+    ...(dipPct !== undefined ? { dipPct } : {}),
     takeProfit: tp,
     stopLossPct: sl ? num(sl[1]) : noStop ? undefined : SAFETY_STOP_PCT,
     safetyStop: !sl && !noStop,
@@ -500,7 +508,9 @@ export function describeScan(r: ScanRule, onServer = false): string[] {
   }
   return [
     onServer ? `Crux watches coins on ${chainList(r.chains)} for ${span(r.minutes)}, even with this page closed.` : `Watch coins on ${chainList(r.chains)} for ${span(r.minutes)} (keep this page open).`,
-    `Buy $${r.usd} of the first coin ${age} with at least ${moneyShort(r.minVolume)} traded in its last hour that passes the safety checks. One coin at most.`,
+    r.dipPct
+      ? `Watch every coin ${age} with at least ${moneyShort(r.minVolume)} traded in its last hour that passes the safety checks, and buy $${r.usd} of the first one to fall ${r.dipPct}% under its high (its pool and holders checked again first). One coin at most.`
+      : `Buy $${r.usd} of the first coin ${age} with at least ${moneyShort(r.minVolume)} traded in its last hour that passes the safety checks. One coin at most.`,
     exits ? `Then ${exits}. That part keeps running even with the page closed.` : "No exit set: you sell it yourself.",
   ];
 }

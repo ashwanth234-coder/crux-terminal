@@ -1178,7 +1178,7 @@ function ScanCard({
     };
   }, [phase, scanRule, endsAt]);
 
-  const problems = [rule.usd > BETA_MAX_BUY ? `During the beta, one buy can be at most $${BETA_MAX_BUY}.` : null, !crux.loggedIn ? "Log in first: I trade from your Crux balance." : null].filter((x): x is string => x !== null);
+  const problems = [rule.usd > BETA_MAX_BUY ? `During the beta, one buy can be at most $${BETA_MAX_BUY}.` : null, !crux.loggedIn ? "Log in first: I trade from your Crux balance." : null, rule.dipPct && !serverOn ? "Buying on a dip runs on Crux’s server, which is off right now. Try again in a minute." : null].filter((x): x is string => x !== null);
   const left = Math.max(0, Math.ceil((endsAt - now) / 60_000));
   const steps: CommandStep[] = found
     ? [
