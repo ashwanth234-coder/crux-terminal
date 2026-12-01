@@ -1,6 +1,8 @@
 /** A coin bought through Crux (crux-solver positions.ts): cash in micro-dollars, coins in base units, as strings. */
 export type PositionChain = "solana" | "bsc" | "base";
-export type Position = { chain: PositionChain; coin: string; boughtUsd6: string; boughtUnits: string; soldUsd6: string; soldUnits: string; updatedAt: number };
+export type Position = { chain: PositionChain; coin: string; boughtUsd6: string; boughtUnits: string; soldUsd6: string; soldUnits: string; updatedAt: number; openedAt?: number };
+/** A trade the server closed (crux-solver positions.ts): everything bought, sold. */
+export type ServerClosed = { chain: PositionChain; coin: string; boughtUsd6: string; soldUsd6: string; openedAt?: number; closedAt: number };
 
 /** Average entry: dollars paid per whole coin, or undefined with nothing bought. Pure. */
 export function entryPrice(p: Position, decimals: number): number | undefined {
@@ -23,20 +25,29 @@ export function pnlText(p: { usd: number; pct: number }): string {
 }
 
 /** A coin bought and then fully sold through Crux: what went in, what came back. */
-export type ClosedTrade = { chain: PositionChain; coin: string; paidUsd: number; gotUsd: number; pnl: { usd: number; pct: number }; at: number };
+export type ClosedTrade = { chain: PositionChain; coin: string; paidUsd: number; gotUsd: number; pnl: { usd: number; pct: number }; at: number; openedAt?: number };
+
+const closedOf = (chain: PositionChain, coin: string, boughtUsd6: string, soldUsd6: string, at: number, openedAt?: number): ClosedTrade => {
+  const paidUsd = Number(boughtUsd6) / 1e6;
+  const gotUsd = Number(soldUsd6) / 1e6;
+  return { chain, coin, paidUsd, gotUsd, pnl: { usd: gotUsd - paidUsd, pct: paidUsd > 0 ? (gotUsd / paidUsd - 1) * 100 : 0 }, at, ...(openedAt ? { openedAt } : {}) };
+};
 
 /**
- * The coins sold out (at least 99% of what was bought is sold: dust left by rounding doesn't keep a trade open), newest
- * first. Founder 2026-11-29: a coin a stop loss sold vanished, "nor was it in my portfolio". Pure.
+ * Every closed trade, newest first: the server's closed trades (each round trip, kept) plus any older record still
+ * open with at least 99% sold (dust left by rounding doesn't keep a trade open). Founder 2026-11-29: a coin a stop
+ * loss sold vanished; 2026-12-01: "show all my closed trades". Pure.
  */
-export function closedTrades(list: Position[], max = 30): ClosedTrade[] {
-  return list
+export function closedTrades(list: Position[], closed: ServerClosed[] = []): ClosedTrade[] {
+  const lingering = list
     .filter((p) => BigInt(p.boughtUnits) > BigInt(0) && BigInt(p.soldUnits) * BigInt(100) >= BigInt(p.boughtUnits) * BigInt(99))
-    .map((p) => {
-      const paidUsd = Number(p.boughtUsd6) / 1e6;
-      const gotUsd = Number(p.soldUsd6) / 1e6;
-      return { chain: p.chain, coin: p.coin, paidUsd, gotUsd, pnl: { usd: gotUsd - paidUsd, pct: paidUsd > 0 ? (gotUsd / paidUsd - 1) * 100 : 0 }, at: p.updatedAt };
-    })
-    .sort((a, b) => b.at - a.at)
-    .slice(0, max);
+    .map((p) => closedOf(p.chain, p.coin, p.boughtUsd6, p.soldUsd6, p.updatedAt, p.openedAt));
+  return [...closed.map((c) => closedOf(c.chain, c.coin, c.boughtUsd6, c.soldUsd6, c.closedAt, c.openedAt)), ...lingering].sort((a, b) => b.at - a.at);
+}
+
+/** Totals over closed trades: how many, won, paid, got back, and the result. Pure. */
+export function closedTotals(list: ClosedTrade[]) {
+  const paid = list.reduce((s, c) => s + c.paidUsd, 0);
+  const got = list.reduce((s, c) => s + c.gotUsd, 0);
+  return { count: list.length, won: list.filter((c) => c.pnl.usd > 0).length, paid, got, pnl: { usd: got - paid, pct: paid > 0 ? (got / paid - 1) * 100 : 0 } };
 }

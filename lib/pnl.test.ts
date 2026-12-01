@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { closedTrades, entryPrice, pnlOf, pnlText, type Position } from "./pnl.ts";
+import { closedTotals, closedTrades, entryPrice, pnlOf, pnlText, type Position } from "./pnl.ts";
 
 const pos = (usd6: number, units: string): Position => ({ chain: "solana", coin: "M", boughtUsd6: String(usd6), boughtUnits: units, soldUsd6: "0", soldUnits: "0", updatedAt: 0 });
 
@@ -26,4 +26,19 @@ test("closed trades: coins sold out, newest first, with what came back (live 202
   assert.equal(c[0].paidUsd, 1);
   assert.equal(pnlText(c[0].pnl), "−$1.00 (−100.0%)");
   assert.equal(pnlText(c[1].pnl), "+$0.30 (+30.0%)");
+});
+
+test("every closed trade the server kept is listed, with older lingering records, newest first (founder 2026-12-01)", () => {
+  const orange = { chain: "solana" as const, coin: "ORNG", boughtUsd6: "1000000", soldUsd6: "1103400", openedAt: 10, closedAt: 50 };
+  const froggie = { chain: "bsc" as const, coin: "0xF", boughtUsd6: "1000000", soldUsd6: "810000", closedAt: 40 };
+  const old: Position = { chain: "base", coin: "0xB", boughtUsd6: "1000000", boughtUnits: "100", soldUsd6: "900000", soldUnits: "99", updatedAt: 45 };
+  const many = Array.from({ length: 40 }, (_, i) => ({ ...froggie, coin: "0x" + i, closedAt: i }));
+  const c = closedTrades([old], [froggie, orange, ...many]);
+  assert.equal(c.length, 43, "no cap: all of them");
+  assert.deepEqual(c.slice(0, 3).map((x) => x.coin), ["ORNG", "0xB", "0xF"]);
+  assert.equal(c[0].openedAt, 10);
+  assert.equal(pnlText(c[0].pnl), "+$0.10 (+10.3%)");
+  const t = closedTotals(c.slice(0, 3));
+  assert.deepEqual([t.count, t.won], [3, 1]);
+  assert.equal(pnlText(t.pnl), "−$0.19 (−6.2%)");
 });

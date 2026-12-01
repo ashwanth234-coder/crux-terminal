@@ -437,7 +437,8 @@ export function SolanaTicket({ mint, symbol, price }: { mint: string; symbol?: s
   const pos = usePositions();
   const check = useBuyCheck("solana", mint);
   const alert = useCreatorAlert(mint);
-  const [turbo, setTurbo] = useState(false);
+  // Always the fastest landing (founder 2026-12-01: the Turbo box wasn't needed; price orders already send this way).
+  const turbo = true;
   const one = useOneBalanceBuy("solana");
   if (!crux.loggedIn) return <LogIn text="Trade this coin from your one Crux account. No SOL, no bridging." />;
   const h = t.holdings;
@@ -471,18 +472,7 @@ export function SolanaTicket({ mint, symbol, price }: { mint: string; symbol?: s
       footnote={`Paid from your Crux balance. ${solanaFeeText(mint)}`}
       extras={
         <>
-          <label className="flex items-center gap-2 text-[12px] text-muted">
-            <input type="checkbox" checked={turbo} onChange={(e) => setTurbo(e.target.checked)} />
-            Turbo (fastest landing)
-          </label>
-          <label className="mt-2 flex items-start gap-2 text-[12px] text-muted">
-            <input type="checkbox" className="mt-0.5" checked={alert.on} disabled={alert.busy} onChange={(e) => void alert.set(e.target.checked)} />
-            <span>
-              Notify me when the creator sells
-              {alert.on && <span className="text-up"> · watching</span>}
-              {alert.busy && <span className="text-dim"> · …</span>}
-            </span>
-          </label>
+          {/* No checkboxes here (founder 2026-12-01); a creator alert already on still reports. */}
           {alert.error && <p className="mt-1 text-[11.5px] text-down">{alert.error}</p>}
           {alert.note && <p className="mt-1 text-[11.5px] text-dim">{alert.note}</p>}
           {alert.events.slice(0, 3).map((e) => (

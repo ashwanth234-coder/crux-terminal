@@ -224,7 +224,7 @@ export function TrenchesTable() {
         </tbody>
       </table>
       <p className="border-t border-line px-4 py-2.5 text-[11.5px] text-dim">
-        Fresh coins are risky: most go to zero. On a coin&rsquo;s page, turn on &ldquo;Notify me when the creator sells&rdquo;.
+        Fresh coins are risky: most go to zero. Set a stop loss when you buy.
       </p>
     </div>
     </>
