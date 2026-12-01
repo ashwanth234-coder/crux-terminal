@@ -1,7 +1,7 @@
 "use client";
 
 import { NotOfficial } from "@/components/ui/NotOfficial";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PaneHandle } from "@/components/pro/PaneHandle";
 import { usePaneSizes } from "@/hooks/usePaneSizes";
 import { useQuery } from "@tanstack/react-query";
@@ -51,6 +51,12 @@ const pct = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(2)}%`;
 const amount = (n: number) => Intl.NumberFormat("en-US", { notation: n >= 1e6 ? "compact" : "standard", maximumFractionDigits: n >= 1 ? 2 : 6 }).format(n);
 const usd = (n: number) => (n >= 1_000 ? fmtCompact(n) : `$${n.toFixed(2)}`);
 
+/** No trades yet: one array for every render, so the parts given it don't redraw for nothing. */
+const NO_TRADES: CoinTrade[] = [];
+// The coin list and the safety strip redraw only when what they show changes, not on every tick of the page.
+const CoinRailOnce = memo(CoinRail);
+const SafetyStripOnce = memo(SafetyStrip);
+
 function useNow(ms = 1_000) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -95,7 +101,11 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
   const startedAt = useTradingSince(network, token, pool, stats.data?.createdAt);
   const s = useMemo(() => (stats.data ? { ...stats.data, createdAt: startedAt ?? stats.data.createdAt } : stats.data), [stats.data, startedAt]);
   const readPrice = coin?.price ?? s?.price;
-  const now = useNow();
+  // A coarse clock: only how fresh the last trade is (15 min) depends on it. The second-by-second labels ("Age",
+  // "12s ago") tick inside CoinBar and Desk, so the chart and the rest of the page don't redraw every second
+  // (founder 2026-12-01: "terminal looks very laggy").
+  const now = useNow(30_000);
+  const tradeList = trades.data ?? NO_TRADES;
   // Live: the latest trade's price (the chart's feed), so the price, market cap and the panel's profit move each trade.
   const price = livePriceOf(trades.data, readPrice, now);
   const symbol = coin?.symbol || "…";
@@ -133,15 +143,15 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
 
   return (
     <TerminalShell>
-      <CoinBar network={network} token={token} coin={coin} price={price} mcap={liveMcap} stats={s ?? undefined} now={now} />
-      <SafetyStrip network={network} token={token} trades={trades.data ?? []} startedAt={startedAt} supply={supply} />
+      <CoinBar network={network} token={token} coin={coin} price={price} mcap={liveMcap} stats={s ?? undefined} />
+      <SafetyStripOnce network={network} token={token} trades={tradeList} startedAt={startedAt} supply={supply} />
       <div
         className="flex min-h-0 flex-1 gap-px bg-line"
         style={{ "--rail-w": `${panes.rail}px`, "--side-w": `${panes.side}px`, "--bottom-h": panes.bottomHidden ? "34px" : `${panes.bottom}px` } as CSSProperties}
       >
       {/* Every chain's coins, one click from each other (wide screens; phones use the header search). */}
       <div className="relative hidden shrink-0 xl:flex xl:w-[var(--rail-w)] xl:flex-col">
-        <CoinRail current={path} />
+        <CoinRailOnce current={path} />
         <PaneHandle edge="right" label="Resize the coin list" {...drag("rail")} />
       </div>
       <div
@@ -169,7 +179,7 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
             {panes.bottomHidden ? "▴ Show trades" : "▾ Hide"}
           </button>
           <div className={panes.bottomHidden ? "lg:hidden" : undefined}>
-            <Desk network={network} token={token} symbol={symbol} trades={trades.data ?? []} loading={stats.isLoading || trades.isLoading} busy={trades.isError && !trades.data} noPool={stats.data === null && !trades.data?.length} now={now} stats={s ?? undefined} />
+            <Desk network={network} token={token} symbol={symbol} trades={tradeList} loading={stats.isLoading || trades.isLoading} busy={trades.isError && !trades.data} noPool={stats.data === null && !trades.data?.length} stats={s ?? undefined} />
           </div>
         </section>
       </div>
@@ -178,7 +188,8 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
   );
 }
 
-function CoinBar({ network, token, coin, price, mcap, stats, now }: { network: ChartNetwork; token: string; coin: CoinFacts | null | undefined; price?: number; mcap?: number; stats?: PoolStats; now: number }) {
+function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartNetwork; token: string; coin: CoinFacts | null | undefined; price?: number; mcap?: number; stats?: PoolStats }) {
+  const now = useNow();
   const [copied, setCopied] = useState(false);
   const jup = useQuery({ queryKey: ["jupiter-token", token], queryFn: () => jupiterToken(token), enabled: network === "solana", staleTime: 10 * 60_000, retry: 1 });
   const links = coinLinks(jup.data, stats?.info);
@@ -294,7 +305,6 @@ function Desk({
   loading,
   busy,
   noPool,
-  now,
   stats,
 }: {
   network: ChartNetwork;
@@ -305,9 +315,9 @@ function Desk({
   /** The trades source is refusing for now (too many reads): retried by itself. */
   busy: boolean;
   noPool: boolean;
-  now: number;
   stats?: PoolStats;
 }) {
+  const now = useNow();
   const [tab, setTab] = useState<Tab>("trades");
   const [focus, setFocus] = useState<string | null>(null);
   const [bigOnly, setBigOnly] = useState(false);
