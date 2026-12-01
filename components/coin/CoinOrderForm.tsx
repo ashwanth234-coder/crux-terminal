@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { setChartDrafts, type DraftLine } from "@/lib/chartEntry";
 import { buttonClass } from "@/components/ui/Button";
 import { useCoinOrders, type CoinOrderKind, type CoinOrderView } from "@/hooks/useCoinOrders";
 import { useTradeSettings } from "@/hooks/useTradeSettings";
@@ -9,8 +10,16 @@ import { fmtPrice } from "@/lib/solanaCoins";
 export type OrderKind = "market" | CoinOrderKind | "bracket";
 
 const KIND_WORDS: Record<CoinOrderKind, string> = { dip: "Buy the dip", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
-/** Quick trigger offsets from the price now, in percent. */
-const OFFSETS: Record<"dip" | "takeProfit" | "stopLoss", number[]> = { dip: [-10, -20, -30, -50], takeProfit: [25, 50, 100, 200], stopLoss: [-10, -20, -30, -50] };
+/**
+ * The slider's range, in percent from the price now, and where it starts (founder 2026-12-01: a slider, with the line
+ * on the chart, instead of fixed % buttons).
+ */
+const RANGE: Record<"dip" | "takeProfit" | "stopLoss", { min: number; max: number; start: number }> = {
+  dip: { min: -90, max: -1, start: -20 },
+  takeProfit: { min: 1, max: 500, start: 50 },
+  stopLoss: { min: -90, max: -1, start: -20 },
+};
+const priceAt = (price: number, pct: number) => String(Number((price * (1 + pct / 100)).toPrecision(4)));
 const TRAILS = [5, 10, 20, 30];
 
 const parse = (s: string) => {
@@ -18,10 +27,15 @@ const parse = (s: string) => {
   return Number.isFinite(n) && n > 0 ? n : null;
 };
 
-/** One trigger: a price box with quick "% from now" buttons, and how far that is from the price now. */
-function Trigger({ label, value, onChange, price, offsets, tone }: { label: string; value: string; onChange: (v: string) => void; price?: number; offsets: number[]; tone: "up" | "down" }) {
+/** One trigger: a slider (and the exact price, editable), shown on the chart as you move it. */
+function Trigger({ label, value, onChange, price, range, tone }: { label: string; value: string; onChange: (v: string) => void; price?: number; range: { min: number; max: number; start: number }; tone: "up" | "down" }) {
   const v = parse(value);
   const away = v !== null && price ? ((v - price) / price) * 100 : null;
+  // Starts on a sensible price, so the chart shows the line straight away.
+  useEffect(() => {
+    if (!value && price) onChange(priceAt(price, range.start));
+  }, [value, price, range.start, onChange]);
+  const slid = Math.min(range.max, Math.max(range.min, Math.round(away ?? range.start)));
   return (
     <div className="mt-3">
       <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-dim">
@@ -33,19 +47,16 @@ function Trigger({ label, value, onChange, price, offsets, tone }: { label: stri
         <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^\d.e-]/g, ""))} placeholder={price ? fmtPrice(price).slice(1) : "price"} aria-label={label} className="w-full bg-transparent font-mono text-[15px] text-chrome outline-none" />
       </label>
       {price !== undefined && (
-        <div className="mt-1.5 grid grid-cols-4 gap-1.5">
-          {offsets.map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => onChange(String(Number((price * (1 + p / 100)).toPrecision(4))))}
-              className={`h-7 rounded-md border font-mono text-[11.5px] transition-colors ${tone === "up" ? "border-up/30 text-up hover:border-up" : "border-down/30 text-down hover:border-down"}`}
-            >
-              {p > 0 ? "+" : ""}
-              {p}%
-            </button>
-          ))}
-        </div>
+        <input
+          type="range"
+          min={range.min}
+          max={range.max}
+          step={1}
+          value={slid}
+          onChange={(e) => onChange(priceAt(price, Number(e.target.value)))}
+          aria-label={`${label}: slide to set the price`}
+          className={`mt-2.5 w-full cursor-pointer ${tone === "up" ? "accent-[#5cc08c]" : "accent-[#e5484d]"}`}
+        />
       )}
     </div>
   );
@@ -81,6 +92,13 @@ export function CoinOrderForm({
   const { place } = useCoinOrders();
   const [trigger, setTrigger] = useState("");
   const [stop, setStop] = useState("");
+  // A new kind starts its slider fresh (a dip price is no take-profit price).
+  const [forKind, setForKind] = useState(kind);
+  if (forKind !== kind) {
+    setForKind(kind);
+    setTrigger("");
+    setStop("");
+  }
   const [trail, setTrail] = useState(10);
   const [dollars, setDollars] = useState("");
   const [pct, setPct] = useState(100);
@@ -92,6 +110,15 @@ export function CoinOrderForm({
   const usd = parse(dollars);
   const tp = parse(trigger);
   const sl = parse(stop);
+
+  // The order on the chart while it's set up (cleared when this form closes or the kind changes).
+  useEffect(() => {
+    const lines: DraftLine[] = [];
+    if (tp !== null) lines.push({ price: tp, kind: kind === "dip" ? "dip" : kind === "stopLoss" ? "stopLoss" : "takeProfit" });
+    if (kind === "bracket" && sl !== null) lines.push({ price: sl, kind: "stopLoss" });
+    setChartDrafts(chain, coin, kind === "trailing" || kind === "timed" ? null : lines);
+  }, [chain, coin, kind, tp, sl]);
+  useEffect(() => () => setChartDrafts(chain, coin, null), [chain, coin]);
 
   const problem = buying
     ? usd === null
@@ -188,11 +215,11 @@ export function CoinOrderForm({
           value={trigger}
           onChange={setTrigger}
           price={price}
-          offsets={OFFSETS[kind === "bracket" || kind === "timed" ? "takeProfit" : kind]}
+          range={RANGE[kind === "bracket" || kind === "timed" ? "takeProfit" : kind]}
           tone={kind === "takeProfit" || kind === "bracket" ? "up" : "down"}
         />
       )}
-      {kind === "bracket" && <Trigger label="Or sell if it falls to" value={stop} onChange={setStop} price={price} offsets={OFFSETS.stopLoss} tone="down" />}
+      {kind === "bracket" && <Trigger label="Or sell if it falls to" value={stop} onChange={setStop} price={price} range={RANGE.stopLoss} tone="down" />}
 
       <button
         type="button"

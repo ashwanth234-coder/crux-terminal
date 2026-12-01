@@ -66,7 +66,7 @@ import { useChartLayoutSync } from "./useChartLayoutSync";
 import { Toolbar } from "./Toolbar";
 import { NETWORK_LONG, NETWORK_NAME } from "@/lib/network";
 import { useRemoteChart, type RemoteCoin } from "@/hooks/useRemoteChart";
-import { useChartEntry } from "@/lib/chartEntry";
+import { useChartDrafts, useChartEntry } from "@/lib/chartEntry";
 
 /** A new chart in a multi-chart layout starts on a different timeframe: auto, 1 minute, 15 minutes, 1 hour. */
 const SLOT_INTERVALS: (number | "auto")[] = ["auto", 60, 900, 3_600];
@@ -303,6 +303,8 @@ export function ProChart({
   const kols = useKolTrades(remote?.network ?? null, remote?.token ?? null);
   // Another chain's coin: your average entry from its ticket (lib/chartEntry), while you hold it.
   const remoteEntry = useChartEntry(remote?.network ?? null, remote?.token ?? null);
+  // The order being set up in its ticket (buy the dip, take profit, stop loss): where it would trade, as you slide it.
+  const draftLines = useChartDrafts(remote?.network ?? null, remote?.token ?? null);
   const kolTrades = kols.trades;
   const rcGraduatedAt = remote ? rc.graduatedAt : null;
   const swapData = useThrottled(remote ? rc.swapData : swaps.data, redrawMs);
@@ -805,6 +807,10 @@ export function ProChart({
         lines.push({ price: at * k, color: look.color, title: look.title, style: 0 });
       }
     }
+    for (const d of remote ? draftLines : []) {
+      const look = d.kind === "dip" ? { color: "#4cc9f0", title: "Buy the dip" } : d.kind === "takeProfit" ? { color: "#5cc08c", title: "Take profit" } : { color: "#e5484d", title: "Stop loss" };
+      lines.push({ price: d.price * k, color: look.color, title: look.title, style: 2 });
+    }
     engine.setPriceLines(lines);
 
     const times = candles.map((c) => c.time);
@@ -831,7 +837,7 @@ export function ProChart({
         return time === null ? [] : [{ time, text: m.text, color: m.color, price: m.price }];
       }),
     );
-  }, [engine, candles, k, fmt, minMove, config.type, drawnStudies, config.alerts, settings, marksHidden, gradPrice, mine, standingOrders, auction.token, auction.settledAt, graduatedAt, external, market.protectedUntil, vestDays, interval, remote, rcGraduatedAt, remoteEntry]);
+  }, [engine, candles, k, fmt, minMove, config.type, drawnStudies, config.alerts, settings, marksHidden, gradPrice, mine, standingOrders, auction.token, auction.settledAt, graduatedAt, external, market.protectedUntil, vestDays, interval, remote, rcGraduatedAt, remoteEntry, draftLines]);
 
   // Your trades on their way are drawn in the candles themselves (drawnCandles above), so the separate overlay candle
   // stays off. This takes each one off the list once its real trade is on the chart: the moment a trade with its hash
