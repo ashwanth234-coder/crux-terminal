@@ -326,3 +326,4 @@ export const explorer = (network: ChartNetwork) => {
   const host = network === "base" ? "https://basescan.org" : "https://bscscan.com";
   return { tx: (h: string) => `${host}/tx/${h}`, account: (a: string) => `${host}/address/${a}`, token: (a: string) => `${host}/token/${a}` };
 };
+

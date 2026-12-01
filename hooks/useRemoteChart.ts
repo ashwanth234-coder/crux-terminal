@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { watchCoinTrades, type FeedStatus } from "@/lib/coinFeed";
 import { relay } from "@/hooks/useSolanaTrading";
 import { newestFirst, poolTrades, type CoinTrade } from "@/lib/coinMarket";
+import { saneTrades } from "@/lib/saneTrades";
 import type { Address, Hex } from "viem";
 import { toCandles, type Candle } from "@/lib/candles";
 import { topPool, type ChartNetwork } from "@/lib/solanaCoins";
@@ -100,7 +101,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number) {
         // A trade read from a market's balances carries no transaction: its own id keeps it apart.
         const keyOf = (t: CoinTrade) => t.tx || t.id;
         const have = new Set((old ?? []).map(keyOf));
-        const add = fresh.filter((t) => !have.has(keyOf(t)));
+        const add = saneTrades(fresh.filter((t) => !have.has(keyOf(t))), old ?? []);
         if (add.length === 0) return old;
         return [...add, ...(old ?? [])].sort(newestFirst).slice(0, 600);
       });
@@ -121,7 +122,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number) {
           if (stop || fresh.length === 0) return;
           qc.setQueryData<CoinTrade[]>(key, (old) => {
             const have = new Set((old ?? []).map((t) => t.tx || t.id));
-            const add = fresh.filter((t) => !have.has(t.tx || t.id));
+            const add = saneTrades(fresh.filter((t) => !have.has(t.tx || t.id)), old ?? []);
             if (add.length === 0) return old;
             return [...add, ...(old ?? [])].sort(newestFirst).slice(0, 600);
           });
