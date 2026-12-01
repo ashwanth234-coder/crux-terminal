@@ -29,7 +29,7 @@ const parse = (s: string) => {
 };
 
 /** One trigger: a slider (and the exact price, editable), shown on the chart as you move it. */
-function Trigger({ label, value, onChange, price, range, tone }: { label: string; value: string; onChange: (v: string) => void; price?: number; range: { min: number; max: number; start: number }; tone: "up" | "down" }) {
+function Trigger({ label, value, onChange, price, range, tone, from = "from now" }: { label: string; value: string; onChange: (v: string) => void; price?: number; range: { min: number; max: number; start: number }; tone: "up" | "down"; from?: string }) {
   const v = parse(value);
   const away = v !== null && price ? ((v - price) / price) * 100 : null;
   // Starts on a sensible price, so the chart shows the line straight away.
@@ -41,7 +41,7 @@ function Trigger({ label, value, onChange, price, range, tone }: { label: string
     <div className="mt-3">
       <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-dim">
         <span>{label}</span>
-        {away !== null && <span className={`font-mono normal-case tracking-normal ${away >= 0 ? "text-up" : "text-down"}`}>{`${away >= 0 ? "+" : ""}${away.toFixed(1)}% from now`}</span>}
+        {away !== null && <span className={`font-mono normal-case tracking-normal ${away >= 0 ? "text-up" : "text-down"}`}>{`${away >= 0 ? "+" : ""}${away.toFixed(1)}% ${from}`}</span>}
       </div>
       <label className="mt-1.5 flex items-center gap-2 rounded-lg border border-line-2 px-3 py-2">
         <span className="font-mono text-[14px] text-dim">$</span>
@@ -90,7 +90,7 @@ export function CoinOrderForm({
   cashDecimals: number;
 }) {
   const settings = useTradeSettings();
-  const { place } = useCoinOrders();
+  const { place, orders } = useCoinOrders();
   const [trigger, setTrigger] = useState("");
   const [stop, setStop] = useState("");
   // A new kind starts its slider fresh (a dip price is no take-profit price).
@@ -106,6 +106,13 @@ export function CoinOrderForm({
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const buying = kind === "dip";
+  // Nothing held yet but a dip buy is waiting on this coin (founder 2026-12-01: "I set buy at dip for $1 but unable to
+  // sell at profit, it says you hold no Froggie"): the exit waits on that dip buy and is counted from its price.
+  const dip =
+    !buying && held === BigInt(0)
+      ? (orders ?? []).find((o) => o.chain === chain && o.coin.toLowerCase() === coin.toLowerCase() && o.kind === "dip" && o.status === "open" && o.trigger !== undefined)
+      : undefined;
+  const ref = dip?.trigger ?? price;
   const heldCoins = Number(held) / 10 ** decimals;
   const sellAmount = pct >= 100 ? "all" : ((held * BigInt(pct)) / BigInt(100)).toString();
   const usd = parse(dollars);
@@ -139,22 +146,24 @@ export function CoinOrderForm({
           : price && tp >= price
             ? "A dip price is under the price now."
             : null
-    : held === BigInt(0)
+    : held === BigInt(0) && !dip
       ? `You hold no $${symbol} yet.`
+      : dip && kind === "timed"
+        ? "Set a timed sell once you hold the coin."
       : kind === "trailing"
         ? null
         : kind === "stopLoss"
           ? tp === null
             ? "Pick the stop price."
-            : price && tp >= price
-              ? "A stop is under the price now."
+            : ref && tp >= ref
+              ? dip ? "A stop is under the dip price." : "A stop is under the price now."
               : null
           : tp === null
             ? "Pick the take-profit price."
-            : price && tp <= price
-              ? "Take profit is over the price now."
-              : kind === "bracket" && (sl === null || (price !== undefined && sl >= price))
-                ? "Pick a stop price under the price now."
+            : ref && tp <= ref
+              ? dip ? "Take profit is over the dip price." : "Take profit is over the price now."
+              : kind === "bracket" && (sl === null || (ref !== undefined && sl >= ref))
+                ? dip ? "Pick a stop price under the dip price." : "Pick a stop price under the price now."
                 : null;
 
   const submit = async () => {
@@ -165,6 +174,25 @@ export function CoinOrderForm({
     try {
       // Short on this chain: the rest moves here first (from one or several chains), then the order is placed.
       if (buying && moves.on && cash !== null && usd! > cash) await moves.ensure(cashChain, BigInt(Math.round(usd! * 1e6)));
+      if (dip && dip.trigger) {
+        // Waits on the dip buy: sells its share of what the dip bought, counted from the dip's fill.
+        const linked = { ...base, after: dip.id, pct };
+        const multiple = (p: number) => Math.max(1.0001, p / dip.trigger!);
+        const dropPct = (p: number) => Math.min(99, Math.max(1, (1 - p / dip.trigger!) * 100));
+        if (kind === "trailing") await place([{ ...linked, kind: "trailing", trailPct: trail }]);
+        else if (kind === "bracket") {
+          const group = crypto.randomUUID();
+          await place([
+            { ...linked, kind: "takeProfit", multiple: multiple(tp!), group },
+            { ...linked, kind: "stopLoss", dropPct: dropPct(sl!), group },
+          ]);
+        } else if (kind === "stopLoss") await place([{ ...linked, kind: "stopLoss", dropPct: dropPct(tp!) }]);
+        else await place([{ ...linked, kind: "takeProfit", multiple: multiple(tp!) }]);
+        setNote({ ok: true, text: "Set. It starts when your dip buy fills, counted from the dip price. Crux does it, even with this page closed." });
+        setTrigger("");
+        setStop("");
+        return;
+      }
       if (buying) await place([{ ...base, kind: "dip", amount: BigInt(Math.round(usd! * 1e6)) * BigInt(10) ** BigInt(cashDecimals - 6) + "", trigger: tp! }]);
       else if (kind === "trailing") await place([{ ...base, kind: "trailing", amount: sellAmount, trailPct: trail }]);
       else if (kind === "bracket") {
@@ -203,7 +231,9 @@ export function CoinOrderForm({
             ))}
           </div>
           <p className="mt-1 text-[11px] text-dim">
-            {heldCoins > 0 ? `${((heldCoins * pct) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} $${symbol}${price ? ` · about $${((heldCoins * pct * price) / 100).toFixed(2)} now` : ""}` : `You hold no $${symbol} yet.`}
+            {dip && heldCoins === 0
+              ? `Your dip buy at ${fmtPrice(dip.trigger!)} hasn't filled yet: this waits for it and sells what it buys.`
+              : heldCoins > 0 ? `${((heldCoins * pct) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} $${symbol}${price ? ` · about $${((heldCoins * pct * price) / 100).toFixed(2)} now` : ""}` : `You hold no $${symbol} yet.`}
           </p>
         </div>
       )}
@@ -225,12 +255,13 @@ export function CoinOrderForm({
           label={kind === "dip" ? "Buy when the price falls to" : kind === "stopLoss" ? "Sell if the price falls to" : "Sell when the price reaches"}
           value={trigger}
           onChange={setTrigger}
-          price={price}
+          price={ref}
+          from={dip ? "from the dip price" : undefined}
           range={RANGE[kind === "bracket" || kind === "timed" ? "takeProfit" : kind]}
           tone={kind === "takeProfit" || kind === "bracket" ? "up" : "down"}
         />
       )}
-      {kind === "bracket" && <Trigger label="Or sell if it falls to" value={stop} onChange={setStop} price={price} range={RANGE.stopLoss} tone="down" />}
+      {kind === "bracket" && <Trigger label="Or sell if it falls to" value={stop} onChange={setStop} price={ref} range={RANGE.stopLoss} tone="down" from={dip ? "from the dip price" : undefined} />}
 
       <button
         type="button"
