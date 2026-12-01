@@ -427,8 +427,15 @@ export function readScan(text: string): Reply {
   const usd = rest2.match(/\$\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s?(?:usd[ct]?|dollars?|bucks)\b/);
   const tpx = rest2.match(/(\d+(?:\.\d+)?)\s?x\b/);
   const tp = tpx ? num(tpx[1]) : gain ? 1 + num(gain[1]) / 100 : undefined;
-  // Buy on a dip: "with a 30% dip", "30% pullback", "on a dip of 30%" (a stop loss reads "drops 30%" / "SL 30%").
-  const dipM = rest2.match(/(\d+(?:\.\d+)?)\s?%\s*(?:dip|pullback|retrace(?:ment)?)\b/) ?? rest2.match(/\b(?:dip|pullback)\s+of\s+(\d+(?:\.\d+)?)\s?%/);
+  // Buy on a dip: "with a 30% dip", "30% pullback", "on a dip of 30%", "buy it when it dips 30%", "when it drops 30%, buy"
+  // (founder 2026-12-01). A drop tied to selling stays a stop loss: "sell if it drops 30%", "SL 30%".
+  const noSell = String.raw`(?:(?!\bsell)[^,.;])*?`;
+  const dropWord = String.raw`(?:dips?|drops?|falls?|pulls?\s+back|retraces?|goes\s+down)\s*(?:by\s*)?(\d+(?:\.\d+)?)\s?%`;
+  const dipM =
+    rest2.match(/(\d+(?:\.\d+)?)\s?%\s*(?:dip|pullback|retrace(?:ment)?)\b/) ??
+    rest2.match(/\b(?:dip|pullback)\s+of\s+(\d+(?:\.\d+)?)\s?%/) ??
+    rest2.match(new RegExp(String.raw`\bbuy\b${noSell}\b(?:when|once|if|after|on)\b${noSell}\b${dropWord}`)) ??
+    rest2.match(new RegExp(String.raw`\b(?:when|once|if|after)\s+(?:it\s+)?${dropWord}\s*,?\s*(?:then\s+)?buy\b`));
   const dipPct = dipM ? num(dipM[1]) : undefined;
   if (dipM) rest2 = rest2.replace(dipM[0], " ");
   const sl = rest2.match(/\b(?:stop[- ]?loss|sl)\s*(?:at|of)?\s*-?(\d+(?:\.\d+)?)\s?%/) ?? rest2.match(/\b(?:drops?|falls?|dips?)\s*(?:by)?\s*(\d+(?:\.\d+)?)\s?%/);

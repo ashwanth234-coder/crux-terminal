@@ -289,6 +289,13 @@ test("'with a 30% dip' buys on a 30% dip, watched on the server (founder 2026-12
   assert.ok(r.rule.safetyStop);
   const p = readScan("scan solana for a 20% pullback, buy $5, stop loss 25%");
   assert.ok(p.kind === "scan" && p.rule.dipPct === 20 && p.rule.stopLossPct === 25 && !p.rule.safetyStop);
+  const when = readScan("buy a coin which was launched 15 mins back with 50k volume and buy it when it dips 30%, buy $1");
+  assert.ok(when.kind === "scan" && when.rule.dipPct === 30 && when.rule.watch && when.rule.maxAgeHours === 0.25, "buy it when it dips 30%");
+  assert.ok(when.kind === "scan" && when.rule.safetyStop, "not read as a stop loss");
+  const after = readScan("scan solana, when it drops 25% buy $5");
+  assert.ok(after.kind === "scan" && after.rule.dipPct === 25);
+  const sell = readScan("buy $5 of a coin launched in 15 min with 50k volume and sell if it drops 30%");
+  assert.ok(sell.kind === "scan" && sell.rule.dipPct === undefined && sell.rule.stopLossPct === 30 && !sell.rule.safetyStop, "selling on a drop is a stop loss");
   const none = readScan("scan for 1 hour, buy $5, stop loss 20%");
   assert.ok(none.kind === "scan" && none.rule.dipPct === undefined);
 });
