@@ -14,9 +14,9 @@ export type Hit = { key: string; version: number; auctionId: number; token: stri
 /** Ticker / name matches first by how early they match, then newest first (the feed's own order). */
 /** The one contract address in some text (an EVM 0x… or a Solana address), or null. */
 function addressIn(text: string): string | null {
-  const evm = text.match(/0x[a-fA-F0-9]{40}/);
+  const evm = text.match(/\b0x[a-fA-F0-9]{40}\b/);
   if (evm) return evm[0];
-  const sol = text.match(/[1-9A-HJ-NP-Za-km-z]{32,44}/);
+  const sol = text.match(/\b[1-9A-HJ-NP-Za-km-z]{32,44}\b/);
   return sol && isSolanaAddress(sol[0]) ? sol[0] : null;
 }
 
