@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { setChartDrafts, type DraftLine } from "@/lib/chartEntry";
+import { useCashMove, type CashChain } from "@/hooks/useCashMove";
 import { buttonClass } from "@/components/ui/Button";
 import { useCoinOrders, type CoinOrderKind, type CoinOrderView } from "@/hooks/useCoinOrders";
 import { useTradeSettings } from "@/hooks/useTradeSettings";
@@ -120,11 +121,19 @@ export function CoinOrderForm({
   }, [chain, coin, kind, tp, sl]);
   useEffect(() => () => setChartDrafts(chain, coin, null), [chain, coin]);
 
+  // One balance (founder 2026-12-01: "why does it say more than cash ready?"): a dip order may spend cash from every
+  // chain. What this chain lacks moves here when the order is placed, so it can buy later with the page closed.
+  const moves = useCashMove();
+  const cashChain: CashChain = chain === "bsc" ? "bnb" : chain;
+  const walletsUsd = Object.values(moves.perChain).every((v) => v !== null)
+    ? Object.values(moves.perChain).reduce<number>((x, v) => x + Number(v ?? BigInt(0)) / 1e6, 0)
+    : cash;
+  const spendable = moves.on ? walletsUsd : cash;
   const problem = buying
     ? usd === null
       ? "Enter how much to buy."
-      : cash !== null && usd > cash
-        ? "More than your cash ready."
+      : spendable !== null && usd > spendable
+        ? `More than your cash ready ($${spendable.toFixed(2)}).`
         : tp === null
           ? "Pick the price to buy at."
           : price && tp >= price
@@ -154,6 +163,8 @@ export function CoinOrderForm({
     setNote(null);
     const base = { chain, coin, symbol, slippageBps: settings.standingSlippageBps };
     try {
+      // Short on this chain: the rest moves here first (from one or several chains), then the order is placed.
+      if (buying && moves.on && cash !== null && usd! > cash) await moves.ensure(cashChain, BigInt(Math.round(usd! * 1e6)));
       if (buying) await place([{ ...base, kind: "dip", amount: BigInt(Math.round(usd! * 1e6)) * BigInt(10) ** BigInt(cashDecimals - 6) + "", trigger: tp! }]);
       else if (kind === "trailing") await place([{ ...base, kind: "trailing", amount: sellAmount, trailPct: trail }]);
       else if (kind === "bracket") {

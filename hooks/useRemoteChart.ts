@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { watchCoinTrades, type FeedStatus } from "@/lib/coinFeed";
 import { relay } from "@/hooks/useSolanaTrading";
 import { newestFirst, poolTrades, type CoinTrade } from "@/lib/coinMarket";
-import { saneTrades } from "@/lib/saneTrades";
+import { saneCandles, saneTrades } from "@/lib/saneTrades";
 import type { Address, Hex } from "viem";
 import { toCandles, type Candle } from "@/lib/candles";
 import { topPool, type ChartNetwork } from "@/lib/solanaCoins";
@@ -170,7 +170,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number) {
     if (fine || (candles.data && candles.data.length === 0)) {
       if (!swapData) return undefined;
       const fills = [...swapData.trades].reverse().map((t) => ({ time: t.time, price: t.price, usdc: t.usdc }));
-      return toCandles(fills, interval);
+      return saneCandles(toCandles(fills, interval));
     }
     if (!candles.data) return undefined;
     // Trades that landed after GeckoTerminal last counted its candles move the newest one, and open the next ones.
@@ -190,7 +190,8 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number) {
         } else out.push({ time: b, open: last.close, high: Math.max(last.close, t.price), low: Math.min(last.close, t.price), close: t.price, volume: usd, trades: 1 });
       }
     }
-    return out;
+    // A pool-opening minute can carry an absurd wick: pulled in so it never flattens the chart.
+    return saneCandles(out);
   }, [fine, swapData, candles.data, interval, launchTrades]);
 
   // Only trades draw candles: a quoted price (Jupiter, DexScreener) trails the coin's own trades and isn't a trade.
