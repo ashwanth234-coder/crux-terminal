@@ -7,7 +7,7 @@
  * Anything else comes back as a plain error with examples. Coins are only named here (a symbol or an address); the
  * bar finds them next (the same search as the header), and the server checks every trade as it does any click.
  */
-export type CommandChain = "base" | "solana" | "bnb";
+export type CommandChain = "base" | "solana" | "bnb" | "robinhood";
 
 export type TradeStep =
   | { kind: "buy"; coin: string; usd: number; chain?: CommandChain }
@@ -46,7 +46,7 @@ export const COMMAND_EXAMPLES = ["buy $5 of BONK", "sell all BT", "buy $10 of WI
 /** At most this many steps in one command (each still gets its own line on the card). */
 export const MAX_STEPS = 6;
 
-const CHAIN_WORDS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb", binance: "bnb" };
+const CHAIN_WORDS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb", binance: "bnb", robinhood: "robinhood", rh: "robinhood" };
 /** Words that can sit where a coin's name goes but never are one. */
 const NOT_COINS = new Set(
   "a an the of in into on for my it its at all everything max half quarter worth usd usdc dollars dollar bucks and then also with when if once price sell buy ape get take profit stop loss trailing trail drops dips falls hits reaches goes up down to from by x tp sl coin coins token tokens some more min mins minute minutes sec secs second seconds hour hours hr hrs within after wait which that who one any new".split(" "),
@@ -113,12 +113,12 @@ function coinOf(s: string): string | null {
 }
 
 function chainOf(s: string): CommandChain | undefined {
-  const m = s.match(/\bon\s+(base|solana|sol|bnb|bsc|binance)\b/i);
-  return m ? CHAIN_WORDS[m[1].toLowerCase()] : undefined;
+  const m = s.match(/\bon\s+(robinhood(?:\s+chain)?|rh|base|solana|sol|bnb|bsc|binance)\b/i);
+  return m ? CHAIN_WORDS[m[1].toLowerCase().split(/\s+/)[0]] : undefined;
 }
 
 /** A clause without its "on <chain>" (so the chain's name isn't read as the coin). */
-const withoutChain = (s: string) => s.replace(/\bon\s+(base|solana|sol|bnb|bsc|binance)\b/gi, " ");
+const withoutChain = (s: string) => s.replace(/\bon\s+(robinhood(?:\s+chain)?|rh|base|solana|sol|bnb|bsc|binance)\b/gi, " ");
 
 type Partial = { step?: TradeStep; needsCoin?: boolean; needsAmount?: string; amountThen?: string; error?: string };
 

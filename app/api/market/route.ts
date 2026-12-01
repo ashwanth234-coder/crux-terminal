@@ -2,7 +2,7 @@ import { connection } from "next/server";
 import { freshEvmCoins, scanEvmCoins, trendingEvmCoins, type EvmNetwork } from "@/lib/coinMarket";
 
 /**
- * GET /api/market?network=bsc|base&kind=new|trending: BNB Chain's and Base's newest and trending coins, read from
+ * GET /api/market?network=bsc|base|robinhood&kind=new|trending: BNB Chain's, Base's and Robinhood Chain's newest and trending coins, read from
  * GeckoTerminal by this server and CDN-cached for 20 s, so every visitor shares one read. GeckoTerminal allows ~30
  * reads a minute per caller: read from each visitor's browser, the rail and Trenches ran past it (live 2026-11-22: the
  * BNB and Base lists came back empty). When GeckoTerminal refuses, the last good list is served instead of nothing.
@@ -14,8 +14,8 @@ export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   const network = q.get("network");
   const kind = q.get("kind");
-  if ((network !== "bsc" && network !== "base") || (kind !== "new" && kind !== "trending" && kind !== "scan")) {
-    return Response.json({ error: "network must be bsc or base, kind new, trending or scan" }, { status: 400 });
+  if ((network !== "bsc" && network !== "base" && network !== "robinhood") || (kind !== "new" && kind !== "trending" && kind !== "scan")) {
+    return Response.json({ error: "network must be bsc, base or robinhood, kind new, trending or scan" }, { status: 400 });
   }
   const key = `${network}:${kind}`;
   let coins: unknown[] = [];

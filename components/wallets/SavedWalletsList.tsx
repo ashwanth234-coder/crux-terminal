@@ -7,7 +7,7 @@ import { useSavedWallets } from "@/hooks/useSavedWallets";
 import { explorer } from "@/lib/coinMarket";
 import { shortWallet, walletKey, walletLabel, type WalletChain } from "@/lib/savedWallets";
 
-const CHAIN_WORD: Record<WalletChain, string> = { solana: "Solana", base: "Base", bnb: "BNB Chain" };
+const CHAIN_WORD: Record<WalletChain, string> = { solana: "Solana", base: "Base", bnb: "BNB Chain", robinhood: "Robinhood Chain" };
 const net = (c: WalletChain) => (c === "bnb" ? "bsc" : c);
 
 function ago(ms: number) {

@@ -51,7 +51,7 @@ export async function cruxV4Facts(coin: string): Promise<{ address: string; name
   }
 }
 
-export type CheckChain = "solana" | "base" | "bnb";
+export type CheckChain = "solana" | "base" | "bnb" | "robinhood";
 
 /**
  * A coin's biggest holders (lib/holderMap): Solana from Crux's server, BNB Chain and Base from GoPlus. Null when they
@@ -60,7 +60,7 @@ export type CheckChain = "solana" | "base" | "bnb";
 export async function holdersOf(chain: CheckChain, coin: string): Promise<MapHolder[] | null> {
   try {
     if (chain === "solana") return (await relay<{ holders: MapHolder[] }>("/v1/solana/holders", { mint: coin })).holders;
-    const s = (await evmSafety(chain === "bnb" ? "bsc" : "base", [coin]))[coin.toLowerCase()];
+    const s = (await evmSafety(chain === "bnb" ? "bsc" : chain, [coin]))[coin.toLowerCase()];
     return s?.top ?? null;
   } catch {
     return null;
@@ -89,7 +89,7 @@ export async function buyCheckOf(chain: CheckChain, coin: string): Promise<BuyCh
   }
   // Crux's own V4 coins: nothing for an outside scanner to find (and it may not have looked yet: the first minutes).
   if (chain === "base" && (await isCruxV4Coin(coin))) return { blocks: [], warnings: [], checked: true };
-  const s = (await evmSafety(chain === "bnb" ? "bsc" : "base", [coin]).catch(() => ({}) as Record<string, null>))[coin.toLowerCase()];
+  const s = (await evmSafety(chain === "bnb" ? "bsc" : chain, [coin]).catch(() => ({}) as Record<string, null>))[coin.toLowerCase()];
   const b = s?.top ? findBundle(s.top) : null;
   // The rug signs a code scan can't see (live 2026-11-29: BEA, rugged 36 s after it was bought): pool money the creator
   // can pull, and a coin too new for its holders and pool lock to be read.

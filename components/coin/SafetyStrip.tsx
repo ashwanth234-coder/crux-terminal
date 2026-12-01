@@ -12,7 +12,7 @@ import type { CoinTrade } from "@/lib/coinMarket";
 import type { LaunchHistory } from "@/lib/launchHistory";
 import type { ChartNetwork } from "@/lib/solanaCoins";
 
-const CHECK: Record<ChartNetwork, CheckChain> = { solana: "solana", bsc: "bnb", base: "base" };
+const CHECK: Record<ChartNetwork, CheckChain> = { solana: "solana", bsc: "bnb", base: "base", robinhood: "robinhood" };
 
 /** The dev's share and whether the pool's money is locked, from the free sources the buy check already reads. */
 function useOwnership(network: ChartNetwork, token: string) {

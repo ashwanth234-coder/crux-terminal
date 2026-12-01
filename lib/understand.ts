@@ -153,10 +153,10 @@ export const hasPronoun = (s: string) => PRONOUN.test(s);
 /** The message with its pronoun swapped for the coin the conversation was about. */
 export const withCoin = (s: string, coin: string) => s.replace(PRONOUN, coin);
 
-const CHAIN_WORDS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb", binance: "bnb" };
+const CHAIN_WORDS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb", binance: "bnb", robinhood: "robinhood", rh: "robinhood" };
 const chainIn = (s: string): CommandChain | undefined => {
-  const m = s.match(/\bon\s+(base|solana|sol|bnb|bsc|binance)\b/i);
-  return m ? CHAIN_WORDS[m[1].toLowerCase()] : undefined;
+  const m = s.match(/\bon\s+(robinhood(?:\s+chain)?|rh|base|solana|sol|bnb|bsc|binance)\b/i);
+  return m ? CHAIN_WORDS[m[1].toLowerCase().split(/\s+/)[0]] : undefined;
 };
 
 /** What a coin question asks, before the coin is known. */
@@ -214,7 +214,7 @@ export function readCoinQuestion(raw: string, last?: string): CoinQuestion | nul
   const s = raw.trim().replace(/[?!.]+$/g, "").replace(/\s+/g, " ");
   const t = s.toLowerCase();
   const chain = chainIn(s);
-  const noChain = s.replace(/\s+on\s+(base|solana|sol|bnb|bsc|binance)\b/i, "");
+  const noChain = s.replace(/\s+on\s+(robinhood(?:\s+chain)?|rh|base|solana|sol|bnb|bsc|binance)\b/i, "");
   let m: RegExpMatchArray | null;
 
   // The creator's other coins: "his coins that hit 50k", "what else did the bonk dev launch", "did the creator rug before".

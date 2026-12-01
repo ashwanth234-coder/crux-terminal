@@ -8,8 +8,8 @@ import { IS_TESTNET } from "@/lib/network";
 import { RELAY_URL } from "@/lib/session";
 import { MIN_MOVE, movePlan } from "@/lib/movePlan";
 
-export type CashChain = "base" | "bnb" | "solana";
-const NAMES: Record<CashChain, string> = { base: "Base", bnb: "BNB Chain", solana: "Solana" };
+export type CashChain = "base" | "bnb" | "solana" | "robinhood";
+const NAMES: Record<CashChain, string> = { base: "Base", bnb: "BNB Chain", solana: "Solana", robinhood: "Robinhood Chain" };
 /** Relay keeps up to ~0.7% plus a few cents on these sizes: a move carries this much extra so the buy fits. */
 const headroom = (usd6: bigint) => (usd6 * BigInt(150)) / BigInt(10_000) + BigInt(100_000);
 const dollars = (usd6: bigint) => (Number(usd6) / 1e6).toFixed(2);
@@ -73,7 +73,7 @@ export function useCashMove() {
             await sleep(500);
           }
         }
-        await queryClient.invalidateQueries({ predicate: (q) => typeof q.queryKey[0] === "string" && /^crux-(solana|bnb|base)-holdings$/.test(q.queryKey[0] as string) });
+        await queryClient.invalidateQueries({ predicate: (q) => typeof q.queryKey[0] === "string" && /^crux-(solana|bnb|base|robinhood)-holdings$/.test(q.queryKey[0] as string) });
         return "moved";
       } finally {
         setMoving(null);

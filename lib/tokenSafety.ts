@@ -8,7 +8,7 @@ import type { MapHolder } from "./holderMap.ts";
 /** `top`: GoPlus's top 10 holders, for the holder map (locked / contract holders count as pools). */
 export type EvmSafety = { warnings: string[]; holders?: number; top?: MapHolder[]; creatorPct?: number; lpLockedPct?: number };
 
-const CHAIN_ID = { bsc: 56, base: 8453 } as const;
+const CHAIN_ID = { bsc: 56, base: 8453, robinhood: 4663 } as const;
 type Network = keyof typeof CHAIN_ID;
 
 type GoPlus = {

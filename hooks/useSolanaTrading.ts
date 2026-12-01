@@ -9,7 +9,7 @@ import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { TESTNET } from "@/lib/chains";
 import { TESTNET_USDC } from "@/lib/intents";
 import { RELAY_URL } from "@/lib/session";
-import { useBnbTrading, useWalletTrading } from "@/hooks/useBnbTrading";
+import { useBnbTrading, useChainLive, useWalletTrading } from "@/hooks/useBnbTrading";
 import { buySolanaFromAccount, cruxAccountSolanaAbi, linkSolanaWallet, quoteMinOut, walletBytes32 } from "@/lib/solanaAccount";
 
 export type SolanaHoldings = {
@@ -198,26 +198,31 @@ export function useOneBalance(): {
   account: bigint | null;
   solana: bigint | null;
   testnet: boolean;
-  perChain: { base: bigint | null; solana: bigint | null; bnb: bigint | null };
+  /** Robinhood Chain is in only once its trading is on (a chain the moves can't reach yet would hold the rest up). */
+  perChain: { base: bigint | null; solana: bigint | null; bnb: bigint | null; robinhood?: bigint | null };
   total: bigint | null;
 } {
   const crux = useCruxAccount();
   const { holdings } = useSolanaTrading(null);
   const bnb = useBnbTrading(null).holdings;
   const baseWallet = useWalletTrading("base", null).holdings;
+  const rhOn = useChainLive("robinhoodTrading") === true;
+  const rhWallet = useWalletTrading("robinhood", null).holdings;
   const testnet = TESTNET.testnet === true;
   // BNB Chain's USDT counts 18 decimals: scaled to 6.
   const bnb6 = bnb ? bnb.cash / BigInt(1e12) : null;
   const base6 = !testnet && baseWallet ? baseWallet.cash : null;
+  // Robinhood Chain's USDG counts 6 decimals.
+  const rh6 = !testnet && rhOn ? (rhWallet?.cash ?? null) : null;
   const sol6 = holdings?.usdc ?? null;
   // The real cash outside the vault (6 decimals).
-  const real = holdings || bnb || base6 !== null ? (sol6 ?? BigInt(0)) + (bnb6 ?? BigInt(0)) + (base6 ?? BigInt(0)) : null;
+  const real = holdings || bnb || base6 !== null ? (sol6 ?? BigInt(0)) + (bnb6 ?? BigInt(0)) + (base6 ?? BigInt(0)) + (rh6 ?? BigInt(0)) : null;
   const parts = [crux.usdc, real].filter((x): x is bigint => x !== null);
   return {
     account: crux.usdc,
     solana: real,
     testnet,
-    perChain: { base: base6, solana: sol6, bnb: bnb6 },
+    perChain: { base: base6, solana: sol6, bnb: bnb6, ...(rhOn && !testnet ? { robinhood: rh6 } : {}) },
     total: testnet || parts.length === 0 ? null : parts.reduce((x, y) => x + y, BigInt(0)),
   };
 }

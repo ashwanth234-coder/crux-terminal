@@ -121,7 +121,7 @@ export function CoinOrderForm({
   cashDecimals,
 }: {
   kind: Exclude<OrderKind, "market">;
-  chain: "solana" | "bsc" | "base";
+  chain: "solana" | "bsc" | "base" | "robinhood";
   coin: string;
   symbol: string;
   price?: number;

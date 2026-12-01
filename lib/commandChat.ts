@@ -127,7 +127,7 @@ export const BUY_SIZES = [5, 10, 25];
 
 const ADDRESS = /^(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/;
 const VERBS = /\b(buy|ape|get|purchase|grab|sell|dump|exit|close|take|tp|stop|sl|trail|trailing|scan|watch|hunt|find|snipe|wait)\b/i;
-const CHAIN_WORDS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb" };
+const CHAIN_WORDS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb", robinhood: "robinhood", rh: "robinhood" };
 
 const num = (s: string) => Number(s.replace(/,/g, ""));
 const scaled = (n: string, unit?: string) => num(n) * (unit?.toLowerCase() === "m" ? 1_000_000 : unit?.toLowerCase() === "k" ? 1_000 : 1);
@@ -162,7 +162,7 @@ export function readQuestion(raw: string): Reply | null {
   )
     return { kind: "portfolio" };
   if (/\b(trending|what'?s hot|hot coins|top (coins|movers|gainers)|what'?s (pumping|moving|up)|movers|gainers)\b/.test(t)) {
-    const c = t.match(/\bon\s+(base|solana|sol|bnb|bsc)\b/) ?? t.match(/\b(base|solana|bnb|bsc)\b/);
+    const c = t.match(/\bon\s+(base|solana|sol|bnb|bsc|robinhood|rh)\b/) ?? t.match(/\b(base|solana|bnb|bsc|robinhood)\b/);
     return { kind: "trending", chain: c ? CHAIN_WORDS[c[1]] : undefined };
   }
   return null;
@@ -281,7 +281,7 @@ function readCommand(raw: string, template?: string): Reply {
   }
 
   // A pasted address, or a coin's name on its own: its facts first, then what to do with it.
-  const bare = text.replace(/^(?:check|look ?up|info(?: on)?|about|price of|what about|show(?: me)?)\s+/i, "").replace(/\s+on\s+(base|solana|sol|bnb|bsc)$/i, (_, c: string) => ` @${c}`);
+  const bare = text.replace(/^(?:check|look ?up|info(?: on)?|about|price of|what about|show(?: me)?)\s+/i, "").replace(/\s+on\s+(base|solana|sol|bnb|bsc|robinhood|rh)(?:\s+chain)?$/i, (_, c: string) => ` @${c}`);
   const [word, at] = bare.split(" @");
   if (ADDRESS.test(word) || (/^\$?[A-Za-z][A-Za-z0-9]{1,14}$/.test(word) && !VERBS.test(word) && bare.split(" ").length <= 2)) {
     return { kind: "lookup", coin: word.replace(/^\$/, ""), chain: at ? CHAIN_WORDS[at.toLowerCase()] : undefined };
@@ -570,7 +570,7 @@ export const moneyShort = (n: number) => (n >= 1_000_000 ? `$${+(n / 1_000_000).
 /** "1 hour", "30 minutes", "1.5 hours". */
 const span = (minutes: number) => (minutes >= 60 ? `${+(minutes / 60).toFixed(2)} hour${minutes === 60 ? "" : "s"}` : `${Math.round(minutes)} minutes`);
 
-const CHAIN_WORDS_PLAIN: Record<CommandChain, string> = { solana: "Solana", base: "Base", bnb: "BNB Chain" };
+const CHAIN_WORDS_PLAIN: Record<CommandChain, string> = { solana: "Solana", base: "Base", bnb: "BNB Chain", robinhood: "Robinhood Chain" };
 const chainList = (cs: CommandChain[]) => {
   const n = cs.map((c) => CHAIN_WORDS_PLAIN[c]);
   return n.length <= 1 ? (n[0] ?? "") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;

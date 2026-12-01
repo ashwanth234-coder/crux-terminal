@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { NETWORKS } from "@/lib/networks";
+import { ACCOUNT_NETWORKS } from "@/lib/networks";
+import { useChainLive } from "@/hooks/useBnbTrading";
 import { chainGlyph, type ChainKey } from "./ChainMarks";
 import { CRUX_MARK_PATH } from "./Logo";
 
@@ -9,7 +10,8 @@ import { CRUX_MARK_PATH } from "./Logo";
  * The close's centrepiece, in a black glass capsule beside Create your account: the product as it is. One strand per
  * chain Crux trades today (Solana, BNB Chain, Base), each leaving its chain's mark in that chain's colour, braiding
  * gently and warming to orange as they meet in one core: the CRUX mark, your one account and balance (each chain still
- * trades on its own chain; what's one is the account). Robinhood Chain is dimmed: coming. Small lights run along the
+ * trades on its own chain; what's one is the account). Robinhood Chain is dimmed ("coming") until Crux's server says
+ * its trading is on (robinhoodTrading in /v1/health), then it lights like the rest. Small lights run along the
  * strands. The braid leans towards the pointer; entering or tapping the capsule sends a pulse down every strand and the
  * core flares. prefers-reduced-motion draws it once, still. Paths are rebuilt per frame, only on screen.
  *
@@ -18,7 +20,7 @@ import { CRUX_MARK_PATH } from "./Logo";
  */
 
 const ROUTES: ChainKey[] = ["solana", "bnb", "base", "robinhood"];
-const NAMES: Partial<Record<ChainKey, string>> = { solana: "Solana", bnb: "BNB Chain", base: "Base", robinhood: "Robinhood Chain: coming" };
+const NAMES: Partial<Record<ChainKey, string>> = { solana: "Solana", bnb: "BNB Chain", base: "Base", robinhood: "Robinhood Chain" };
 const N = ROUTES.length;
 const POINTS = 72;
 const PULSE_MS = 1000;
@@ -33,6 +35,7 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
   const box = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const pulseAt = useRef(-Infinity);
+  const robinhoodLive = useChainLive("robinhoodTrading") === true;
 
   useEffect(() => {
     const el = box.current;
@@ -177,7 +180,8 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
 
   // Black glass in both themes, so the strands read the same on a white page.
   const tint = (pct: number) => `rgb(255 255 255 / ${pct / 100})`;
-  const chains = ROUTES.map((key) => NETWORKS.find((x) => x.key === key)!);
+  // The chains the one account trades (BNB Chain included: NETWORKS' `live` is about paying for Crux launches).
+  const chains = ROUTES.map((key) => ACCOUNT_NETWORKS.find((x) => x.key === key)!).map((n) => (n.key === "robinhood" ? { ...n, live: robinhoodLive } : n));
 
   return (
     <div
@@ -257,7 +261,7 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
         {/* The chains Crux trades today; Robinhood Chain is dimmed until it is live */}
         {chains.map((c) => (
           <g key={c.key} data-mark opacity={c.live ? 0.95 : 0.35} style={{ color: c.color, ["--notch" as string]: "#060607" }}>
-            <title>{NAMES[c.key as ChainKey]}</title>
+            <title>{`${NAMES[c.key as ChainKey]}${c.live ? "" : ": coming"}`}</title>
             {chainGlyph(c.key as ChainKey)}
           </g>
         ))}

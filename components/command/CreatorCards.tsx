@@ -13,7 +13,8 @@ type CreatorCoin = { address: string; symbol?: string; name?: string; mcapNowUsd
 type CoinsAnswer = { creator: string | null; total: number | null; graduated?: number; coins: CreatorCoin[]; note: string };
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
-const explorer = (chain: CommandChain, a: string) => (chain === "solana" ? `https://solscan.io/account/${a}` : chain === "bnb" ? `https://bscscan.com/address/${a}` : `https://basescan.org/address/${a}`);
+const explorer = (chain: CommandChain, a: string) =>
+  chain === "solana" ? `https://solscan.io/account/${a}` : chain === "bnb" ? `https://bscscan.com/address/${a}` : chain === "robinhood" ? `https://robinhoodchain.blockscout.com/address/${a}` : `https://basescan.org/address/${a}`;
 
 /** The coin a word means (as the coin card finds it): Crux launches first, then the markets. */
 export function useCoin(word: string, chain?: CommandChain) {

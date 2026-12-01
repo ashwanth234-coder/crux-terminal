@@ -6,12 +6,12 @@ import type { ChartTrade } from "./devMarks.ts";
  * Wallets a trader starred (crux-solver savedwallets.ts, kept on their Crux login): a nickname, "Show on charts" (their
  * buys and sells as ★ badges) and "Notify me" (a push each time they trade; Solana wallets for now).
  */
-export type WalletChain = "solana" | "base" | "bnb";
+export type WalletChain = "solana" | "base" | "bnb" | "robinhood";
 export type SavedWallet = { chain: WalletChain; address: string; name: string; chart: boolean; notify: boolean; savedAt: number };
 /** A saved wallet's trade seen by Crux's wallet watcher (Solana): `at` the chain's time in ms, `usd` / `tokens` its size. */
 export type WalletEvent = { address: string; name: string; mint: string; symbol: string; side: "buy" | "sell"; sol: number; at: number; tx: string; usd?: number; tokens?: number };
 
-export const chainOf = (network: "solana" | "bsc" | "base" | "bnb"): WalletChain => (network === "bsc" ? "bnb" : network);
+export const chainOf = (network: "solana" | "bsc" | "base" | "bnb" | "robinhood"): WalletChain => (network === "bsc" ? "bnb" : network);
 /** One key per wallet: EVM addresses whatever their case, Solana's as they are. */
 export const walletKey = (chain: WalletChain, address: string) => `${chain}:${chain === "solana" ? address : address.toLowerCase()}`;
 export const shortWallet = (a: string) => (a.length > 12 ? `${a.slice(0, 4)}…${a.slice(-4)}` : a);

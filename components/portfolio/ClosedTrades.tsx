@@ -7,9 +7,9 @@ import { usePositions } from "@/hooks/usePositions";
 import { closedTotals, closedTrades, pnlText, type PositionChain } from "@/lib/pnl";
 import { ShareTrade } from "@/components/coin/ShareTrade";
 
-const DEX: Record<PositionChain, string> = { solana: "solana", bsc: "bsc", base: "base" };
-const PAGE: Record<PositionChain, string> = { solana: "sol", bsc: "bnb", base: "base" };
-const CHAIN: Record<PositionChain, string> = { solana: "Solana", bsc: "BNB Chain", base: "Base" };
+const DEX: Record<PositionChain, string> = { solana: "solana", bsc: "bsc", base: "base", robinhood: "robinhood" };
+const PAGE: Record<PositionChain, string> = { solana: "sol", bsc: "bnb", base: "base", robinhood: "rh" };
+const CHAIN: Record<PositionChain, string> = { solana: "Solana", bsc: "BNB Chain", base: "Base", robinhood: "Robinhood Chain" };
 /** Rows shown before "Show all". */
 const FIRST = 20;
 

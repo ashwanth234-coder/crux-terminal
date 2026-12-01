@@ -6,7 +6,7 @@ import { useId, useRef, useState } from "react";
 import { isAddress } from "viem";
 import { PHASE_WORDS } from "@/lib/phaseWords";
 import { fmtPrice, isSolanaAddress, searchSolanaCoins } from "@/lib/solanaCoins";
-import { chainOf0x, searchBaseCoins, searchBnbCoins } from "@/lib/bnbCoins";
+import { chainOf0x, searchBaseCoins, searchBnbCoins, searchRobinhoodCoins } from "@/lib/bnbCoins";
 import { findShowcase, showcasePath } from "@/lib/showcase";
 
 export type Hit = { key: string; version: number; auctionId: number; token: string; pool: string | null; name: string; symbol: string; phase: string };
@@ -37,7 +37,7 @@ export function search(launches: Hit[], q: string): Hit[] {
 export const PHASE: Record<string, string> = { ...PHASE_WORDS, curve: "On its curve" };
 
 /** One row of the search list: a Crux launch (Base) or a Solana coin, opened the same way. */
-type Row = { key: string; href: string; symbol: string; name: string; chain: "Base" | "Solana" | "BNB"; right: string };
+type Row = { key: string; href: string; symbol: string; name: string; chain: "Base" | "Solana" | "BNB" | "Robinhood"; right: string };
 
 /**
  * Top-bar token search, every chain in one list (one account trades them all): Crux launches on Base and Solana coins
@@ -88,6 +88,12 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
     enabled: wanted && !direct && q.replace(/^\$/, "").length >= 2,
     staleTime: 60_000,
   });
+  const rhCoins = useQuery({
+    queryKey: ["robinhood-search", q.toLowerCase()],
+    queryFn: () => searchRobinhoodCoins(q),
+    enabled: wanted && !direct && q.replace(/^\$/, "").length >= 2,
+    staleTime: 60_000,
+  });
   const cruxTokens = new Set((feed.data ?? []).map((h) => h.token.toLowerCase()));
   const hits: Row[] = direct
     ? []
@@ -126,6 +132,14 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
           chain: "BNB" as const,
           right: c.price !== undefined ? fmtPrice(c.price) : "",
         })),
+        ...(rhCoins.data ?? []).map((c) => ({
+          key: `rh:${c.address}`,
+          href: `/rh/${c.address}`,
+          symbol: c.symbol || "COIN",
+          name: c.name,
+          chain: "Robinhood" as const,
+          right: c.price !== undefined ? fmtPrice(c.price) : "",
+        })),
       ];
 
   const go = (href: string) => {
@@ -136,12 +150,13 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
     router.push(href);
     onDone?.();
   };
-  /** A full address: Solana's opens its coin; a 0x one opens on BNB Chain when that's where it trades, else on Base. */
+  /** A full address: Solana's opens its coin; a 0x one opens on BNB Chain or Robinhood Chain when that's where it trades, else on Base. */
   const goAddress = async (address: string) => {
     const sc = findShowcase(address);
     if (sc) return go(showcasePath(sc));
     if (isSolanaAddress(address)) return go(`/sol/${address}`);
-    go((await chainOf0x(address)) === "bnb" ? `/bnb/${address}` : `/token/${address}`);
+    const chain = await chainOf0x(address);
+    go(chain === "bnb" ? `/bnb/${address}` : chain === "robinhood" ? `/rh/${address}` : `/token/${address}`);
   };
   const submit = () => {
     if (direct) void goAddress(q);
@@ -216,7 +231,7 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
         </button>
       </form>
 
-      {open && q.length > 0 && (direct || hits.length > 0 || feed.isFetching || solana.isFetching || bnb.isFetching || baseCoins.isFetching || feed.data) && (
+      {open && q.length > 0 && (direct || hits.length > 0 || feed.isFetching || solana.isFetching || bnb.isFetching || baseCoins.isFetching || rhCoins.isFetching || feed.data) && (
         <ul
           id={`${uid}-list`}
           role="listbox"
@@ -249,7 +264,7 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
               </li>
             ))
           ) : (
-            <li className="px-3 py-2.5 text-[12px] text-dim">{feed.isFetching || solana.isFetching || bnb.isFetching || baseCoins.isFetching ? "Searching…" : "No coin matches"}</li>
+            <li className="px-3 py-2.5 text-[12px] text-dim">{feed.isFetching || solana.isFetching || bnb.isFetching || baseCoins.isFetching || rhCoins.isFetching ? "Searching…" : "No coin matches"}</li>
           )}
         </ul>
       )}

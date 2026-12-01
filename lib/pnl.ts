@@ -1,5 +1,5 @@
 /** A coin bought through Crux (crux-solver positions.ts): cash in micro-dollars, coins in base units, as strings. */
-export type PositionChain = "solana" | "bsc" | "base";
+export type PositionChain = "solana" | "bsc" | "base" | "robinhood";
 export type Position = { chain: PositionChain; coin: string; boughtUsd6: string; boughtUnits: string; soldUsd6: string; soldUnits: string; updatedAt: number; openedAt?: number };
 /** A trade the server closed (crux-solver positions.ts): everything bought, sold. */
 export type ServerClosed = { chain: PositionChain; coin: string; boughtUsd6: string; soldUsd6: string; openedAt?: number; closedAt: number };

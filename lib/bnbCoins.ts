@@ -24,8 +24,10 @@ type Pair = {
   info?: { imageUrl?: string };
 };
 
-/** The deepest pair of each coin on one chain (DexScreener's "bsc" or "base"), as a coin. */
-function coinsOf(pairs: Pair[], chainId: "bsc" | "base" = "bsc"): BnbCoin[] {
+/** DexScreener's name for an EVM chain the terminal trades on. */
+type DexChain = "bsc" | "base" | "robinhood";
+/** The deepest pair of each coin on one chain (DexScreener's "bsc", "base" or "robinhood"), as a coin. */
+function coinsOf(pairs: Pair[], chainId: DexChain = "bsc"): BnbCoin[] {
   const best = new Map<string, Pair>();
   for (const p of pairs) {
     if (p.chainId !== chainId) continue;
@@ -46,7 +48,7 @@ function coinsOf(pairs: Pair[], chainId: "bsc" | "base" = "bsc"): BnbCoin[] {
 }
 
 /** BNB Chain coins matching a ticker, name or address, with real liquidity, deepest first. */
-export async function searchBnbCoins(q: string, limit = 4, chainId: "bsc" | "base" = "bsc"): Promise<BnbCoin[]> {
+export async function searchBnbCoins(q: string, limit = 4, chainId: DexChain = "bsc"): Promise<BnbCoin[]> {
   const s = q.trim().replace(/^\$/, "");
   if (s.length < 2) return [];
   const r = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${encodeURIComponent(s)}`);
@@ -59,7 +61,7 @@ export async function searchBnbCoins(q: string, limit = 4, chainId: "bsc" | "bas
 }
 
 /** One coin's facts by its address on BNB Chain, or null when no BNB Chain market has it. */
-export async function bnbCoin(address: string, chainId: "bsc" | "base" = "bsc"): Promise<BnbCoin | null> {
+export async function bnbCoin(address: string, chainId: DexChain = "bsc"): Promise<BnbCoin | null> {
   const r = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${address}`);
   if (!r.ok) return null;
   const hit = coinsOf(((await r.json()) as { pairs?: Pair[] }).pairs ?? [], chainId).find((c) => c.address.toLowerCase() === address.toLowerCase());
@@ -67,14 +69,16 @@ export async function bnbCoin(address: string, chainId: "bsc" | "base" = "bsc"):
 }
 
 /**
- * Which chain a pasted 0x address trades on: "bnb" when DexScreener has it on BNB Chain and not on Base, else "base"
- * (Crux launches and Base coins open on /token/, as before).
+ * Which chain a pasted 0x address trades on: "bnb" when DexScreener has it on BNB Chain and not on Base,
+ * "robinhood" when only Robinhood Chain has it, else "base" (Crux launches and Base coins open on /token/, as before).
  */
-export async function chainOf0x(address: string): Promise<"bnb" | "base"> {
+export async function chainOf0x(address: string): Promise<"bnb" | "base" | "robinhood"> {
   try {
     const r = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${address}`);
     const pairs = (((await r.json()) as { pairs?: Pair[] }).pairs ?? []).filter((p) => p.baseToken.address.toLowerCase() === address.toLowerCase());
-    return pairs.some((p) => p.chainId === "bsc") && !pairs.some((p) => p.chainId === "base") ? "bnb" : "base";
+    if (pairs.some((p) => p.chainId === "base")) return "base";
+    if (pairs.some((p) => p.chainId === "bsc")) return "bnb";
+    return pairs.some((p) => p.chainId === "robinhood") ? "robinhood" : "base";
   } catch {
     return "base";
   }
@@ -87,3 +91,8 @@ export const bnbFeeText = "Fee 0.5%, at least $0.05.";
 export const searchBaseCoins = (q: string, limit = 4) => searchBnbCoins(q, limit, "base");
 /** One coin's facts by its address on Base, or null when no Base market has it. */
 export const baseCoin = (address: string) => bnbCoin(address, "base");
+
+/** Robinhood Chain coins matching a ticker, name or address, with real liquidity, deepest first (DexScreener). */
+export const searchRobinhoodCoins = (q: string, limit = 4) => searchBnbCoins(q, limit, "robinhood");
+/** One coin's facts by its address on Robinhood Chain, or null when no Robinhood Chain market has it. */
+export const robinhoodCoin = (address: string) => bnbCoin(address, "robinhood");

@@ -9,7 +9,7 @@ import { Menu } from "@/components/ui/Menu";
 import { CoinOrderForm, CoinOrderList, type OrderKind } from "@/components/coin/CoinOrderForm";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { useSolanaTrading } from "@/hooks/useSolanaTrading";
-import { useBnbTrading, useWalletTrading } from "@/hooks/useBnbTrading";
+import { useBnbTrading, useChainLive, useWalletTrading } from "@/hooks/useBnbTrading";
 import { useCreatorAlert } from "@/hooks/useCreatorAlert";
 import { slippageFor, useTradeSettings } from "@/hooks/useTradeSettings";
 import { fmtPrice, solanaFeeText } from "@/lib/solanaCoins";
@@ -29,7 +29,7 @@ const coins = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 
 
 /** What a chain gives the ticket: cash, the bag, and how to prepare and send a trade. */
 type Venue = {
-  chain: "solana" | "bsc" | "base";
+  chain: "solana" | "bsc" | "base" | "robinhood";
   coin: string;
   /** The cash a limit buy spends (it trades with no page open, from this chain's own cash), and its decimals. */
   orderCash: number | null;
@@ -387,7 +387,7 @@ const usdShort = (x: number) => (x >= 1_000 ? "$" + (x / 1_000).toFixed(1) + "k"
 
 /** Profit or loss on the bag against what it cost (green up, red down), with the average entry. */
 function PnlLine({ pnl, entry, symbol, chain, paid, worth }: { pnl: { usd: number; pct: number }; entry: number; symbol: string; chain: string; paid: number; worth: number }) {
-  const chainName = chain === "solana" ? "Solana" : chain === "bnb" || chain === "bsc" ? "BNB Chain" : "Base";
+  const chainName = chain === "solana" ? "Solana" : chain === "bnb" || chain === "bsc" ? "BNB Chain" : chain === "robinhood" ? "Robinhood Chain" : "Base";
   return (
     <p className="mt-1 flex items-center justify-between gap-2 text-[12px] text-muted">
       <span>
@@ -406,13 +406,14 @@ function PnlLine({ pnl, entry, symbol, chain, paid, worth }: { pnl: { usd: numbe
  * One balance for a chain's ticket (Option A, Base mainnet): the quick-buy size moves to this chain as soon as the
  * page opens (so the buy is instant), and a buy bigger than this chain's cash moves the rest first, then buys.
  */
-function useOneBalanceBuy(chain: CashChain) {
+function useOneBalanceBuy(chain: CashChain, premoveOn = true) {
   const m = useCashMove();
   const settings = useTradeSettings();
   const [error, setError] = useState<string | null>(null);
   const quick = BigInt(Math.round((settings.buyPresets[0] ?? 0) * 1e6));
   const { premove } = m;
-  useEffect(() => premove(chain, quick), [premove, chain, quick]);
+  // Not ahead of a chain whose trading is still off (the cash would wait there for nothing).
+  useEffect(() => (premoveOn ? premove(chain, quick) : undefined), [premove, chain, quick, premoveOn]);
   const buy = async (usd6: bigint, run: () => void) => {
     setError(null);
     try {
@@ -517,6 +518,53 @@ export function BnbTicket({ address, symbol, price }: { address: string; symbol?
       buy={(d, slippageBps) => void one.buy(BigInt(Math.round(d * 1e6)), () => void t.buy(units(d), slippageBps))}
       sell={(a, slippageBps) => void t.sell(a, slippageBps)}
       status={one.status ?? <Result r={r} receipt={r.kind === "done" ? `https://bscscan.com/tx/${r.hash}` : undefined} />}
+      footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the gas.`}
+    />
+  );
+}
+
+/**
+ * The ticket for a Robinhood Chain coin: paid from Robinhood Chain cash (USDG), moved there from the other chains
+ * first when short, Crux paying the gas. Until the server switches its trading on (robinhoodTrading in /v1/health),
+ * the page shows the live market and says buying opens soon.
+ */
+export function RobinhoodTicket({ address, symbol, price }: { address: string; symbol?: string; price?: number }) {
+  const crux = useCruxAccount();
+  const live = useChainLive("robinhoodTrading");
+  const t = useWalletTrading("robinhood", address);
+  const pos = usePositions();
+  const check = useBuyCheck("robinhood", address);
+  const one = useOneBalanceBuy("robinhood", live === true);
+  // Until the relay says Robinhood Chain trading is on (still reading counts as not yet: no Buy flashes up and away).
+  if (live !== true)
+    return (
+      <section className="rounded-xl border border-line bg-panel p-4">
+        <p className="text-[13px] text-muted">Robinhood Chain trading on Crux opens soon. This coin&rsquo;s chart and trades are live now.</p>
+      </section>
+    );
+  if (!crux.loggedIn) return <LogIn text="Trade this coin from your one Crux account. No ETH needed, no bridging." />;
+  const h = t.holdings;
+  // USDG counts 6 decimals, as the ticket's dollars do.
+  const units = (d: number) => BigInt(Math.round(d * 1e6));
+  const r = t.result;
+  return (
+    <Ticket
+      chain="robinhood"
+      coin={address}
+      orderCash={h ? Number(h.cash) / 1e6 : null}
+      cashDecimals={6}
+      symbol={symbol || "coin"}
+      price={price}
+      cash={one.total !== null ? Number(one.total) / 1e6 : h ? Number(h.cash) / 1e6 : null}
+      held={h?.coin?.amount ?? BigInt(0)}
+      decimals={h?.coin?.decimals ?? 18}
+      check={check}
+      entry={pos.entryOf("robinhood", address, h?.coin?.decimals ?? 18)}
+      busy={r.kind === "busy"}
+      prepare={(side, amount, slippageBps) => t.prepare(side, amount, slippageBps)}
+      buy={(d, slippageBps) => void one.buy(units(d), () => void t.buy(units(d), slippageBps))}
+      sell={(a, slippageBps) => void t.sell(a, slippageBps)}
+      status={one.status ?? <Result r={r} receipt={r.kind === "done" ? `https://robinhoodchain.blockscout.com/tx/${r.hash}` : undefined} />}
       footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the gas.`}
     />
   );

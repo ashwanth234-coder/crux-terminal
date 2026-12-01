@@ -16,7 +16,7 @@ export type Deslanged = {
   notYet?: string;
 };
 
-const CHAINS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb" };
+const CHAINS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb", robinhood: "robinhood", rh: "robinhood" };
 const AMOUNT = String.raw`\$?\s?(\d[\d,]*(?:\.\d+)?)\s*(?:usd[ct]?|dollars?|bucks)?`;
 /** Whole-message rewrites, tried in order; the first that matches wins. */
 const WHOLE: [RegExp, (m: RegExpMatchArray) => string][] = [
@@ -33,7 +33,7 @@ const WHOLE: [RegExp, (m: RegExpMatchArray) => string][] = [
 export function deslang(raw: string): Deslanged {
   const s = raw.trim();
   if (/^dca\b/i.test(s)) return { text: s, notYet: DCA_NOT_YET };
-  const init = s.match(/^(?:take|pull|get)\s+(?:out\s+)?(?:my\s+)?initials?\s+(?:on|from|out\s+of|of|in)\s+\$?([A-Za-z0-9]+)(?:\s+on\s+(base|solana|sol|bnb|bsc))?\??$/i);
+  const init = s.match(/^(?:take|pull|get)\s+(?:out\s+)?(?:my\s+)?initials?\s+(?:on|from|out\s+of|of|in)\s+\$?([A-Za-z0-9]+)(?:\s+on\s+(base|solana|sol|bnb|bsc|robinhood|rh))?\??$/i);
   if (init) return { text: s, initials: { coin: init[1], ...(init[2] ? { chain: CHAINS[init[2].toLowerCase()] } : {}) } };
   let text = s;
   for (const [re, to] of WHOLE) {

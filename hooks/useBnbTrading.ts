@@ -10,13 +10,29 @@ import { RELAY_URL } from "@/lib/session";
 /** `usdt`/`bnb` are BNB Chain's names; `cash`/`gas` are the same numbers on any chain (Base: USDC, 6 decimals). */
 export type BnbHoldings = { wallet: string; bnb: bigint; usdt: bigint; cash: bigint; cashDecimals: number; coin: { amount: bigint; decimals: number } | null };
 
-/** A chain the login's own wallet trades on through the relay (Option A: Base joins BNB Chain). */
-export type WalletChain = "bnb" | "base";
-const CHAINS: Record<WalletChain, { path: string; name: string; health: "bnbTrading" | "baseTrading"; decimals: number; explorer: string }> = {
+/** A chain the login's own wallet trades on through the relay (Option A: Base joins BNB Chain; Robinhood Chain 2026-12-02). */
+export type WalletChain = "bnb" | "base" | "robinhood";
+type Health = "bnbTrading" | "baseTrading" | "robinhoodTrading";
+const CHAINS: Record<WalletChain, { path: string; name: string; health: Health; decimals: number; explorer: string }> = {
   bnb: { path: "/v1/bnb", name: "BNB Chain", health: "bnbTrading", decimals: 18, explorer: "https://bscscan.com/tx/" },
   base: { path: "/v1/base", name: "Base", health: "baseTrading", decimals: 6, explorer: "https://basescan.org/tx/" },
+  // Cash is USDG (Global Dollar, 6 decimals); gas ETH, paid by Crux.
+  robinhood: { path: "/v1/robinhood", name: "Robinhood Chain", health: "robinhoodTrading", decimals: 6, explorer: "https://robinhoodchain.blockscout.com/tx/" },
 };
 export const walletChainInfo = (c: WalletChain) => CHAINS[c];
+
+/**
+ * Whether the relay has a chain's wallet trading switched on (its /v1/health names the signer): null while reading.
+ * Robinhood Chain joins the one balance, and its buy buttons show, only once it's on.
+ */
+export function useChainLive(key: Health): boolean | null {
+  const q = useQuery({
+    queryKey: ["crux-relay-health-live", key],
+    staleTime: 60_000,
+    queryFn: async () => ((await (await fetch(`${RELAY_URL}/v1/health`)).json()) as Record<string, unknown>)[key] !== undefined,
+  });
+  return q.data ?? (q.isError ? false : null);
+}
 export type BnbTradeResult =
   | { kind: "idle" }
   | { kind: "busy"; label: string }
@@ -67,7 +83,7 @@ export function useWalletTrading(chain: WalletChain, coin: string | null) {
   /** Adds Crux's server signer to the login's EVM wallet under the "BNB trades only" policy (the relay names both). */
   const enable = useCallback(async () => {
     if (!crux.owner) throw new Error("Your account is still loading.");
-    const health = (await (await fetch(`${RELAY_URL}/v1/health`)).json()) as Partial<Record<"bnbTrading" | "baseTrading", { signerId: string; policyId: string }>>;
+    const health = (await (await fetch(`${RELAY_URL}/v1/health`)).json()) as Partial<Record<Health, { signerId: string; policyId: string }>>;
     const s = health[c.health];
     if (!s) throw new Error(`${c.name} trading isn't switched on yet.`);
     await addSigners({ address: crux.owner, signers: [{ signerId: s.signerId, policyIds: [s.policyId] }] });

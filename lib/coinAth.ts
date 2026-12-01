@@ -4,7 +4,7 @@
  * last 1,000 minutes. Closes, not wicks: one tiny trade at a silly price isn't a high anyone could sell at. The same
  * read as the server's dip scans (crux-solver scanrules.ts coinAth). Null when it can't be read.
  */
-const GT_NET = { solana: "solana", base: "base", bnb: "bsc" } as const;
+const GT_NET = { solana: "solana", base: "base", bnb: "bsc", robinhood: "robinhood" } as const;
 
 export async function coinAth(chain: keyof typeof GT_NET, address: string, f: typeof fetch = fetch): Promise<number | null> {
   const base = `https://api.geckoterminal.com/api/v2/networks/${GT_NET[chain]}`;

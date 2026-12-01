@@ -14,7 +14,7 @@ type OnCommand = (command: string, say?: string) => void;
 type Listed = { id: string; chain: string; coin: string; symbol: string; line: string; since: number };
 type FiredLine = { text: string; at: number };
 
-const pageOf = (chain: string, coin: string) => `/${chain === "solana" ? "sol" : chain}/${coin}`;
+const pageOf = (chain: string, coin: string) => `/${chain === "solana" ? "sol" : chain === "robinhood" ? "rh" : chain}/${coin}`;
 
 /**
  * "Tell me when DC hits $50k": the alert in words, and one tap to set it. Crux watches it on the server

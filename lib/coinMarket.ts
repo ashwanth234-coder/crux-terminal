@@ -16,7 +16,7 @@ const num = (s: string | number | null | undefined) => (s === null || s === unde
  * visitor); on the server, from GeckoTerminal itself.
  */
 const inBrowser = typeof window !== "undefined";
-async function viaSite<T>(network: "bsc" | "base", kind: "new" | "trending" | "scan"): Promise<T[]> {
+async function viaSite<T>(network: EvmNetwork, kind: "new" | "trending" | "scan"): Promise<T[]> {
   const r = await fetch(`/api/market?network=${network}&kind=${kind}`);
   if (!r.ok) return [];
   return ((await r.json()) as { coins?: T[] }).coins ?? [];
@@ -44,12 +44,13 @@ export const BASE_MAJORS = [
   { address: "0x4ed4E862860beD51a9570b96d89aF5E1B0Efefed", symbol: "DEGEN" },
 ];
 
-/** An EVM chain the terminal lists coins for: BNB Chain ("bsc") or Base. */
-export type EvmNetwork = "bsc" | "base";
+/** An EVM chain the terminal lists coins for: BNB Chain ("bsc"), Base or Robinhood Chain. */
+export type EvmNetwork = "bsc" | "base" | "robinhood";
 /** Wrapped gas coins, stablecoins and wrapped BTC on the base side are a new pool, not a new coin. */
 const NOT_A_COIN: Record<EvmNetwork, RegExp> = {
   bsc: /^(WBNB|USDT|USDC|BUSD|FDUSD|ETH|BTCB)$/i,
   base: /^(WETH|ETH|USDC|USDbC|USDT|DAI|EURC|cbBTC|cbETH|wstETH|weETH)$/i,
+  robinhood: /^(WETH|ETH|USDG|USDC|USDT|BTC|WBTC)$/i,
 };
 
 /** BNB Chain's trending coins of the last hour (GeckoTerminal), stablecoins and wrapped BNB left out. */
@@ -319,11 +320,13 @@ export async function scanEvmCoins(network: EvmNetwork): Promise<ScanPool[]> {
   return [...best.values()];
 }
 
+/** Robinhood Chain's explorer (Blockscout; the one viem lists). */
+export const ROBINHOOD_EXPLORER = "https://robinhoodchain.blockscout.com";
 /** Where a transaction or wallet opens, per chain. */
 export const explorer = (network: ChartNetwork) => {
   if (network === "solana")
     return { tx: (h: string) => `https://solscan.io/tx/${h}`, account: (a: string) => `https://solscan.io/account/${a}`, token: (a: string) => `https://solscan.io/token/${a}` };
-  const host = network === "base" ? "https://basescan.org" : "https://bscscan.com";
+  const host = network === "base" ? "https://basescan.org" : network === "robinhood" ? ROBINHOOD_EXPLORER : "https://bscscan.com";
   return { tx: (h: string) => `${host}/tx/${h}`, account: (a: string) => `${host}/address/${a}`, token: (a: string) => `${host}/token/${a}` };
 };
 

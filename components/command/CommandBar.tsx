@@ -550,12 +550,16 @@ function TrendingCard({ chain, onCommand }: { chain?: FoundCoin["chain"]; onComm
   const sol = useQuery({ queryKey: ["cmd-trending-sol"], enabled: want("solana"), staleTime: 60_000, queryFn: () => trendingSolanaCoins() });
   const base = useQuery({ queryKey: ["base-trending"], enabled: want("base"), staleTime: 30_000, queryFn: () => trendingEvmCoins("base") });
   const bnb = useQuery({ queryKey: ["bnb-trending-cmd"], enabled: want("bnb"), staleTime: 30_000, queryFn: () => trendingEvmCoins("bsc") });
+  // Robinhood Chain only when asked for by name ("trending on robinhood").
+  const rhOn = chain === "robinhood";
+  const rh = useQuery({ queryKey: ["robinhood-trending-cmd"], enabled: rhOn, staleTime: 30_000, queryFn: () => trendingEvmCoins("robinhood") });
   const rows = [
+    ...(rhOn ? (rh.data ?? []).slice(0, per).map((c) => ({ chain: "robinhood" as const, address: c.address, symbol: c.symbol, change: c.change1h, mcap: c.mcap })) : []),
     ...(want("solana") ? (sol.data ?? []).slice(0, per).map((c) => ({ chain: "solana" as const, address: c.mint, symbol: c.symbol, change: c.change1h, mcap: c.mcap })) : []),
     ...(want("base") ? (base.data ?? []).slice(0, per).map((c) => ({ chain: "base" as const, address: c.address, symbol: c.symbol, change: c.change1h, mcap: c.mcap })) : []),
     ...(want("bnb") ? (bnb.data ?? []).slice(0, per).map((c) => ({ chain: "bnb" as const, address: c.address, symbol: c.symbol, change: c.change1h, mcap: c.mcap })) : []),
   ];
-  const loading = (want("solana") && sol.isLoading) || (want("base") && base.isLoading) || (want("bnb") && bnb.isLoading);
+  const loading = (want("solana") && sol.isLoading) || (want("base") && base.isLoading) || (want("bnb") && bnb.isLoading) || (rhOn && rh.isLoading);
   if (rows.length === 0) return <p className="text-muted">{loading ? "Looking at what's moving…" : "I couldn't read the trending lists just now. Try again in a moment."}</p>;
   return (
     <div>
@@ -654,7 +658,7 @@ function CoinCard({ query, chain, onCommand, onMissingCoin }: { query: string; c
         const f = await solanaFacts(c!.address);
         return { warnings: f ? solanaWarnings(f) : null, volume1h: f?.volume1h, mcap: f?.mcap, liquidity: f?.liquidity, price: f?.price };
       }
-      const s = (await evmSafety(c!.chain === "bnb" ? "bsc" : "base", [c!.address]))[c!.address.toLowerCase()];
+      const s = (await evmSafety(c!.chain === "bnb" ? "bsc" : c!.chain === "robinhood" ? "robinhood" : "base", [c!.address]))[c!.address.toLowerCase()];
       return { warnings: s ? s.warnings : null, volume1h: undefined, mcap: undefined, liquidity: c!.liquidity, price: c!.price };
     },
   });
@@ -853,10 +857,12 @@ function PlanCard({
   const coachOn = useAskCruxCoach();
   const first = steps[0];
   const firstCoin = chosen(0);
-  const planEligible = askPlans && !auto && steps.length === 1 && first.kind === "buy" && firstCoin !== undefined && !firstCoin.crux;
+  // Robinhood Chain coins: a plain buy (the server's Desk Check and plans don't read that chain yet).
+  const planEligible = askPlans && !auto && steps.length === 1 && first.kind === "buy" && firstCoin !== undefined && !firstCoin.crux && firstCoin.chain !== "robinhood";
+  const planChain = firstCoin?.chain === "robinhood" ? undefined : firstCoin?.chain;
   const buyUsd = first.kind === "buy" ? first.usd : 0;
   const [planChoice, setPlanChoice] = useState<PlanChoice>("balanced");
-  const desk = useDeskCheck(planEligible ? firstCoin!.chain : null, planEligible ? firstCoin!.address : null, buyUsd, planEligible);
+  const desk = useDeskCheck(planEligible && planChain ? planChain : null, planEligible ? firstCoin!.address : null, buyUsd, planEligible);
   const deskRed = planEligible && desk.data?.level === "red";
   const placePlan = usePlacePlan();
   const [planNote, setPlanNote] = useState<Outcome | null>(null);
@@ -877,11 +883,11 @@ function PlanCard({
   // The buy landed: hand its plan to the server once, with what actually filled.
   const firstOutcome = outcomes[0];
   useEffect(() => {
-    if (!planEligible || (planChoice === "none" && !coachOn) || !firstOutcome?.ok || planSent.current || !firstCoin) return;
+    if (!planEligible || (planChoice === "none" && !coachOn) || !firstOutcome?.ok || planSent.current || !firstCoin || firstCoin.chain === "robinhood") return;
     planSent.current = true;
     const entryTx = firstOutcome.entryTx;
     const preset = planChoice;
-    const coin = firstCoin;
+    const coin = { ...firstCoin, chain: firstCoin.chain };
     Promise.resolve()
       .then(() => {
         if (!entryTx) throw new Error("I couldn't find the buy's transaction.");
@@ -1324,7 +1330,7 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
     return () => clearInterval(t);
   }, []);
   if (!scan) return <p className="mt-3 font-mono text-[12.5px] text-signal">Handing the scan to Crux…</p>;
-  const chainWord = (c: string) => (c === "solana" ? "Solana" : c === "bnb" ? "BNB Chain" : "Base");
+  const chainWord = (c: string) => (c === "solana" ? "Solana" : c === "bnb" ? "BNB Chain" : c === "robinhood" ? "Robinhood Chain" : "Base");
   const page = scan.coin ? `/${scan.coin.chain === "solana" ? "sol" : scan.coin.chain}/${scan.coin.address}` : null;
   switch (scan.status) {
     case "watching":
@@ -1687,7 +1693,7 @@ async function placeOrder(
   sellUnits: () => Promise<bigint | "all">,
   opts: { slippageBps?: number; afterDip?: string | null },
 ): Promise<Outcome> {
-  const chain = c.chain === "bnb" ? "bsc" : c.chain === "base" ? "base" : "solana";
+  const chain = c.chain === "bnb" ? "bsc" : c.chain === "base" ? "base" : c.chain === "robinhood" ? "robinhood" : "solana";
   const price = c.price ?? 0;
   const cashUnits = (usd: number) => (c.chain === "bnb" ? BigInt(Math.round(usd * 1e6)) * BigInt(1_000_000_000_000) : BigInt(Math.round(usd * 1e6)));
   const base = { chain, coin: c.address, symbol: c.symbol, slippageBps: opts.slippageBps } as const;
@@ -1777,7 +1783,7 @@ function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps,
 
 function WalletRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps, afterDip }: RunnerProps) {
   const slip = slippageBps ?? SLIPPAGE_BPS;
-  const chain = coin.chain === "bnb" ? "bnb" : "base";
+  const chain = coin.chain === "bnb" ? "bnb" : coin.chain === "robinhood" ? "robinhood" : "base";
   const t = useWalletTrading(chain, coin.address);
   const pnl = usePnlNow(coin, t.holdings?.coin?.decimals ?? undefined);
   const cash = useCashMove();
@@ -1795,7 +1801,7 @@ function WalletRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps,
     if (step.kind === "buy") prepare("buy", cashUnits, slip);
   }, [prepare, step.kind, cashUnits, slip]);
 
-  const scan = chain === "bnb" ? "https://bscscan.com/tx/" : "https://basescan.org/tx/";
+  const scan = chain === "bnb" ? "https://bscscan.com/tx/" : chain === "robinhood" ? "https://robinhoodchain.blockscout.com/tx/" : "https://basescan.org/tx/";
   const outcome = (r: Awaited<ReturnType<typeof t.buy>>): Outcome => {
     if (!r) return { ok: false, text: "Still loading this coin. Try again in a moment." };
     if (r.kind === "error") return { ok: false, text: r.message };

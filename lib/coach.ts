@@ -21,7 +21,7 @@ export type RuleId =
 /** The tie-break order: when two cards are equally urgent, the earlier rule wins. */
 export const RULE_ORDER: RuleId[] = ["creatorSelling", "cashLeaving", "nearFloor", "twoXNoPlan", "oversized", "pullback", "noFloor", "deadBags", "concentration", "idleCash"];
 
-export type CoinRef = { chain: "solana" | "base" | "bnb"; address: string; symbol: string };
+export type CoinRef = { chain: "solana" | "base" | "bnb" | "robinhood"; address: string; symbol: string };
 /** Same shape as Ask Crux's chat options. An empty command just dismisses the card ("Keep my floor"). */
 export type CardAction = { label: string; command: string; say?: string };
 export type Card = { rule: RuleId; coin?: CoinRef; urgency: 1 | 2 | 3; text: string; actions: CardAction[]; at: number };
