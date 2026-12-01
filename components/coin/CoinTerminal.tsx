@@ -23,7 +23,7 @@ import { useSavedWallets } from "@/hooks/useSavedWallets";
 import { chainOf, walletKey } from "@/lib/savedWallets";
 import { coinLinks, launchpadOf } from "@/lib/coinLinks";
 import { livePriceOf } from "@/lib/livePrice";
-import { LivePrice } from "@/components/coin/livePriceContext";
+import { CoinSupply, LivePrice } from "@/components/coin/livePriceContext";
 
 type JupiterToken = { id: string; website?: string; twitter?: string; telegram?: string; discord?: string; launchpad?: string };
 
@@ -153,7 +153,9 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
         </section>
         <aside aria-label="Buy and sell" className="relative bg-panel p-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto">
           <PaneHandle edge="left" label="Resize the Buy and Sell panel" {...drag("side")} />
-          <LivePrice.Provider value={price}>{trade}</LivePrice.Provider>
+          <LivePrice.Provider value={price}>
+            <CoinSupply.Provider value={supply > 0 ? supply : undefined}>{trade}</CoinSupply.Provider>
+          </LivePrice.Provider>
           {s && <Flow stats={s} />}
         </aside>
         <section aria-label="Trades and details" className="relative min-h-[260px] bg-void p-3 lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto">

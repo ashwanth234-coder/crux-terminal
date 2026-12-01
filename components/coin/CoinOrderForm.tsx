@@ -6,7 +6,22 @@ import { useCashMove, type CashChain } from "@/hooks/useCashMove";
 import { buttonClass } from "@/components/ui/Button";
 import { useCoinOrders, type CoinOrderKind, type CoinOrderView } from "@/hooks/useCoinOrders";
 import { useTradeSettings } from "@/hooks/useTradeSettings";
-import { fmtPrice } from "@/lib/solanaCoins";
+import { fmtCompact, fmtPrice } from "@/lib/solanaCoins";
+import { useCoinSupply } from "@/components/coin/livePriceContext";
+
+/**
+ * A price as the chart shows it: the coin's market cap at that price ("$87.4K MC") when its supply is known, else the
+ * price per coin (founder 2026-12-01: "display in MC, the price is too difficult to understand").
+ */
+export const atPrice = (p: number, supply?: number) => (supply ? `${fmtCompact(p * supply)} MC` : fmtPrice(p));
+/** "87.4k", "1.2m", "90000": a market cap typed in, or null. */
+const parseCap = (s: string) => {
+  const m = s.trim().replace(/[$,\s]/g, "").match(/^(\d+(?:\.\d+)?)([kmb])?(?:mc)?$/i);
+  if (!m) return null;
+  const n = Number(m[1]) * (m[2] ? { k: 1e3, m: 1e6, b: 1e9 }[m[2].toLowerCase() as "k" | "m" | "b"] : 1);
+  return n > 0 ? n : null;
+};
+const capText = (n: number) => Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 2 }).format(n);
 
 export type OrderKind = "market" | CoinOrderKind | "bracket";
 
@@ -30,6 +45,9 @@ const parse = (s: string) => {
 
 /** One trigger: a slider (and the exact price, editable), shown on the chart as you move it. */
 function Trigger({ label, value, onChange, price, range, tone, from = "from now" }: { label: string; value: string; onChange: (v: string) => void; price?: number; range: { min: number; max: number; start: number }; tone: "up" | "down"; from?: string }) {
+  const supply = useCoinSupply();
+  // What's being typed in the market-cap box (shown as typed until it leaves the box).
+  const [typing, setTyping] = useState<string | null>(null);
   const v = parse(value);
   const away = v !== null && price ? ((v - price) / price) * 100 : null;
   // Starts on a sensible price, so the chart shows the line straight away.
@@ -45,8 +63,28 @@ function Trigger({ label, value, onChange, price, range, tone, from = "from now"
       </div>
       <label className="mt-1.5 flex items-center gap-2 rounded-lg border border-line-2 px-3 py-2">
         <span className="font-mono text-[14px] text-dim">$</span>
-        <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^\d.e-]/g, ""))} placeholder={price ? fmtPrice(price).slice(1) : "price"} aria-label={label} className="w-full bg-transparent font-mono text-[15px] text-chrome outline-none" />
+        {supply ? (
+          <>
+            <input
+              inputMode="decimal"
+              value={typing ?? (v !== null ? capText(v * supply) : "")}
+              onChange={(e) => {
+                setTyping(e.target.value);
+                const cap = parseCap(e.target.value);
+                if (cap) onChange(String(Number((cap / supply).toPrecision(6))));
+              }}
+              onBlur={() => setTyping(null)}
+              placeholder={price ? capText(price * supply) : "market cap"}
+              aria-label={`${label}, as market cap`}
+              className="w-full bg-transparent font-mono text-[15px] text-chrome outline-none"
+            />
+            <span className="font-mono text-[12px] text-dim">MC</span>
+          </>
+        ) : (
+          <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^\d.e-]/g, ""))} placeholder={price ? fmtPrice(price).slice(1) : "price"} aria-label={label} className="w-full bg-transparent font-mono text-[15px] text-chrome outline-none" />
+        )}
       </label>
+      {supply && v !== null && <p className="mt-1 text-[10.5px] text-dim">{fmtPrice(v)} per coin</p>}
       {price !== undefined && (
         <input
           type="range"
@@ -54,7 +92,10 @@ function Trigger({ label, value, onChange, price, range, tone, from = "from now"
           max={range.max}
           step={1}
           value={slid}
-          onChange={(e) => onChange(priceAt(price, Number(e.target.value)))}
+          onChange={(e) => {
+            setTyping(null);
+            onChange(priceAt(price, Number(e.target.value)));
+          }}
           aria-label={`${label}: slide to set the price`}
           className={`mt-2.5 w-full cursor-pointer ${tone === "up" ? "accent-[#5cc08c]" : "accent-[#e5484d]"}`}
         />
@@ -91,6 +132,7 @@ export function CoinOrderForm({
 }) {
   const settings = useTradeSettings();
   const { place, orders } = useCoinOrders();
+  const supply = useCoinSupply();
   const [trigger, setTrigger] = useState("");
   const [stop, setStop] = useState("");
   // A new kind starts its slider fresh (a dip price is no take-profit price).
@@ -240,7 +282,7 @@ export function CoinOrderForm({
           </div>
           <p className="mt-1 text-[11px] text-dim">
             {dip && heldCoins === 0
-              ? `Your dip buy at ${fmtPrice(dip.trigger!)} hasn't filled yet: this waits for it and sells what it buys.`
+              ? `Your dip buy at ${atPrice(dip.trigger!, supply)} hasn't filled yet: this waits for it and sells what it buys.`
               : heldCoins > 0 ? `${((heldCoins * pct) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} $${symbol}${price ? ` · about $${((heldCoins * pct * price) / 100).toFixed(2)} now` : ""}` : `You hold no $${symbol} yet.`}
           </p>
         </div>
@@ -256,7 +298,7 @@ export function CoinOrderForm({
               </button>
             ))}
           </div>
-          {price && <p className="mt-1 text-[11px] text-dim">Right now that&rsquo;s {fmtPrice(price * (1 - trail / 100))}; it rises as the price makes new highs.</p>}
+          {price && <p className="mt-1 text-[11px] text-dim">Right now that&rsquo;s {atPrice(price * (1 - trail / 100), supply)}; it rises as the price makes new highs.</p>}
         </div>
       ) : (
         <Trigger
@@ -281,7 +323,7 @@ export function CoinOrderForm({
               <div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-dim">
                 <span>Sell when it&rsquo;s up</span>
                 <span className="font-mono normal-case tracking-normal text-up">
-                  +{tpPct}% from the dip price{tp ? ` · ${fmtPrice(tp * (1 + tpPct / 100))}` : ""}
+                  +{tpPct}% from the dip price{tp ? ` · ${atPrice(tp * (1 + tpPct / 100), supply)}` : ""}
                 </span>
               </div>
               <input
@@ -318,6 +360,7 @@ export function CoinOrderForm({
 /** This coin's orders: open ones with Cancel, then the last few that filled, failed or closed. */
 export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; decimals: number; cashDecimals: number }) {
   const { orders, cancel } = useCoinOrders();
+  const supply = useCoinSupply();
   const mine = (orders ?? []).filter((o) => o.coin.toLowerCase() === coin.toLowerCase());
   if (mine.length === 0) return null;
   const live = (o: CoinOrderView) => o.status === "open" || o.status === "firing" || o.status === "waiting";
@@ -335,8 +378,8 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
       : o.kind === "timed"
         ? `at ${new Date(o.fireAt ?? 0).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}`
         : o.kind === "trailing"
-          ? `${o.trailPct}% under the high${o.peak ? ` (${fmtPrice(o.peak * (1 - (o.trailPct ?? 0) / 100))} now)` : ""}`
-          : `at ${fmtPrice(o.trigger ?? 0)}`;
+          ? `${o.trailPct}% under the high${o.peak ? ` (${atPrice(o.peak * (1 - (o.trailPct ?? 0) / 100), supply)} now)` : ""}`
+          : `at ${atPrice(o.trigger ?? 0, supply)}`;
   return (
     <section className="mt-3 rounded-xl border border-line bg-panel p-4">
       <p className="text-[11px] uppercase tracking-[0.14em] text-dim">Your orders</p>
@@ -359,7 +402,7 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
           <li key={o.id} className="text-[11.5px] text-dim">
             {KIND_WORDS[o.kind]} {what(o)} ·{" "}
             {o.status === "filled" ? (
-              <span className="text-up">filled{o.firedPrice ? ` at ${fmtPrice(o.firedPrice)}` : ""}</span>
+              <span className="text-up">filled{o.firedPrice ? ` at ${atPrice(o.firedPrice, supply)}` : ""}</span>
             ) : o.status === "failed" ? (
               <span className="text-down">didn&rsquo;t go through{o.error ? `: ${o.error}` : ""}</span>
             ) : (
