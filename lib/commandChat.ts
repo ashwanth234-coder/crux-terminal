@@ -516,7 +516,7 @@ export function describeScan(r: ScanRule, onServer = false): string[] {
   return [
     onServer ? `Crux watches coins on ${chainList(r.chains)} for ${span(r.minutes)}, even with this page closed.` : `Watch coins on ${chainList(r.chains)} for ${span(r.minutes)} (keep this page open).`,
     r.dipPct
-      ? `Watch every coin ${age} with at least ${moneyShort(r.minVolume)} traded in its last hour that passes the safety checks, and buy $${r.usd} of the first one to fall ${r.dipPct}% under its high (its pool and holders checked again first). One coin at most.`
+      ? `Watch every coin ${age} with at least ${moneyShort(r.minVolume)} traded in its last hour that passes the safety checks, and buy $${r.usd} of the first one to fall ${r.dipPct}% under its all-time high (its pool and holders checked again first). One coin at most.`
       : `Buy $${r.usd} of the first coin ${age} with at least ${moneyShort(r.minVolume)} traded in its last hour that passes the safety checks. One coin at most.`,
     exits ? `Then ${exits}. That part keeps running even with the page closed.` : "No exit set: you sell it yourself.",
   ];
