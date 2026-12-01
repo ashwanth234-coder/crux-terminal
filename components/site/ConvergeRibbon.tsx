@@ -3,26 +3,29 @@
 import { useEffect, useRef } from "react";
 import { NETWORKS } from "@/lib/networks";
 import { chainGlyph, type ChainKey } from "./ChainMarks";
+import { CRUX_MARK_PATH } from "./Logo";
 
 /**
- * The close's centrepiece, in a black glass capsule beside Create your account: one strand per chain, each leaving its
- * chain's mark in that chain's colour, braiding gently and warming to orange as they merge into one core: Base, where it
- * all executes. Small lights run along the strands into the core, like orders being routed. The braid leans towards the
- * pointer; entering or tapping the capsule sends a bright pulse down every strand and the core flares. Robinhood Chain
- * is dimmed (Mainnet ready). prefers-reduced-motion draws it once, still. Paths are rebuilt per frame, only on screen.
+ * The close's centrepiece, in a black glass capsule beside Create your account: the product as it is. One strand per
+ * chain Crux trades today (Solana, BNB Chain, Base), each leaving its chain's mark in that chain's colour, braiding
+ * gently and warming to orange as they meet in one core: the CRUX mark, your one account and balance (each chain still
+ * trades on its own chain; what's one is the account). Robinhood Chain is dimmed: coming. Small lights run along the
+ * strands. The braid leans towards the pointer; entering or tapping the capsule sends a pulse down every strand and the
+ * core flares. prefers-reduced-motion draws it once, still. Paths are rebuilt per frame, only on screen.
  *
- * (Redrawn 2026-12-01, founder: "it looks ugly". Before: nine tangled chrome strands for five chains, hard grey bands,
- * a lens-flare core and lines that began in mid-air.)
+ * (Redrawn 2026-12-01, founder: "it looks ugly", then "implement it to our current product": before, nine tangled
+ * strands from chains Crux doesn't trade (Ethereum, Arbitrum) converging into "Base", as if every trade ran there.)
  */
 
-const ROUTES: ChainKey[] = ["ethereum", "solana", "bnb", "arbitrum", "robinhood"];
+const ROUTES: ChainKey[] = ["solana", "bnb", "base", "robinhood"];
+const NAMES: Partial<Record<ChainKey, string>> = { solana: "Solana", bnb: "BNB Chain", base: "Base", robinhood: "Robinhood Chain: coming" };
 const N = ROUTES.length;
 const POINTS = 72;
 const PULSE_MS = 1000;
 const PULSE = 0.18; // the pulse's length, in path lengths
 /** Lights flowing along each strand: their length and speed (path lengths per ms). */
 const DOT = 0.05;
-const SPEEDS = [0.00021, 0.00017, 0.00024, 0.00019, 0.00015];
+const SPEEDS = [0.00021, 0.00017, 0.00024, 0.00013];
 
 const ease = (u: number) => u * u * (3 - 2 * u);
 
@@ -45,10 +48,10 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
     const marks = q("[data-mark]");
     const halo = s.querySelector<SVGCircleElement>("[data-halo]")!;
     const ring = s.querySelector<SVGCircleElement>("[data-ring]")!;
-    const dot = s.querySelector<SVGCircleElement>("[data-dot]")!;
+    const core = s.querySelector<SVGGElement>("[data-core]")!;
     const tail = s.querySelector<SVGLineElement>("[data-tail]")!;
     const tailGrad = s.querySelector<SVGLinearGradientElement>("#cr-tail")!;
-    const baseLabel = s.querySelector<SVGGElement>("[data-base]")!;
+    const label = s.querySelector<SVGTextElement>("[data-label]")!;
 
     let w = 0;
     let h = 0;
@@ -58,7 +61,7 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
     let kick = 0;
     let raf = 0;
     let visible = true;
-    const lane = (i: number) => h / 2 + (i - (N - 1) / 2) * h * 0.17;
+    const lane = (i: number) => h / 2 + (i - (N - 1) / 2) * h * 0.2;
     const markSize = () => Math.min(18, h * 0.13);
     const startX = () => h * 0.24 + markSize() / 2 + 10;
     const coreX = () => w - h / 2;
@@ -101,9 +104,11 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
       kick *= 0.92;
       halo.setAttribute("r", (h * (0.36 + kick * 0.16)).toFixed(1));
       halo.style.opacity = (0.75 + kick * 0.25).toFixed(3);
-      ring.setAttribute("r", (h * (0.07 + kick * 0.05)).toFixed(1));
+      ring.setAttribute("r", (h * (0.13 + kick * 0.05)).toFixed(1));
       ring.style.opacity = (0.35 + kick * 0.5).toFixed(3);
-      dot.setAttribute("r", (2.4 + kick * 1.4).toFixed(2));
+      // The CRUX mark at the core, a touch larger as it flares.
+      const size = h * (0.15 + kick * 0.04);
+      core.setAttribute("transform", `translate(${(coreX() - size / 2).toFixed(1)} ${(h / 2 - size / 2).toFixed(1)}) scale(${(size / 24).toFixed(4)})`);
     };
 
     const resize = () => {
@@ -117,7 +122,7 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
         g.setAttribute("x1", String(x0));
         g.setAttribute("x2", String(x1));
       }
-      for (const c of [halo, ring, dot]) {
+      for (const c of [halo, ring]) {
         c.setAttribute("cx", String(x1));
         c.setAttribute("cy", String(h / 2));
       }
@@ -129,7 +134,8 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
       tailGrad.setAttribute("x2", String(w));
       const size = markSize();
       marks.forEach((g, i) => g.setAttribute("transform", `translate(${(h * 0.24 - size / 2).toFixed(1)} ${(lane(i) - size / 2).toFixed(1)}) scale(${size / 24})`));
-      baseLabel.setAttribute("transform", `translate(${(x1 - 2).toFixed(1)} ${(h / 2 + h * 0.3).toFixed(1)})`);
+      label.setAttribute("x", String(x1));
+      label.setAttribute("y", (h / 2 + h * 0.3).toFixed(1));
       if (!py) py = h / 2;
       draw(still ? 0 : performance.now());
     };
@@ -229,7 +235,7 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
           <g key={c.key} opacity={c.live ? 1 : 0.38}>
             {/* soft glow under the strand, then the strand itself */}
             <path data-glow fill="none" stroke={`url(#cr-g-${c.key})`} strokeWidth="4" strokeOpacity="0.35" filter="url(#cr-soft)" strokeLinecap="round" />
-            <path data-line fill="none" stroke={`url(#cr-g-${c.key})`} strokeWidth={i === 2 ? 2 : 1.6} strokeLinecap="round" strokeLinejoin="round" />
+            <path data-line fill="none" stroke={`url(#cr-g-${c.key})`} strokeWidth={i === 3 ? 1.4 : 1.8} strokeLinecap="round" strokeLinejoin="round" />
             {/* a light running along it into the core */}
             <path data-flow pathLength={1} fill="none" stroke="#fff4ec" strokeWidth="2.4" strokeLinecap="round" strokeDasharray={`${DOT} 2`} filter="url(#cr-dot)" />
             {/* the pulse sent by entering or tapping the capsule */}
@@ -237,26 +243,23 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
           </g>
         ))}
 
-        {/* The chains the routes leave from; Robinhood Chain is dimmed until it is live (Mainnet ready) */}
+        {/* The chains Crux trades today; Robinhood Chain is dimmed until it is live */}
         {chains.map((c) => (
-          <g key={c.key} data-mark opacity={c.live ? 0.95 : 0.35} style={{ color: c.color }}>
-            <title>{`${c.name}: ${c.network}`}</title>
+          <g key={c.key} data-mark opacity={c.live ? 0.95 : 0.35} style={{ color: c.color, ["--notch" as string]: "#060607" }}>
+            <title>{NAMES[c.key as ChainKey]}</title>
             {chainGlyph(c.key as ChainKey)}
           </g>
         ))}
 
         <circle data-halo fill="url(#cr-core)" />
         <circle data-ring fill="none" stroke="#ffb089" strokeWidth="0.8" />
-        <circle data-dot fill="#ffffff" />
-        {/* Where it all lands */}
-        <g data-base style={{ ["--notch" as string]: "#060607" }}>
-          <g transform="translate(-22 -9.5) scale(0.5)" style={{ color: "#ffffff" }}>
-            {chainGlyph("base")}
-          </g>
-          <text x="-8" y="0" fill="#ffffff" fillOpacity="0.7" fontSize="9.5" letterSpacing="1.6" className="font-mono uppercase">
-            Base
-          </text>
+        {/* Where it all meets: the CRUX mark, your one account */}
+        <g data-core>
+          <path d={CRUX_MARK_PATH} fill="#ffffff" fillRule="evenodd" />
         </g>
+        <text data-label textAnchor="middle" fill="#ffffff" fillOpacity="0.7" fontSize="9" letterSpacing="1.6" className="font-mono uppercase">
+          One account
+        </text>
       </svg>
     </div>
   );
