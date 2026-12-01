@@ -1,4 +1,5 @@
 import { isStable } from "./solanaCoins.ts";
+import { onPumpCurve, pumpCurveProgress } from "./pumpCurve.ts";
 import type { ScanPool } from "./coinMarket.ts";
 
 /**
@@ -25,10 +26,17 @@ export type ScanCoin = {
   change24h?: number;
   /** Its price change over the last 5 minutes, in percent. */
   change5m?: number;
+  /** Its price change over the last hour, in percent. */
+  change1h?: number;
   holders?: number;
+  /** A pump.fun coin still on its curve: how far along it is, in percent (100: it graduates). */
+  curvePct?: number;
 };
 
 type Jup = {
+  launchpad?: string;
+  graduatedAt?: string;
+  graduatedPool?: string;
   id: string;
   name?: string;
   symbol?: string;
@@ -39,7 +47,7 @@ type Jup = {
   firstPool?: { createdAt?: string };
   organicScoreLabel?: string;
   holderCount?: number;
-  stats1h?: { buyVolume?: number; sellVolume?: number };
+  stats1h?: { buyVolume?: number; sellVolume?: number; priceChange?: number };
   stats24h?: { priceChange?: number };
   stats5m?: { priceChange?: number };
   audit?: { mintAuthorityDisabled?: boolean; freezeAuthorityDisabled?: boolean; devBalancePercentage?: number; topHoldersPercentage?: number; devMints?: number };
@@ -89,7 +97,7 @@ export const SCAN_RELAXED_TEXT = `Relaxed checks: nobody can print more or freez
 export const RELAXED_WARNING = "Relaxed checks: higher rug risk, no automatic stop loss, and buys fill even if the price moves up to 50%. Only use money you can lose.";
 export const SCAN_SAFETY_TEXT = `Safety checks: nobody can print more or freeze coins, at least $${SCAN_SAFETY.minLiquidity / 1000}k in its pool and ${SCAN_SAFETY.minHolders} holders (counted, not guessed), on Base and BNB Chain ${SCAN_SAFETY.minLpLockedPct}% of its pool money locked so its creator can't pull it, the creator holds under ${SCAN_SAFETY.maxCreatorPct}% and hasn't launched ${SCAN_SAFETY.maxCreatorLaunches}+ other coins, the top holders own under ${SCAN_SAFETY.maxTopHoldersPct}%, real (not bot) trading, and not mid-spike (under a day old: not up ${SCAN_SAFETY.maxSpike5mPct}%+ in the last 5 minutes; older: not up ${SCAN_SAFETY.maxPump24hPct}%+ today).`;
 
-const toScan = (t: Jup): ScanCoin => ({
+const toScan = (t: Jup, solUsd?: number): ScanCoin => ({
   mint: t.id,
   symbol: t.symbol ?? "",
   name: t.name ?? "",
@@ -106,20 +114,66 @@ const toScan = (t: Jup): ScanCoin => ({
   creatorLaunches: t.audit?.devMints,
   change24h: t.stats24h?.priceChange,
   change5m: t.stats5m?.priceChange,
+  change1h: t.stats1h?.priceChange,
   holders: t.holderCount,
+  ...(onPumpCurve(t) && pumpCurveProgress(t.usdPrice, solUsd) !== undefined ? { curvePct: pumpCurveProgress(t.usdPrice, solUsd)! * 100 } : {}),
 });
 
+/** SOL's price in dollars (Jupiter), for pump.fun curve progress; undefined when it can't be read. */
+async function solUsdNow(): Promise<number | undefined> {
+  try {
+    const r = await fetch("https://lite-api.jup.ag/price/v3?ids=So11111111111111111111111111111111111111112");
+    const j = r.ok ? ((await r.json()) as Record<string, { usdPrice?: number }>) : {};
+    return j["So11111111111111111111111111111111111111112"]?.usdPrice;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Why a coin fails the scan's rules, in plain words, or null when it passes. Pure, for tests. */
-export type AgeRule = { minVolume: number; maxAgeHours: number; minAgeHours?: number; relaxed?: boolean };
+export type AgeRule = {
+  minVolume: number;
+  maxAgeHours: number;
+  minAgeHours?: number;
+  relaxed?: boolean;
+  /** "About to graduate": its pump.fun curve at least this % along. */
+  nearGradPct?: number;
+  /** Market cap limits in dollars ("under 100k mcap", "between 100k and 500k mc", "low cap"). */
+  minMcap?: number;
+  maxMcap?: number;
+  /** At least this many holders ("500+ holders"; Solana). */
+  minHolders?: number;
+  /** Its creator holds under this % ("dev holds under 5%"; Solana). */
+  maxDevPct?: number;
+  /** Already moving: up at least this % over the window ("up 100% in the last hour", "pumping"). */
+  minUpPct?: number;
+  upWindow?: "5m" | "1h" | "24h";
+};
 
 /** The age, trading and money rules every chain shares. Pure. */
-function marketRefusal(c: { createdAt?: number; volume1h: number; liquidity?: number; price?: number; symbol: string }, rule: AgeRule, now: number): string | null {
+function marketRefusal(c: { createdAt?: number; volume1h: number; liquidity?: number; price?: number; symbol: string; mcap?: number; change5m?: number; change1h?: number; change24h?: number }, rule: AgeRule, now: number): string | null {
   if (!c.createdAt || now - c.createdAt > rule.maxAgeHours * 3_600_000) return "too old";
   if (now - c.createdAt < (rule.minAgeHours ?? 0) * 3_600_000) return "too new";
   if (isStable(c.symbol)) return "a stablecoin";
   if (c.volume1h < rule.minVolume) return "not enough trading";
+  const cap = filterRefusal(c, rule);
+  if (cap) return cap;
   if ((c.liquidity ?? 0) < limitsOf(rule.relaxed).minLiquidity) return "too little in its pool";
   if (!(c.price && c.price > 0)) return "no price yet";
+  return null;
+}
+
+/** The trader's own filters: market cap and how hard it's already moving (unknown is a no when asked for). Pure. */
+export function filterRefusal(c: { mcap?: number; change5m?: number; change1h?: number; change24h?: number }, rule: AgeRule): string | null {
+  if (rule.minMcap !== undefined || rule.maxMcap !== undefined) {
+    if (!(c.mcap && c.mcap > 0)) return "market cap unknown";
+    if (rule.maxMcap !== undefined && c.mcap > rule.maxMcap) return "market cap too big";
+    if (rule.minMcap !== undefined && c.mcap < rule.minMcap) return "market cap too small";
+  }
+  if (rule.minUpPct !== undefined) {
+    const up = rule.upWindow === "5m" ? c.change5m : rule.upWindow === "24h" ? c.change24h : c.change1h;
+    if (up === undefined || up < rule.minUpPct) return "not moving enough yet";
+  }
   return null;
 }
 
@@ -170,6 +224,14 @@ export function pumpRefusal(c: { createdAt?: number; change24h?: number; change5
 export function scanRefusal(c: ScanCoin, rule: AgeRule, now: number): string | null {
   const market = marketRefusal(c, rule, now);
   if (market === "too old" || market === "too new" || market === "a stablecoin" || market === "not enough trading") return market;
+  if (rule.nearGradPct !== undefined) {
+    if (c.curvePct === undefined) return "not on a pump.fun curve";
+    if (c.curvePct < rule.nearGradPct) return "not close to graduating";
+  }
+  const asked = filterRefusal(c, rule);
+  if (asked) return asked;
+  if (rule.minHolders !== undefined && (c.holders ?? 0) < rule.minHolders) return "fewer holders than you asked for";
+  if (rule.maxDevPct !== undefined && (c.creatorPct ?? 100) >= rule.maxDevPct) return "its creator holds more than you asked for";
   if (c.mintOff !== true) return "more can be printed";
   if (c.freezeOff !== true) return "coins can be frozen";
   const L = limitsOf(rule.relaxed);
@@ -198,9 +260,9 @@ export async function scanSolana(): Promise<ScanCoin[]> {
       return [];
     }
   };
-  const [recent, traded] = await Promise.all([read("recent"), read("toptraded/1h?limit=100")]);
+  const [recent, traded, fast, sol] = await Promise.all([read("recent"), read("toptraded/1h?limit=100"), read("toptraded/5m?limit=100"), solUsdNow()]);
   const seen = new Set<string>();
-  return [...recent, ...traded].filter((t) => t.id && !seen.has(t.id) && seen.add(t.id)).map(toScan);
+  return [...recent, ...traded, ...fast].filter((t) => t.id && !seen.has(t.id) && seen.add(t.id)).map((t) => toScan(t, sol));
 }
 
 /** One Solana coin's facts and safety signs by its mint (for a pasted address), or null when Jupiter doesn't know it. */
@@ -208,7 +270,7 @@ export async function solanaFacts(mint: string): Promise<ScanCoin | null> {
   try {
     const r = await fetch(`https://lite-api.jup.ag/tokens/v2/search?query=${encodeURIComponent(mint)}`);
     const hit = r.ok ? ((await r.json()) as Jup[]).find((t) => t.id === mint) : undefined;
-    return hit ? toScan(hit) : null;
+    return hit ? toScan(hit, onPumpCurve(hit) ? await solUsdNow() : undefined) : null;
   } catch {
     return null;
   }

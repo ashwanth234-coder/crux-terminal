@@ -1,4 +1,5 @@
 import { parseCommand, plainSymbols, withoutFiller, type CommandChain, type CommandStep } from "./commandIntent.ts";
+import { NEAR_GRADUATION_PCT } from "./pumpCurve.ts";
 import { deslang } from "./traderSlang.ts";
 import { fixTypos, hasPronoun, numberWords, readCoinQuestion, rephrase, withCoin } from "./understand.ts";
 import { readOffTrack, tooMuch } from "./offTrack.ts";
@@ -35,6 +36,20 @@ export type ScanRule = {
   safetyStop: boolean;
   /** Buy on a dip ("with a 30% dip"): a coin that passes is watched and bought once it's this much under its high. */
   dipPct?: number;
+  /** "About to graduate": a pump.fun coin whose curve is at least this % along (Solana only). */
+  nearGradPct?: number;
+  /** Market cap limits in dollars ("under 100k mcap", "between 100k and 500k mc", "low cap"). */
+  minMcap?: number;
+  maxMcap?: number;
+  /** At least this many holders ("500+ holders"; Solana). */
+  minHolders?: number;
+  /** Its creator holds under this % ("dev holds under 5%"; Solana). */
+  maxDevPct?: number;
+  /** Already moving: up at least this % over the window ("up 100% in the last hour", "pumping"). */
+  minUpPct?: number;
+  upWindow?: "5m" | "1h" | "24h";
+  /** What the trader asked for that Crux can't check yet (said on the card, never quietly dropped). */
+  unsupported?: string[];
   /** Only coins launched within this many hours… */
   maxAgeHours: number;
   /** …and at least this many hours ago (0: any). */
@@ -377,7 +392,9 @@ export function isScan(text: string): boolean {
     // volume" read "WAS" as a coin): "coin which/that…", "launched in 15 mins", "50k volume".
     /\b(?:coin|token|memecoin|meme)s?\s+(?:which|that|with|launched|created)\b/i.test(text) ||
     /\b(?:launched|created|listed)\s+(?:in|within|less than|under|the last|in the last)\b/i.test(text) ||
-    /\b\d+(?:\.\d+)?\s*[km]\s*(?:usd\s*)?(?:of\s+)?(?:vol|volume)\b/i.test(text)
+    /\b\d+(?:\.\d+)?\s*[km]\s*(?:usd\s*)?(?:of\s+)?(?:vol|volume)\b/i.test(text) ||
+    // Trader shorthand (2026-12-01): "a 15 min old coin", "a low cap gem", "new coins", "a pre-grad play", "koth".
+    /\b\d+\s*(?:mins?|minutes?|h|hrs?|hours?)\s+old\b|\blow[- ]?caps?\b|\bmicro[- ]?caps?\b|\bgems?\b|\b(?:new|fresh|young)\s+(?:coins|tokens|launches|pairs|plays)\b|\bpre[- ]?grad|\bkoth\b|\bking of the hill\b|\b(?:about|close|near(?:ly)?|almost)\s+(?:to\s+)?(?:graduat|bond|migrat)|\balmost bonded\b|\b\d+\s?%\s*bonded\b|\b(?:mcap|market\s*cap)\b/i.test(text)
   );
 }
 
@@ -391,7 +408,7 @@ export function readScan(text: string): Reply {
 
   // Which chains: the ones named ("scan solana…", "base and bnb"), else every chain Crux trades.
   const named = ALL_CHAINS.filter((c) => (c === "solana" ? /\b(solana|sol)\b/ : c === "base" ? /\bbase\b/ : /\b(bnb|bsc|binance)\b/).test(lower));
-  const chains = /\b(all|every|any|each)\s+(?:the\s+)?(?:3\s+|three\s+)?chains?\b|\b(?:3|three)\s+chains\b|\ball of them\b/.test(lower) ? ALL_CHAINS : named.length ? named : ALL_CHAINS;
+  let chains: CommandChain[] = /\b(all|every|any|each)\s+(?:the\s+)?(?:3\s+|three\s+)?chains?\b|\b(?:3|three)\s+chains\b|\ball of them\b/.test(lower) ? [...ALL_CHAINS] : named.length ? named : [...ALL_CHAINS];
 
   // How old the coin must be at least: "1 hour plus", "older than 2 hours", "at least 30 min old".
   const older =
@@ -403,29 +420,67 @@ export function readScan(text: string): Reply {
   // How new the coin must be: "launched in 1 hour", "launched within the last 30 min", "under 2 hours old".
   const age =
     lower.match(new RegExp(`\\b(?:launched|created|listed|made|born|started)\\s+(?:in|within|in the|less than|under)?\\s*(?:the\\s+)?(?:last|past)?\\s*(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`)) ??
-    lower.match(new RegExp(`\\b(?:under|less than|below)?\\s*(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\s+old\\b`));
+    lower.match(new RegExp(`\\b(?:under|less than|below)?\\s*(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\s+old\\b`)) ??
+    lower.match(new RegExp(`\\b(?:launch(?:es|ed)?|coins?|tokens?|pairs?|plays?)\\s+(?:under|less than|below|younger than|within)\\s*(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`)) ??
+    lower.match(new RegExp(`\\byounger than\\s*(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`));
   // "just launched" / "brand new": the last hour.
+  // "launched in the last hour", "launched today": no number.
+  const lastHour = !age && /\b(?:launched|created|listed|made)\s+(?:in|within)?\s*(?:the\s+)?(?:last|past)\s+hour\b/.test(lower);
   const justNow = !age && /\b(?:just|freshly)\s+(?:launched|created|listed|dropped)\b|\bbrand[- ]new\b/.test(lower);
-  const maxAgeHours = age ? minutesOf(age[1], age[2]) / 60 : justNow ? 1 : SCAN_LIMITS.maxAgeHours;
+  const maxAgeHours = age ? minutesOf(age[1], age[2]) / 60 : justNow || lastHour ? 1 : SCAN_LIMITS.maxAgeHours;
   if (age) lower = lower.replace(age[0], " ");
 
+  // Already moving: "up 100% in the last hour", "up 50% in 5 min", "up 200% today"; "pumping right now" (20% in 5 minutes).
+  const upM = lower.match(/\bup\s*\+?(\d+(?:\.\d+)?)\s?%\s*(?:in|over|during)\s*(?:the\s*)?(?:last\s*|past\s*)?(5\s*m(?:in(?:ute)?s?)?|1\s*h(?:ours?|rs?)?|an?\s+hour|hour|24\s*h(?:ours?|rs?)?|(?:a\s+)?day|today)\b/);
+  const pumping = !upM && /\b(?:pumping|mooning|sending|ripping|going parabolic)\b/.test(lower);
+  const minUpPct = upM ? num(upM[1]) : pumping ? 20 : undefined;
+  const upWindow: "5m" | "1h" | "24h" | undefined = upM ? (/^5/.test(upM[2]) ? "5m" : /24|day/.test(upM[2]) ? "24h" : "1h") : pumping ? "5m" : undefined;
+  if (upM) lower = lower.replace(upM[0], " ");
+  // "overnight", "while I sleep": a long watch (8 hours).
+  const overnight = /\b(?:overnight|all night|while i(?:'m| am)? (?:sleep|asleep|sleeping)|while i sleep)\b/.test(lower);
   const dur = lower.match(new RegExp(`\\b(?:for|next|over)\\s+(?:the\\s+next\\s+)?(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`)) ?? lower.match(/\b(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?)\b/);
   // Watching only when asked: "scan", "watch", "keep looking", "snipe", or how long to look for.
-  const watch = !!dur || /\b(scan|scanning|watch|watching|monitor|snipe|sniping|hunt|keep (?:looking|watching|checking|scanning)|look out|wait for)\b/.test(lower);
-  const minutes = dur ? minutesOf(dur[1], dur[2]) : 60;
+  const watch = !!dur || overnight || /\b(scan|scanning|watch|watching|monitor|snipe|sniping|hunt|keep (?:looking|watching|checking|scanning)|look out|wait for)\b/.test(lower);
+  const minutes = dur ? minutesOf(dur[1], dur[2]) : overnight ? 480 : 60;
 
   // Volume first, so its "$50k" isn't read as the buy amount.
   const vol =
     lower.match(/\$?\s?(\d+(?:\.\d+)?)\s*([km])?\s*(?:usd\s*)?(?:of\s+|in\s+)?(?:vol|volume)\b/) ??
     lower.match(/\b(?:vol|volume)\s*(?:of|is|:)?\s*(?:over|above|more than|greater than|bigger than|higher than|at least|min(?:imum)?(?: of)?|>=?)?\s*\$?\s?(\d+(?:\.\d+)?)\s*([km])?\b/);
   const minVolume = vol ? scaled(vol[1], vol[2]) : 50_000;
-  const rest = vol ? lower.replace(vol[0], " ") : lower;
+  let rest = vol ? lower.replace(vol[0], " ") : lower;
+  // Market cap: "under 100k mcap", "below 50k mc", "between 100k and 500k market cap", "over 1m mcap", "low cap" (under $100k).
+  const CAP = String.raw`(?:mcap|mc|m\.?c\.?|market\s*caps?|marketcap)\b`;
+  const AMT = String.raw`\$?\s?(\d+(?:\.\d+)?)\s*([kmb])?`;
+  const capRange = rest.match(new RegExp(String.raw`\bbetween\s*${AMT}\s*(?:and|-|to)\s*${AMT}\s*(?:usd\s*)?${CAP}`));
+  const capMax = !capRange ? rest.match(new RegExp(String.raw`\b(?:under|below|less than|max|sub|<)\s*${AMT}\s*(?:usd\s*)?${CAP}`)) : null;
+  const capMin = !capRange ? rest.match(new RegExp(String.raw`\b(?:over|above|more than|min|at least|>)\s*${AMT}\s*(?:usd\s*)?${CAP}`)) : null;
+  const lowCap = !capRange && !capMax && /\b(?:low|micro)[- ]?caps?\b/.test(rest);
+  const maxMcap = capRange ? scaled(capRange[3], capRange[4]) : capMax ? scaled(capMax[1], capMax[2]) : lowCap ? 100_000 : undefined;
+  const minMcap = capRange ? scaled(capRange[1], capRange[2]) : capMin ? scaled(capMin[1], capMin[2]) : undefined;
+  for (const m of [capRange, capMax, capMin]) if (m) rest = rest.replace(m[0], " ");
+  // Holders: "500 holders", "500+ holders", "at least 1k holders".
+  const holdM = rest.match(/\b(?:at least|over|more than|min)?\s*(\d+(?:\.\d+)?)\s*(k)?\s*\+?\s*holders\b/);
+  const minHolders = holdM ? Math.round(scaled(holdM[1], holdM[2])) : undefined;
+  if (holdM) rest = rest.replace(holdM[0], " ");
+  // The creator's share: "dev holds under 5%", "creator under 10%".
+  const devM = rest.match(/\b(?:dev|developer|creator|deployer)\s+(?:holds?|has|owns?|with|holding)?\s*(?:under|below|less than|<)\s*(\d+(?:\.\d+)?)\s?%/);
+  const maxDevPct = devM ? num(devM[1]) : undefined;
+  if (devM) rest = rest.replace(devM[0], " ");
+  // What Crux can't check yet: said on the card instead of quietly dropped.
+  const unsupported = ([
+    [/\bkols?\b|\bsmart money\b|\bwhales?\s+(?:are\s+)?buying\b|\binsiders?\b/, "which wallets are buying (KOLs, smart money)"],
+    [/\bbuy(?:ing)? pressure\b|\bmore buys than sells\b|\bbuy[- ]?sell ratio\b/, "buy pressure"],
+    [/\bno dev sells?\b|\bdev (?:has ?n.?t|did ?n.?t|not|never) sold\b|\bdev (?:still )?holding\b/, "whether the creator has sold"],
+    [/\bsocials?\b|\btwitter\b|\btelegram\b|\bwebsite\b|\bcommunity\b/, "its socials"],
+  ] as const).filter(([re]) => re.test(lower)).map(([, what]) => what);
 
   // Profit as a percent ("20% profit", "up 50%", "when it reaches 20%"): 20% → sell at 1.2×.
   const gain =
     rest.match(/(\d+(?:\.\d+)?)\s?%\s*(?:profit|gain|up)\b/) ??
     rest.match(/\b(?:up|profit of|gain of|reaches|hits)\s*\+?(\d+(?:\.\d+)?)\s?%/) ??
-    rest.match(/\b(?:tp|take\s+profits?)\s*(?:at|@|of)?\s*\+?(\d+(?:\.\d+)?)\s?%/);
+    rest.match(/\b(?:tp|take\s+profits?)\s*(?:at|@|of)?\s*\+?(\d+(?:\.\d+)?)\s?%/) ??
+    rest.match(/\b(?:sell|exit|out|dump)\b[^,.;]*?\+\s?(\d+(?:\.\d+)?)\s?%/);
   let rest2 = gain ? rest.replace(gain[0], " ") : rest;
   const usd = rest2.match(/\$\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s?(?:usd[ct]?|dollars?|bucks)\b/);
   const tpx = rest2.match(/(\d+(?:\.\d+)?)\s?x\b/);
@@ -437,15 +492,30 @@ export function readScan(text: string): Reply {
   const dipM =
     rest2.match(/(\d+(?:\.\d+)?)\s?%\s*(?:dip|pullback|retrace(?:ment)?)\b/) ??
     rest2.match(/\b(?:dip|pullback)\s+of\s+(\d+(?:\.\d+)?)\s?%/) ??
+    rest2.match(/\bbuy(?:ing)?\s+(?:the\s+)?dips?\s*(?:of\s*|at\s*)?-?(\d+(?:\.\d+)?)\s?%/) ??
+    rest2.match(/(\d+(?:\.\d+)?)\s?%\s*(?:off|down from|below|under)\s+(?:the|its|it'?s)\s+(?:top|highs?|ath|peak|all[- ]time[- ]high)\b/) ??
+    rest2.match(/\bretrac(?:e|ed|es|ing)\s*(?:by\s*)?(\d+(?:\.\d+)?)\s?%/) ??
+    rest2.match(/\b(?:wait(?:ing)?\s+for|on)\s+(?:a\s+)?(\d+(?:\.\d+)?)\s?%\s*(?:drop|dip|pullback|retrace|correction)\b/) ??
     rest2.match(new RegExp(String.raw`\bbuy\b${noSell}\b(?:when|once|if|after|on)\b${noSell}\b${dropWord}`)) ??
     rest2.match(new RegExp(String.raw`\b(?:when|once|if|after)\s+(?:it\s+)?${dropWord}\s*,?\s*(?:then\s+)?buy\b`));
   const dipPct = dipM ? num(dipM[1]) : undefined;
   if (dipM) rest2 = rest2.replace(dipM[0], " ");
-  const sl = rest2.match(/\b(?:stop[- ]?loss|sl)\s*(?:at|of)?\s*-?(\d+(?:\.\d+)?)\s?%/) ?? rest2.match(/\b(?:drops?|falls?|dips?)\s*(?:by)?\s*(\d+(?:\.\d+)?)\s?%/);
+  const sl =
+    rest2.match(/\b(?:stop[- ]?loss|sl)\s*(?:at|of)?\s*-?(\d+(?:\.\d+)?)\s?%/) ??
+    rest2.match(/\bstop(?:\s+out)?\s+(?:it\s+)?(?:at\s+)?-\s?(\d+(?:\.\d+)?)\s?%/) ??
+    rest2.match(/\bcut\s+(?:it\s+|losses\s+|my losses\s+)?(?:at\s+)?-?(\d+(?:\.\d+)?)\s?%/) ??
+    rest2.match(/\b(?:drops?|falls?|dips?)\s*(?:by)?\s*(\d+(?:\.\d+)?)\s?%/);
 
   const showOnly = SHOW_ONLY.test(lower) && !usd;
   // "relaxed checks", "risky", "degen": the looser safety checks (the card shows the warning before anything starts).
   const relaxed = /\b(relaxed|relax|looser?|risky|degen|yolo)\b/.test(lower);
+  // "About to graduate" / "almost bonded" / "90% bonded": a pump.fun coin near the end of its curve (founder 2026-12-01).
+  const gradPct = lower.match(/(\d{2})\s?%\s*(?:bonded|bonding|bond(?:ing)? curve|curve|of (?:the|its) curve|to graduat\w*)/);
+  const nearGrad = gradPct || /\b(?:about|close|near(?:ly)?|almost|soon|ready|going|set|due)\s+(?:to\s+)?(?:graduat|bond|migrat)\w*|\bpre[- ]?grad\w*|\balmost (?:bonded|full)\b|\bnear(?:ing)? (?:its )?graduation\b/.test(lower);
+  const koth = /\bkoth\b|\bking of the hill\b/.test(lower);
+  const nearGradPct = nearGrad ? Math.min(99, Math.max(50, gradPct ? num(gradPct[1]) : NEAR_GRADUATION_PCT)) : koth ? 50 : undefined;
+  // Graduation here is pump.fun's curve: Solana only.
+  if (nearGradPct !== undefined) chains = ["solana"];
   if (showOnly) {
     const rule: ScanRule = { chains, watch: false, minutes, minVolume, usd: 0, safetyStop: false, maxAgeHours, minAgeHours, showOnly: true, ...(relaxed ? { relaxed } : {}) };
     if (minAgeHours >= maxAgeHours) return { kind: "error", text: `I look at coins up to ${maxAgeHours} hours old, so “at least ${minAgeHours} hours old” leaves nothing. Try a smaller age.` };
@@ -475,7 +545,15 @@ export function readScan(text: string): Reply {
     maxAgeHours,
     minAgeHours,
     ...(relaxed ? { relaxed } : {}),
+    ...(nearGradPct !== undefined ? { nearGradPct } : {}),
+    ...(minMcap !== undefined ? { minMcap } : {}),
+    ...(maxMcap !== undefined ? { maxMcap } : {}),
+    ...(minHolders !== undefined ? { minHolders } : {}),
+    ...(maxDevPct !== undefined ? { maxDevPct } : {}),
+    ...(minUpPct !== undefined ? { minUpPct, upWindow } : {}),
+    ...(unsupported.length ? { unsupported: [...unsupported] } : {}),
   };
+  if (minMcap !== undefined && maxMcap !== undefined && minMcap >= maxMcap) return { kind: "error", text: "The smallest market cap has to be under the biggest." };
   if (minAgeHours >= maxAgeHours) return { kind: "error", text: `I look at coins up to ${maxAgeHours} hours old, so “at least ${minAgeHours} hours old” leaves nothing. Try a smaller age.` };
   if (!(maxAgeHours > 0 && maxAgeHours <= SCAN_LIMITS.maxAgeHours)) return { kind: "error", text: `I can look at coins launched within the last ${SCAN_LIMITS.maxAgeHours} hours at most.` };
   if (watch && (rule.minutes < SCAN_LIMITS.minMinutes || rule.minutes > SCAN_LIMITS.maxMinutes)) return { kind: "error", text: `A scan runs between ${SCAN_LIMITS.minMinutes} minutes and ${SCAN_LIMITS.maxMinutes / 60} hours.` };
@@ -500,27 +578,39 @@ const chainList = (cs: CommandChain[]) => {
 
 /** `onServer`: Crux's server watches (the page may close); else this page watches (it must stay open). */
 export function describeScan(r: ScanRule, onServer = false): string[] {
+  const extra = [
+    r.minMcap !== undefined && r.maxMcap !== undefined ? `a market cap between ${moneyShort(r.minMcap)} and ${moneyShort(r.maxMcap)}` : r.maxMcap !== undefined ? `a market cap under ${moneyShort(r.maxMcap)}` : r.minMcap !== undefined ? `a market cap over ${moneyShort(r.minMcap)}` : null,
+    r.minHolders !== undefined ? `${r.minHolders.toLocaleString("en-US")}+ holders` : null,
+    r.maxDevPct !== undefined ? `its creator holding under ${r.maxDevPct}%` : null,
+    r.minUpPct !== undefined ? `already up ${r.minUpPct}%+ in the last ${r.upWindow === "5m" ? "5 minutes" : r.upWindow === "24h" ? "day" : "hour"}` : null,
+  ].filter(Boolean);
+  const asked = extra.length ? `, ${extra.join(", ")}` : "";
+  const cant = r.unsupported?.length ? [`I can't check ${r.unsupported.join(" or ")} yet, so this scan doesn't use it.`] : [];
+  const grad = r.nearGradPct !== undefined ? `, about to graduate (its pump.fun curve ${r.nearGradPct}%+ full)` : "";
   const age = r.minAgeHours > 0 ? `launched between ${span(r.minAgeHours * 60)} and ${span(r.maxAgeHours * 60)} ago` : `launched within the last ${span(r.maxAgeHours * 60)}`;
   const profit = r.takeProfit ? (r.takeProfit < 2 ? `when it's up ${Math.round((r.takeProfit - 1) * 100)}%` : `at ${r.takeProfit}× the price I paid`) : null;
   const exits = [profit ? `sell it all ${profit}` : null, r.stopLossPct ? `sell it all if it drops ${r.stopLossPct}%${r.safetyStop ? " (a safety stop; say “no stop loss” to skip it)" : ""}` : null].filter(Boolean).join(", or ");
   if (r.showOnly) {
     return [
-      `Find the best coin on ${chainList(r.chains)} right now: ${age}, at least ${moneyShort(r.minVolume)} traded in its last hour, and passing the safety checks.`,
+      `Find the best coin on ${chainList(r.chains)} right now: ${age}${grad}${asked}, at least ${moneyShort(r.minVolume)} traded in its last hour, and passing the safety checks.`,
       "Show it to you. Nothing is bought.",
+      ...cant,
     ];
   }
   if (!r.watch) {
     return [
-      `Find the best coin on ${chainList(r.chains)} right now: ${age}, at least ${moneyShort(r.minVolume)} traded in its last hour, and passing the safety checks.`,
+      `Find the best coin on ${chainList(r.chains)} right now: ${age}${grad}${asked}, at least ${moneyShort(r.minVolume)} traded in its last hour, and passing the safety checks.`,
       `Show it to you to buy $${r.usd}. Nothing is bought until you confirm.`,
       exits ? `Then ${exits}. That part keeps running even with the page closed.` : "No exit set: you sell it yourself.",
+      ...cant,
     ];
   }
   return [
     onServer ? `Crux watches coins on ${chainList(r.chains)} for ${span(r.minutes)}, even with this page closed.` : `Watch coins on ${chainList(r.chains)} for ${span(r.minutes)} (keep this page open).`,
     r.dipPct
-      ? `Watch every coin ${age} with at least ${moneyShort(r.minVolume)} traded in its last hour that passes the safety checks, and buy $${r.usd} of the first one to fall ${r.dipPct}% under its all-time high (its pool and holders checked again first). One coin at most.`
-      : `Buy $${r.usd} of the first coin ${age} with at least ${moneyShort(r.minVolume)} traded in its last hour that passes the safety checks. One coin at most.`,
+      ? `Watch every coin ${age}${grad}${asked} with at least ${moneyShort(r.minVolume)} traded in its last hour that passes the safety checks, and buy $${r.usd} of the first one to fall ${r.dipPct}% under its all-time high (its pool and holders checked again first). One coin at most.`
+      : `Buy $${r.usd} of the first coin ${age}${grad}${asked} with at least ${moneyShort(r.minVolume)} traded in its last hour that passes the safety checks. One coin at most.`,
     exits ? `Then ${exits}. That part keeps running even with the page closed.` : "No exit set: you sell it yourself.",
+    ...cant,
   ];
 }

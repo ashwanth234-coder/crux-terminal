@@ -12,7 +12,7 @@ import type { ScanRule } from "@/lib/commandChat";
 /** A scan Crux's server runs (crux-solver scans.ts), as the list shows it. */
 export type ServerScan = {
   id: string;
-  rule: { chains: ("solana" | "base" | "bnb")[]; minutes: number; usd: number; takeProfit?: number; stopLossPct?: number; dipPct?: number };
+  rule: { chains: ("solana" | "base" | "bnb")[]; minutes: number; usd: number; takeProfit?: number; stopLossPct?: number; dipPct?: number; nearGradPct?: number; minMcap?: number; maxMcap?: number; minHolders?: number; maxDevPct?: number; minUpPct?: number; upWindow?: "5m" | "1h" | "24h" };
   createdAt: number;
   endsAt: number;
   endedAt?: number;
@@ -71,6 +71,12 @@ export function useServerScans(enabled = true) {
           ...(rule.stopLossPct !== undefined ? { stopLossPct: rule.stopLossPct } : {}),
           ...(rule.relaxed ? { safety: "relaxed" } : {}),
           ...(rule.dipPct ? { dipPct: rule.dipPct } : {}),
+          ...(rule.nearGradPct !== undefined ? { nearGradPct: rule.nearGradPct } : {}),
+          ...(rule.minMcap !== undefined ? { minMcap: rule.minMcap } : {}),
+          ...(rule.maxMcap !== undefined ? { maxMcap: rule.maxMcap } : {}),
+          ...(rule.minHolders !== undefined ? { minHolders: rule.minHolders } : {}),
+          ...(rule.maxDevPct !== undefined ? { maxDevPct: rule.maxDevPct } : {}),
+          ...(rule.minUpPct !== undefined ? { minUpPct: rule.minUpPct, upWindow: rule.upWindow } : {}),
         },
       });
       await qc.invalidateQueries({ queryKey: ["server-scans"] });
