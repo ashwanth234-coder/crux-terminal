@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { askForCoin, readMessage, readScan } from "./commandChat.ts";
+import { askForCoin, readMessage, readScan, scanRuleFor } from "./commandChat.ts";
 import { evmCandidates, evmSafetyRefusal, evmScanRefusal, pickScanCoin, scanRefusal, type ScanCoin } from "./coinScan.ts";
 
 test("a pasted address or a bare ticker looks the coin up", () => {
@@ -275,6 +275,20 @@ test("the chat's memory: each reply as one line of text", async () => {
   assert.equal(replyLine({ kind: "thinking" }), null);
   assert.equal(replyLine({ kind: "plan", steps: [{ kind: "buy", coin: "BONK", usd: 10 }, { kind: "timedSell", coin: "BONK", afterSeconds: 7200, pct: 100 }], slippagePct: 5 }), "Plan to confirm: Buy $10 of BONK; Sell all your BONK in 2 hours (Crux does it, even with this page closed) (slippage up to 5%).");
   assert.equal(replyLine({ kind: "lookup", coin: "WIF" }), "Checked WIF.");
+});
+
+test("Relaxed drops the automatic safety stop, never a stop loss the trader asked for", () => {
+  const auto = readScan("scan for a coin launched in the last 15 min with 50k volume, buy $1, sell at 2x");
+  assert.ok(auto.kind === "scan" && auto.rule.safetyStop && auto.rule.stopLossPct === 30);
+  if (auto.kind !== "scan") return;
+  const relaxed = scanRuleFor(auto.rule, true);
+  assert.equal(relaxed.stopLossPct, undefined);
+  assert.equal(relaxed.safetyStop, false);
+  assert.equal(relaxed.takeProfit, 2, "the take profit asked for stays");
+  assert.equal(scanRuleFor(auto.rule, false).stopLossPct, 30, "Strict keeps the safety stop");
+  const asked = readScan("scan for a coin launched in the last 15 min with 50k volume, buy $1, stop loss 25%");
+  assert.ok(asked.kind === "scan");
+  if (asked.kind === "scan") assert.equal(scanRuleFor(asked.rule, true).stopLossPct, 25);
 });
 
 test("Relaxed checks: asked for in words, and what they allow and never allow (live 2026-11-30)", () => {

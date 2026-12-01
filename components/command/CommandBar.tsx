@@ -19,7 +19,7 @@ import { useCoinOrders, type PlaceCoinOrder } from "@/hooks/useCoinOrders";
 import { useSolanaTrading } from "@/hooks/useSolanaTrading";
 import { useWalletTrading } from "@/hooks/useBnbTrading";
 import { describeStep, waitText, type CommandStep, type TradeStep } from "@/lib/commandIntent";
-import { askForCoin, BUY_SIZES, describeCopy, describeScan, fillTemplate, moneyShort, readMessage, type ChatOption, type CopyRule, type Reply, type ScanRule } from "@/lib/commandChat";
+import { askForCoin, BUY_SIZES, describeCopy, describeScan, fillTemplate, moneyShort, readMessage, RELAXED_SLIPPAGE_PCT, scanRuleFor, type ChatOption, type CopyRule, type Reply, type ScanRule } from "@/lib/commandChat";
 import { COPY_EVERY_MS, hasSold, holdingsOf, shortWallet, walletChanges, type Holdings } from "@/lib/walletCopy";
 import { CHAIN_NAME, findCoins, type FoundCoin, type LaunchLite } from "@/lib/commandCoins";
 import { evmCandidates, evmSafetyRefusal, pickScanCoin, RELAXED_WARNING, scanSolana, SCAN_RELAXED_TEXT, SCAN_SAFETY_TEXT, solanaFacts, solanaWarnings } from "@/lib/coinScan";
@@ -1073,7 +1073,7 @@ function ScanCard({
   const crux = useCruxAccount();
   // Strict (default) or Relaxed checks: said in the prompt or picked here, with a warning, before anything starts.
   const [relaxed, setRelaxed] = useState(!!rule.relaxed);
-  const scanRule = useMemo(() => ({ ...rule, relaxed }), [rule, relaxed]);
+  const scanRule = useMemo(() => scanRuleFor(rule, relaxed), [rule, relaxed]);
   const [watching, setWatching] = useState(rule.watch);
   const [phase, setPhase] = useState<"confirm" | "searching" | "none" | "scanning" | "found" | "timeout" | "stopped" | "server">(rule.watch ? "confirm" : "searching");
   // Watching runs on Crux's server when it can (the page may close); else in this page, as before.
@@ -1183,8 +1183,8 @@ function ScanCard({
   const steps: CommandStep[] = found
     ? [
         { kind: "buy", coin: found.address, usd: rule.usd },
-        ...(rule.takeProfit ? [{ kind: "takeProfit", coin: found.address, multiple: rule.takeProfit, pct: 100 } as const] : []),
-        ...(rule.stopLossPct ? [{ kind: "stopLoss", coin: found.address, dropPct: rule.stopLossPct, pct: 100 } as const] : []),
+        ...(scanRule.takeProfit ? [{ kind: "takeProfit", coin: found.address, multiple: scanRule.takeProfit, pct: 100 } as const] : []),
+        ...(scanRule.stopLossPct ? [{ kind: "stopLoss", coin: found.address, dropPct: scanRule.stopLossPct, pct: 100 } as const] : []),
       ]
     : [];
 
@@ -1192,7 +1192,7 @@ function ScanCard({
     <div>
       <p className="text-[12px] uppercase tracking-wide text-dim">{watching ? "Scan" : "Find a coin"}</p>
       <ul className="mt-2 space-y-1">
-        {describeScan({ ...rule, watch: watching }, serverOn).map((l) => (
+        {describeScan({ ...scanRule, watch: watching }, serverOn).map((l) => (
           <li key={l}>{l}</li>
         ))}
       </ul>
@@ -1298,7 +1298,7 @@ function ScanCard({
             {found.liquidity ? ` (pool ${fmtCompact(found.liquidity)})` : ""}.{watching ? " Buying now." : " Check it and confirm to buy."}
           </p>
           <div className="mt-2">
-            <PlanCard steps={steps} preset={found} auto={watching} onBusy={setBuying} />
+            <PlanCard steps={steps} preset={found} auto={watching} onBusy={setBuying} slippagePct={relaxed ? RELAXED_SLIPPAGE_PCT : undefined} />
           </div>
         </div>
       )}

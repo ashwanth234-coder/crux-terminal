@@ -86,7 +86,7 @@ export const SCAN_RELAXED: typeof SCAN_SAFETY = {
 };
 const limitsOf = (relaxed?: boolean) => (relaxed ? SCAN_RELAXED : SCAN_SAFETY);
 export const SCAN_RELAXED_TEXT = `Relaxed checks: nobody can print more or freeze coins, at least $${SCAN_RELAXED.minLiquidity / 1000}k in its pool and ${SCAN_RELAXED.minHolders} holders (counted), on Base and BNB Chain ${SCAN_RELAXED.minLpLockedPct}% of its pool money locked, no warning signs in its code, the creator holds under ${SCAN_RELAXED.maxCreatorPct}% and the top holders under ${SCAN_RELAXED.maxTopHoldersPct}%. Allowed: serial launchers, bot-looking trading and coins mid-spike.`;
-export const RELAXED_WARNING = "Relaxed checks: higher rug risk. Only use money you can lose.";
+export const RELAXED_WARNING = "Relaxed checks: higher rug risk, no automatic stop loss, and buys fill even if the price moves up to 50%. Only use money you can lose.";
 export const SCAN_SAFETY_TEXT = `Safety checks: nobody can print more or freeze coins, at least $${SCAN_SAFETY.minLiquidity / 1000}k in its pool and ${SCAN_SAFETY.minHolders} holders (counted, not guessed), on Base and BNB Chain ${SCAN_SAFETY.minLpLockedPct}% of its pool money locked so its creator can't pull it, the creator holds under ${SCAN_SAFETY.maxCreatorPct}% and hasn't launched ${SCAN_SAFETY.maxCreatorLaunches}+ other coins, the top holders own under ${SCAN_SAFETY.maxTopHoldersPct}%, real (not bot) trading, and not mid-spike (under a day old: not up ${SCAN_SAFETY.maxSpike5mPct}%+ in the last 5 minutes; older: not up ${SCAN_SAFETY.maxPump24hPct}%+ today).`;
 
 const toScan = (t: Jup): ScanCoin => ({

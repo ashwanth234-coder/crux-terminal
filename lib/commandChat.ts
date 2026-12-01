@@ -94,6 +94,17 @@ export type Reply =
 export const SCAN_LIMITS = { minMinutes: 5, maxMinutes: 24 * 60, maxAgeHours: 24 };
 /** A scan buys a coin it found itself: unless told otherwise, it's sold if it drops this much. */
 export const SAFETY_STOP_PCT = 30;
+/** Relaxed checks buy at any price move up to 50% (the most Crux allows), founder 2026-12-01: "free slippage for relaxed mode". */
+export const RELAXED_SLIPPAGE_PCT = 50;
+
+/**
+ * A scan with Strict or Relaxed checks. Relaxed drops the automatic safety stop (founder 2026-12-01: "for relaxed mode
+ * there's no need for autosell"); a stop loss the trader asked for ("SL 30%") stays. Pure.
+ */
+export function scanRuleFor(rule: ScanRule, relaxed: boolean): ScanRule {
+  if (!relaxed) return { ...rule, relaxed: false };
+  return rule.safetyStop ? { ...rule, relaxed: true, stopLossPct: undefined, safetyStop: false } : { ...rule, relaxed: true };
+}
 export const COPY_LIMITS = { maxCopies: 10, defaultCopies: 3 };
 export const BUY_SIZES = [5, 10, 25];
 
