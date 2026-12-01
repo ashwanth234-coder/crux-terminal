@@ -210,8 +210,8 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
             <stop offset="1" stopColor="#ff6a1a" stopOpacity="0" />
           </linearGradient>
           <radialGradient id="cr-core">
-            <stop offset="0" stopColor="#ffffff" stopOpacity="0.95" />
-            <stop offset="0.14" stopColor="#ffc7a3" stopOpacity="0.85" />
+            <stop offset="0" stopColor="#1a0a02" stopOpacity="0.9" />
+            <stop offset="0.2" stopColor="#ff5500" stopOpacity="0.55" />
             <stop offset="0.36" stopColor="#ff5500" stopOpacity="0.38" />
             <stop offset="0.7" stopColor="#ff5500" stopOpacity="0.08" />
             <stop offset="1" stopColor="#ff5500" stopOpacity="0" />
@@ -220,6 +220,17 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
             <feGaussianBlur stdDeviation="1.2" result="b" />
             <feMerge>
               <feMergeNode in="b" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          {/* The CRUX mark in its own Electric Orange, lit: a bright glow of the same orange around it */}
+          <filter id="cr-mark" x="-60%" y="-60%" width="220%" height="220%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="1.6" result="b" />
+            <feComponentTransfer in="b" result="g">
+              <feFuncA type="linear" slope="1.6" />
+            </feComponentTransfer>
+            <feMerge>
+              <feMergeNode in="g" />
               <feMergeNode in="SourceGraphic" />
             </feMerge>
           </filter>
@@ -255,7 +266,7 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
         <circle data-ring fill="none" stroke="#ffb089" strokeWidth="0.8" />
         {/* Where it all meets: the CRUX mark, your one account */}
         <g data-core>
-          <path d={CRUX_MARK_PATH} fill="#ffffff" fillRule="evenodd" />
+          <path d={CRUX_MARK_PATH} fill="#ff6a1a" fillRule="evenodd" filter="url(#cr-mark)" />
         </g>
         <text data-label textAnchor="middle" fill="#ffffff" fillOpacity="0.7" fontSize="9" letterSpacing="1.6" className="font-mono uppercase">
           One account
