@@ -6,12 +6,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { relay, useOneBalance } from "@/hooks/useSolanaTrading";
 import { IS_TESTNET } from "@/lib/network";
 import { RELAY_URL } from "@/lib/session";
+import { MIN_MOVE, movePlan } from "@/lib/movePlan";
 
 export type CashChain = "base" | "bnb" | "solana";
 const NAMES: Record<CashChain, string> = { base: "Base", bnb: "BNB Chain", solana: "Solana" };
 /** Relay keeps up to ~0.7% plus a few cents on these sizes: a move carries this much extra so the buy fits. */
 const headroom = (usd6: bigint) => (usd6 * BigInt(150)) / BigInt(10_000) + BigInt(100_000);
-const MIN_MOVE = BigInt(1_000_000);
+const dollars = (usd6: bigint) => (Number(usd6) / 1e6).toFixed(2);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
@@ -43,24 +44,34 @@ export function useCashMove() {
       if (Object.values(one.perChain).some((v) => v === null)) throw new Error("Still reading your balance. Try again in a moment.");
       let amount = usd6 - have + headroom(usd6 - have);
       if (amount < MIN_MOVE) amount = MIN_MOVE;
-      // From the chain holding the most (other than this one).
-      const from = (Object.keys(one.perChain) as CashChain[])
+      // From the chain holding the most (other than this one); when none holds enough alone, from several (founder
+      // 2026-12-01: "what happened to the unified balance": $0.81 Solana + $0.66 Base couldn't pay a BNB buy).
+      const others = (Object.keys(one.perChain) as CashChain[])
         .filter((c) => c !== to)
         .map((c) => ({ c, cash: one.perChain[c] ?? BigInt(0) }))
-        .sort((a, b) => (a.cash > b.cash ? -1 : 1))[0];
-      if (!from || from.cash < amount) throw new Error(`Not enough in your balance. Add ${NAMES[to]} cash to buy this.`);
+        .sort((a, b) => (a.cash > b.cash ? -1 : 1));
+      const plan = movePlan(others, amount);
+      if (!plan) {
+        const wallets = Object.values(one.perChain).reduce<bigint>((x, v) => x + (v ?? BigInt(0)), BigInt(0));
+        const acct = one.account ?? BigInt(0);
+        throw new Error(
+          `Not enough ready to trade: $${dollars(wallets)} across your chains${acct > BigInt(0) ? ` (the other $${dollars(acct)} is in your Crux account, which pays for Crux launches)` : ""}. Add money to buy this.`,
+        );
+      }
       const token = await getAccessToken();
       if (!token) throw new Error("Log in first.");
       setMoving({ to, usd6: amount });
       try {
-        const r = await relay<{ requestId: string }>("/v1/move", { token, from: from.c, to, amount: amount.toString() });
-        // Relay pays out about a second after the deposit lands; give it up to 40 s.
-        for (let i = 0; i < 80; i++) {
-          const s = await relay<{ status: string }>("/v1/move/status", { requestId: r.requestId });
-          if (s.status === "done") break;
-          if (s.status === "failed") throw new Error("Moving your cash didn't go through. It's refunded to where it was.");
-          if (i === 79) throw new Error("Your cash is still on its way. Try the buy again in a few seconds.");
-          await sleep(500);
+        for (const step of plan) {
+          const r = await relay<{ requestId: string }>("/v1/move", { token, from: step.c, to, amount: step.usd6.toString() });
+          // Relay pays out about a second after the deposit lands; give it up to 40 s.
+          for (let i = 0; i < 80; i++) {
+            const s = await relay<{ status: string }>("/v1/move/status", { requestId: r.requestId });
+            if (s.status === "done") break;
+            if (s.status === "failed") throw new Error("Moving your cash didn't go through. It's refunded to where it was.");
+            if (i === 79) throw new Error("Your cash is still on its way. Try the buy again in a few seconds.");
+            await sleep(500);
+          }
         }
         await queryClient.invalidateQueries({ predicate: (q) => typeof q.queryKey[0] === "string" && /^crux-(solana|bnb|base)-holdings$/.test(q.queryKey[0] as string) });
         return "moved";
@@ -68,7 +79,7 @@ export function useCashMove() {
         setMoving(null);
       }
     },
-    [one.perChain, on, getAccessToken, queryClient],
+    [one.perChain, one.account, on, getAccessToken, queryClient],
   );
 
   /** Moves the quick-buy size ahead of the click (once a minute per chain at most); quiet on failure. */
