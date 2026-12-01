@@ -103,6 +103,9 @@ export function CoinOrderForm({
   const [trail, setTrail] = useState(10);
   const [dollars, setDollars] = useState("");
   const [pct, setPct] = useState(100);
+  // Buy the dip, then sell at a profit (founder 2026-12-01): on by default, +25% from the dip price.
+  const [thenTp, setThenTp] = useState(true);
+  const [tpPct, setTpPct] = useState(25);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
   const buying = kind === "dip";
@@ -124,8 +127,9 @@ export function CoinOrderForm({
     const lines: DraftLine[] = [];
     if (tp !== null) lines.push({ price: tp, kind: kind === "dip" ? "dip" : kind === "stopLoss" ? "stopLoss" : "takeProfit" });
     if (kind === "bracket" && sl !== null) lines.push({ price: sl, kind: "stopLoss" });
+    if (kind === "dip" && thenTp && tp !== null) lines.push({ price: tp * (1 + tpPct / 100), kind: "takeProfit" });
     setChartDrafts(chain, coin, kind === "trailing" || kind === "timed" ? null : lines);
-  }, [chain, coin, kind, tp, sl]);
+  }, [chain, coin, kind, tp, sl, thenTp, tpPct]);
   useEffect(() => () => setChartDrafts(chain, coin, null), [chain, coin]);
 
   // One balance (founder 2026-12-01: "why does it say more than cash ready?"): a dip order may spend cash from every
@@ -193,7 +197,11 @@ export function CoinOrderForm({
         setStop("");
         return;
       }
-      if (buying) await place([{ ...base, kind: "dip", amount: BigInt(Math.round(usd! * 1e6)) * BigInt(10) ** BigInt(cashDecimals - 6) + "", trigger: tp! }]);
+      if (buying) {
+        const [dipId] = await place([{ ...base, kind: "dip", amount: BigInt(Math.round(usd! * 1e6)) * BigInt(10) ** BigInt(cashDecimals - 6) + "", trigger: tp! }]);
+        // Its take profit waits on it: set from what the dip actually bought, at that price times the multiple.
+        if (thenTp && dipId) await place([{ ...base, kind: "takeProfit", after: dipId, multiple: 1 + tpPct / 100, pct: 100 }]);
+      }
       else if (kind === "trailing") await place([{ ...base, kind: "trailing", amount: sellAmount, trailPct: trail }]);
       else if (kind === "bracket") {
         const group = crypto.randomUUID();
@@ -202,7 +210,7 @@ export function CoinOrderForm({
           { ...base, kind: "stopLoss", amount: sellAmount, trigger: sl!, group },
         ]);
       } else await place([{ ...base, kind, amount: sellAmount, trigger: tp! }]);
-      setNote({ ok: true, text: "Order placed. Crux watches the price and trades for you, even with this page closed." });
+      setNote({ ok: true, text: buying && thenTp ? `Buy the dip placed, with its take profit at +${tpPct}% from the price it buys at. Crux does both, even with this page closed.` : "Order placed. Crux watches the price and trades for you, even with this page closed." });
       setTrigger("");
       setStop("");
     } catch (e) {
@@ -262,6 +270,35 @@ export function CoinOrderForm({
         />
       )}
       {kind === "bracket" && <Trigger label="Or sell if it falls to" value={stop} onChange={setStop} price={ref} range={RANGE.stopLoss} tone="down" from={dip ? "from the dip price" : undefined} />}
+      {buying && (
+        <div className="mt-3 rounded-lg border border-line-2 px-3 py-2.5">
+          <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-chrome">
+            <input type="checkbox" checked={thenTp} onChange={(e) => setThenTp(e.target.checked)} className="accent-[#5cc08c]" />
+            Then sell it all at a profit
+          </label>
+          {thenTp && (
+            <>
+              <div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-dim">
+                <span>Sell when it&rsquo;s up</span>
+                <span className="font-mono normal-case tracking-normal text-up">
+                  +{tpPct}% from the dip price{tp ? ` · ${fmtPrice(tp * (1 + tpPct / 100))}` : ""}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={5}
+                max={500}
+                step={1}
+                value={tpPct}
+                onChange={(e) => setTpPct(Number(e.target.value))}
+                aria-label="Take profit after the dip buy: slide to set how far up"
+                className="mt-2 w-full cursor-pointer accent-[#5cc08c]"
+              />
+              <p className="mt-1 text-[11px] text-dim">Set when the dip buy fills, from the price it actually bought at. Crux sells it for you, even with this page closed.</p>
+            </>
+          )}
+        </div>
+      )}
 
       <button
         type="button"
