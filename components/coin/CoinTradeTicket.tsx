@@ -21,6 +21,7 @@ import { buyClear, type BuyCheck } from "@/lib/buySafety";
 import { pnlOf, pnlText } from "@/lib/pnl";
 import { ShareTrade } from "@/components/coin/ShareTrade";
 import { setChartEntry } from "@/lib/chartEntry";
+import { useLivePrice } from "@/components/coin/livePriceContext";
 
 type Side = "buy" | "sell";
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -64,7 +65,10 @@ type Venue = {
  * (set in the gear: dollars to buy, shares of the bag to sell, slippage, one-click on or off), an amount box with what
  * it gets, and the result. Pointing at a button prepares that exact trade on the server, so the click only sends it.
  */
-function Ticket(v: Venue) {
+function Ticket(props: Venue) {
+  // Live: the coin page's latest-trade price (CoinTerminal), so what you hold and its profit move with every trade.
+  const live = useLivePrice();
+  const v = live !== undefined ? { ...props, price: live } : props;
   // The buy check: a trap is refused; warning signs are shown and must be accepted once ("Buy anyway").
   const [accepted, setAccepted] = useState(false);
   const [gate, setGate] = useState<{ run: () => void } | null>(null);

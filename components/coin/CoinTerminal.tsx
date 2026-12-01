@@ -22,6 +22,8 @@ import { kolIndex, kolName } from "@/lib/kols";
 import { useSavedWallets } from "@/hooks/useSavedWallets";
 import { chainOf, walletKey } from "@/lib/savedWallets";
 import { coinLinks, launchpadOf } from "@/lib/coinLinks";
+import { livePriceOf } from "@/lib/livePrice";
+import { LivePrice } from "@/components/coin/livePriceContext";
 
 type JupiterToken = { id: string; website?: string; twitter?: string; telegram?: string; discord?: string; launchpad?: string };
 
@@ -92,12 +94,16 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
   // The market sites date a coin by when its market was created; when it really started trading can differ (hooks/useTradingSince).
   const startedAt = useTradingSince(network, token, pool, stats.data?.createdAt);
   const s = useMemo(() => (stats.data ? { ...stats.data, createdAt: startedAt ?? stats.data.createdAt } : stats.data), [stats.data, startedAt]);
-  const price = coin?.price ?? s?.price;
+  const readPrice = coin?.price ?? s?.price;
+  const now = useNow();
+  // Live: the latest trade's price (the chart's feed), so the price, market cap and the panel's profit move each trade.
+  const price = livePriceOf(trades.data, readPrice, now);
   const symbol = coin?.symbol || "…";
   // The Crux pro chart takes a launch's shape; for another chain's coin it needs only the supply (for market-cap
   // units) and when trading began. Its candles and trades come from the coin's own pool (`remote`).
   const mcap = coin?.mcap ?? s?.mcap;
-  const supply = mcap !== undefined && price ? Math.round(mcap / price) : 0;
+  const supply = mcap !== undefined && readPrice ? Math.round(mcap / readPrice) : 0;
+  const liveMcap = supply > 0 && price ? supply * price : mcap;
   const since = s?.createdAt ? Math.floor(s.createdAt / 1000) : 0;
   const auction = useMemo<AuctionV2>(
     () => ({
@@ -120,7 +126,6 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
     [token, since, supply],
   );
   const remote = useMemo(() => ({ network, token }), [network, token]);
-  const now = useNow();
   // Wide screens: the coin list, the Buy/Sell panel and the trades area resize by their edges (kept per trader).
   const area = useRef<HTMLDivElement>(null);
   const areaHeight = useCallback(() => area.current?.clientHeight, []);
@@ -128,7 +133,7 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
 
   return (
     <TerminalShell>
-      <CoinBar network={network} token={token} coin={coin} price={price} stats={s ?? undefined} now={now} />
+      <CoinBar network={network} token={token} coin={coin} price={price} mcap={liveMcap} stats={s ?? undefined} now={now} />
       <SafetyStrip network={network} token={token} trades={trades.data ?? []} startedAt={startedAt} supply={supply} />
       <div
         className="flex min-h-0 flex-1 gap-px bg-line"
@@ -148,7 +153,7 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
         </section>
         <aside aria-label="Buy and sell" className="relative bg-panel p-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto">
           <PaneHandle edge="left" label="Resize the Buy and Sell panel" {...drag("side")} />
-          {trade}
+          <LivePrice.Provider value={price}>{trade}</LivePrice.Provider>
           {s && <Flow stats={s} />}
         </aside>
         <section aria-label="Trades and details" className="relative min-h-[260px] bg-void p-3 lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto">
@@ -171,12 +176,11 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
   );
 }
 
-function CoinBar({ network, token, coin, price, stats, now }: { network: ChartNetwork; token: string; coin: CoinFacts | null | undefined; price?: number; stats?: PoolStats; now: number }) {
+function CoinBar({ network, token, coin, price, mcap, stats, now }: { network: ChartNetwork; token: string; coin: CoinFacts | null | undefined; price?: number; mcap?: number; stats?: PoolStats; now: number }) {
   const [copied, setCopied] = useState(false);
   const jup = useQuery({ queryKey: ["jupiter-token", token], queryFn: () => jupiterToken(token), enabled: network === "solana", staleTime: 10 * 60_000, retry: 1 });
   const links = coinLinks(jup.data, stats?.info);
   const launchpad = launchpadOf({ network, token, dexId: stats?.dexId, jupiter: jup.data?.launchpad });
-  const mcap = coin?.mcap ?? stats?.mcap;
   const liquidity = stats?.liquidity ?? coin?.liquidity;
   const moves: [string, number | undefined][] = [
     ["5m", stats?.change.m5],
