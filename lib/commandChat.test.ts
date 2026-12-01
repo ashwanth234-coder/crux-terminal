@@ -332,3 +332,33 @@ test("Relaxed checks: asked for in words, and what they allow and never allow (l
   assert.equal(evmSafetyRefusal({ warnings: [], holders: 150, lpLockedPct: 40 }, false, true), "the money in its pool isn't locked (its creator could pull it)", "never relaxed");
   assert.equal(evmSafetyRefusal({ warnings: ["Honeypot"], holders: 500, lpLockedPct: 100 }, false, true), "warning signs in its code", "never relaxed");
 });
+
+test("a dip buy with no amount asks how much and keeps the dip and the exit (founder 2026-12-01)", () => {
+  const t = "0x43763504c30c109306dfb2def93e3aa4c8557777 buy this when it dips 33% and sell it with 30% profit";
+  const a = readMessage(t);
+  assert.ok(a.kind === "ask" && a.template && a.options?.length === 3);
+  if (a.kind !== "ask" || !a.template) return;
+  assert.equal(a.text, "How much 0x4376…7777 should I buy when it drops 33%?");
+  const plan = readMessage(a.template.replace("{}", "1"));
+  assert.ok(plan.kind === "plan");
+  if (plan.kind !== "plan") return;
+  assert.deepEqual(plan.steps.map((s) => s.kind), ["dip", "takeProfit"]);
+  assert.ok(plan.steps[0].kind === "dip" && plan.steps[0].usd === 1 && plan.steps[0].dropPct === 33);
+  assert.ok(plan.steps[1].kind === "takeProfit" && plan.steps[1].multiple === 1.3);
+});
+
+test("a buy 'when it dips 40% from its ATH' is a dip buy from the high, never a sell (live 2026-12-01)", () => {
+  const t = "buy 0x43763504c30c109306dfb2def93e3aa4c8557777 when it dips 40% from it's ATH and sell it with 30% profit";
+  const a = readMessage(t);
+  assert.ok(a.kind === "ask" && a.template);
+  if (a.kind !== "ask" || !a.template) return;
+  assert.equal(a.text, "How much 0x4376…7777 should I buy when it drops 40% from its all-time high?");
+  const plan = readMessage(a.template.replace("{}", "1"));
+  assert.ok(plan.kind === "plan");
+  if (plan.kind !== "plan") return;
+  assert.ok(plan.steps[0].kind === "dip" && plan.steps[0].fromHigh === true && plan.steps[0].dropPct === 40 && plan.steps[0].usd === 1);
+  assert.ok(plan.steps[1].kind === "takeProfit" && plan.steps[1].multiple === 1.3);
+  assert.ok(!plan.steps.some((s) => s.kind === "trailing" || s.kind === "sell" || s.kind === "stopLoss"), "no sells");
+  const sell = readMessage("sell all bonk when it drops 20% from its high");
+  assert.ok(sell.kind === "plan" && sell.steps[0].kind === "trailing", "selling from the high stays a trailing stop");
+});

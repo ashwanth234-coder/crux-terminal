@@ -17,7 +17,7 @@ export type TradeStep =
   | { kind: "stopLoss"; coin: string; dropPct: number; pct: number; chain?: CommandChain }
   | { kind: "trailing"; coin: string; trailPct: number; pct: number; chain?: CommandChain }
   /** Buy `usd` once the price falls `dropPct` under today's. */
-  | { kind: "dip"; coin: string; usd: number; dropPct: number; chain?: CommandChain }
+  | { kind: "dip"; coin: string; usd: number; dropPct: number; chain?: CommandChain; /** Measured from its all-time high, not today's price. */ fromHigh?: boolean }
   /** Sell `pct` once `afterSeconds` have passed (an order Crux keeps on its server: the page may close). */
   | { kind: "timedSell"; coin: string; afterSeconds: number; pct: number; chain?: CommandChain };
 
@@ -39,7 +39,7 @@ export const SLIPPAGE_RANGE = { min: 0.1, max: 50 } as const;
  */
 export type ParsedCommand =
   | { ok: true; steps: CommandStep[]; /** "with 5% slippage": for every trade in the command. */ slippagePct?: number }
-  | { ok: false; error: string; missing?: { what: "amount" | "coin"; clause: string; coin?: string }; /** The command as read (rewritten). */ text?: string };
+  | { ok: false; error: string; missing?: { what: "amount" | "coin"; clause: string; coin?: string; /** What follows the amount ("if it drops 33%"). */ then?: string }; /** The command as read (rewritten). */ text?: string };
 
 export const COMMAND_EXAMPLES = ["buy $5 of BONK", "sell all BT", "buy $10 of WIF and take profit at 2x", "stop loss 20% on BONK"];
 
@@ -120,7 +120,7 @@ function chainOf(s: string): CommandChain | undefined {
 /** A clause without its "on <chain>" (so the chain's name isn't read as the coin). */
 const withoutChain = (s: string) => s.replace(/\bon\s+(base|solana|sol|bnb|bsc|binance)\b/gi, " ");
 
-type Partial = { step?: TradeStep; needsCoin?: boolean; needsAmount?: string; error?: string };
+type Partial = { step?: TradeStep; needsCoin?: boolean; needsAmount?: string; amountThen?: string; error?: string };
 
 function readClause(raw: string, coin: string | null, chain: CommandChain | undefined): Partial {
   const s = withoutChain(raw).trim();
@@ -161,8 +161,10 @@ function readClause(raw: string, coin: string | null, chain: CommandChain | unde
   // Dip buy: "buy $10 of BONK if it drops 30%".
   const dip = lower.match(/\bbuy\b.*?\b(?:if|when|once) it (?:drops|dips|falls|goes down)\s*(?:by)?\s*(\d+(?:\.\d+)?)\s?%/);
   if (dip) {
-    if (dollars === null) return { error: "Say how much to buy, for example “buy $10 of BONK if it drops 30%”." };
-    return c ? { step: { kind: "dip", coin: c, usd: dollars, dropPct: num(dip[1]), chain } } : { needsCoin: true };
+    // No amount yet ("buy this when it dips 33%"): ask how much, keeping the dip (founder 2026-12-01).
+    if (dollars === null) return c ? { needsAmount: c, amountThen: ` if it drops ${num(dip[1])}%${/%\s*from\s+ath\b/.test(lower) ? " from ath" : ""}` } : { needsCoin: true };
+    const fromHigh = /%\s*from\s+ath\b/.test(lower);
+    return c ? { step: { kind: "dip", coin: c, usd: dollars, dropPct: num(dip[1]), chain, ...(fromHigh ? { fromHigh } : {}) } } : { needsCoin: true };
   }
 
   if (/\b(buy|ape|get|purchase|grab)\b/.test(lower)) {
@@ -206,7 +208,16 @@ export function normalizeTrade(input: string): string {
   s = s.replace(/\btrailing\s+(?:stop[- ]?loss|sl|stop)\b/gi, "trailing stop");
   s = s.replace(new RegExp(String.raw`\b(?:a\s+)?${N}\s?%\s+trailing(?:\s+stop)?\b`, "gi"), "trailing stop $1%");
   // ("trail 20%" in the sell's own clause, so "sell half bonk …" keeps its coin and share.)
-  s = s.replace(new RegExp(String.raw`\b(?:if|when|once)\s+it\s+${FALLS}\s+(?:by\s+)?${N}\s?%\s+(?:from|off|below)\s+(?:the\s+|its\s+|it'?s\s+)?(?:top|highs?|peak|ath|max|high\s+point)\b`, "gi"), "trail $1%");
+  // A buy "when it dips 40% from its ATH" is a dip buy measured from the high, never a trailing stop (which sells):
+  // live 2026-12-01 it turned a buy into "Sell all your Froggie if it falls 40% from its high".
+  s = s.replace(
+    new RegExp(String.raw`\b(?:if|when|once)\s+it\s+${FALLS}\s+(?:by\s+)?${N}\s?%\s+(?:from|off|below)\s+(?:the\s+|its\s+|it[’']?s\s+)?(?:all[- ]time[- ]high|top|highs?|peak|ath|max|high\s+point)\b`, "gi"),
+    (_m: string, p: string, at: number, all: string) => {
+      const before = all.slice(0, at).toLowerCase();
+      const buy = Math.max(before.lastIndexOf("buy"), before.lastIndexOf("ape"), before.lastIndexOf("purchase"));
+      return buy > before.lastIndexOf("sell") ? ` if it drops ${p}% from ath ` : `trail ${p}%`;
+    },
+  );
   // A stop loss "at -30%": the 30% (its minus is just how traders write a loss).
   s = s.replace(new RegExp(String.raw`\b(stop\s+loss|sl)\s+(?:at\s+|of\s+)?-\s?${N}\s?%`, "gi"), "$1 at $2%");
   // Stop loss with the coin in between: "stop loss bonk 30%", "sl on bonk at -30%", "tp bonk at 2x".
@@ -297,7 +308,7 @@ export function parseCommand(text: string): ParsedCommand {
       return fail({ error: `I didn't understand “${clause}”. Try: ${COMMAND_EXAMPLES.map((e) => `“${e}”`).join(", ")}.` });
     }
     if (r.needsCoin) return fail({ error: "Which coin? Type its name or paste its address.", missing: { what: "coin", clause } });
-    if (r.needsAmount) return fail({ error: `How much ${r.needsAmount} should I buy?`, missing: { what: "amount", clause, coin: r.needsAmount } });
+    if (r.needsAmount) return fail({ error: `How much ${r.needsAmount} should I buy?`, missing: { what: "amount", clause, coin: r.needsAmount, ...(r.amountThen ? { then: r.amountThen } : {}) } });
     const step = r.step!;
     coin = step.coin;
     steps.push(step);
@@ -316,6 +327,10 @@ export function parseCommand(text: string): ParsedCommand {
     merged.push(s);
   }
   if (merged.length > MAX_STEPS) return fail({ error: `At most ${MAX_STEPS} steps in one command.` });
+  // Never turn a buy into sells: a message that asks to buy and reads as no buy at all is asked again, not guessed.
+  if (/\b(?:buy|ape|purchase)\b/i.test(cleaned) && !merged.some((s) => s.kind === "buy" || s.kind === "dip")) {
+    return fail({ error: "You asked to buy, but I read only sells, so I stopped. Try “buy $10 of BONK if it drops 30%”." });
+  }
   for (const st of merged) {
     const bad = checkStep(st);
     if (bad) return fail({ error: bad });
@@ -365,7 +380,7 @@ export function describeStep(s: CommandStep, symbol = s.kind === "wait" ? "" : s
     case "trailing":
       return `Sell ${share(s.pct)} ${symbol} if it falls ${s.trailPct}% from its high`;
     case "dip":
-      return `Buy $${s.usd} of ${symbol} if it drops ${s.dropPct}%`;
+      return s.fromHigh ? `Buy $${s.usd} of ${symbol} once it's ${s.dropPct}% under its all-time high` : `Buy $${s.usd} of ${symbol} if it drops ${s.dropPct}%`;
     case "timedSell":
       return `Sell ${share(s.pct)} ${symbol} in ${spanText(s.afterSeconds)}${after === "dip" ? " after the dip buy" : ""} (Crux does it, even with this page closed)`;
     case "wait":

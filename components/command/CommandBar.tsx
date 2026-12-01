@@ -19,6 +19,7 @@ import { useCoinOrders, type PlaceCoinOrder } from "@/hooks/useCoinOrders";
 import { useSolanaTrading } from "@/hooks/useSolanaTrading";
 import { useWalletTrading } from "@/hooks/useBnbTrading";
 import { describeStep, waitText, type CommandStep, type TradeStep } from "@/lib/commandIntent";
+import { coinAth } from "@/lib/coinAth";
 import { askForCoin, BUY_SIZES, describeCopy, describeScan, fillTemplate, moneyShort, readMessage, RELAXED_SLIPPAGE_PCT, scanRuleFor, type ChatOption, type CopyRule, type Reply, type ScanRule } from "@/lib/commandChat";
 import { COPY_EVERY_MS, hasSold, holdingsOf, shortWallet, walletChanges, type Holdings } from "@/lib/walletCopy";
 import { CHAIN_NAME, findCoins, type FoundCoin, type LaunchLite } from "@/lib/commandCoins";
@@ -1709,7 +1710,12 @@ async function placeOrder(
   else if (s.kind === "takeProfit") order = { ...base, kind: "takeProfit", amount: String(await sellUnits()), trigger: price * s.multiple };
   else if (s.kind === "stopLoss") order = { ...base, kind: "stopLoss", amount: String(await sellUnits()), trigger: price * (1 - s.dropPct / 100) };
   else if (s.kind === "trailing") order = { ...base, kind: "trailing", amount: String(await sellUnits()), trailPct: s.trailPct };
-  else if (s.kind === "dip") order = { ...base, kind: "dip", amount: cashUnits(s.usd).toString(), trigger: price * (1 - s.dropPct / 100) };
+  else if (s.kind === "dip") {
+    // From its all-time high ("40% from its ATH"): the order waits at that price (fills now if it's already under).
+    const high = s.fromHigh ? await coinAth(c.chain, c.address) : price;
+    if (!high) throw new Error("Couldn't read this coin's all-time high, so nothing was placed. Try again in a minute.");
+    order = { ...base, kind: "dip", amount: cashUnits(s.usd).toString(), trigger: high * (1 - s.dropPct / 100) };
+  }
   else throw new Error("Not a price order.");
   const [id] = await place([order]);
   return { ok: true, text: s.kind === "timedSell" ? "Timed sell set. Crux sells it then, even with this page closed." : "Order placed. Crux watches the price and trades for you, even with this page closed.", orderId: id };

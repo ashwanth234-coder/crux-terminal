@@ -282,11 +282,14 @@ function readCommand(raw: string, template?: string): Reply {
   if (r.text) text = r.text;
   if (r.missing?.what === "amount" && r.missing.coin) {
     const coin = r.missing.coin;
+    const then = r.missing.then ?? "";
+    // A pasted address reads short in the question.
+    const shown = coin.length > 20 ? `${coin.slice(0, 6)}…${coin.slice(-4)}` : coin;
     return {
       kind: "ask",
-      text: `How much ${coin} should I buy?`,
-      options: BUY_SIZES.map((d) => ({ label: `$${d}`, command: text.replace(r.missing!.clause, `buy $${d} of ${coin}`) })),
-      template: text.replace(r.missing.clause, "buy $" + "{} of " + coin),
+      text: then ? `How much ${shown} should I buy when it drops${then.replace(/^ if it drops/, "").replace(/ from ath$/, " from its all-time high")}?` : `How much ${shown} should I buy?`,
+      options: BUY_SIZES.map((d) => ({ label: `$${d}`, command: text.replace(r.missing!.clause, `buy $${d} of ${coin}${then}`) })),
+      template: text.replace(r.missing.clause, "buy $" + "{} of " + coin + then),
     };
   }
   if (r.missing?.what === "coin") {
