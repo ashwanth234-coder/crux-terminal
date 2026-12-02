@@ -1533,6 +1533,7 @@ export function lastLookLine(look: ServerScan["lastLook"]): string | null {
 /** A scan Crux's server runs: how it's going, what it bought, or why it ended (refreshed every 10 s). */
 function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: () => void }) {
   const [now, setNow] = useState(() => Date.now());
+  const [askStop, setAskStop] = useState(false);
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 10_000);
     return () => clearInterval(t);
@@ -1550,19 +1551,27 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
             <p className="font-mono text-[12.5px] text-signal">
               {scan.status === "buying" ? `Found ${scan.coin?.symbol ?? "a coin"}: buying…` : `Crux is scanning · ${scan.looked} coins checked · ${left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min`} left`}
             </p>
-            {scan.status === "watching" && (
-              <button
-                type="button"
-                onClick={() => {
-                  // Easy to take for "close this card": the scan keeps running with the page closed, so ask first.
-                  if (window.confirm("Stop this scan? Crux will stop looking and won't buy anything.\n\nTo keep it running, just close this window instead.")) onStop();
-                }}
-                className={buttonClass("outline", "sm")}
-              >
+            {scan.status === "watching" && !askStop && (
+              // Easy to take for "close this card": the scan keeps running with the page closed, so ask first.
+              // Asked in the page, not with window.confirm, which freezes the whole page while it's open.
+              <button type="button" onClick={() => setAskStop(true)} className={buttonClass("outline", "sm")}>
                 Stop scanning
               </button>
             )}
           </div>
+          {scan.status === "watching" && askStop && (
+            <div className="mt-2 rounded-md border border-line-2 p-3">
+              <p className="text-[12.5px] text-chrome">Stop this scan? Crux will stop looking and won't buy anything. To keep it running, just close this window instead.</p>
+              <div className="mt-2 flex gap-2">
+                <button type="button" onClick={() => { setAskStop(false); onStop(); }} className={buttonClass("outline", "sm", "border-down/60 text-down hover:border-down")}>
+                  Yes, stop it
+                </button>
+                <button type="button" onClick={() => setAskStop(false)} className={buttonClass("outline", "sm")}>
+                  Keep scanning
+                </button>
+              </div>
+            </div>
+          )}
           {scan.status === "watching" && lastLookLine(scan.lastLook) && <p className="mt-1 text-[12px] text-chrome/80">{lastLookLine(scan.lastLook)}</p>}
           <p className="mt-1 text-[12px] text-muted">You can close this page: Crux keeps looking and tells you when it buys.</p>
         </div>
