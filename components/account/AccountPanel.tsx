@@ -7,6 +7,7 @@ import { waitForTransactionReceipt } from "wagmi/actions";
 import { buttonClass } from "@/components/ui/Button";
 import { Shell } from "@/components/launch/LaunchView";
 import { CrossChainDeposit } from "@/components/account/CrossChainDeposit";
+import { AddMoneyButton } from "@/components/account/AddMoney";
 import { useNow } from "@/hooks/useLaunchAuction";
 import { useAllLaunches } from "@/hooks/useLaunches";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
@@ -347,9 +348,27 @@ export function AccountPanel() {
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card title="Deposit" aside={<span className="font-mono text-[13px] text-chrome">{a.usdc !== null ? `$${fmtUsdc(a.usdc)}` : "…"} {USDC_WORD}</span>}>
-          {/* One box for every chain: Base Sepolia (a transfer, or the address to send to) and the cross-chain ones. */}
-          <CrossChainDeposit account={account} onOpened={a.refresh} base={{ balance: walletUsdc.data, busy: busy === "deposit", deposit }} />
+        <Card title={IS_TESTNET ? "Deposit" : "Savings Vault"} aside={<span className="font-mono text-[13px] text-chrome">{a.usdc !== null ? `$${fmtUsdc(a.usdc)}` : "…"} {USDC_WORD}</span>}>
+          {IS_TESTNET ? (
+            // One box for every chain: Base Sepolia (a transfer, or the address to send to) and the cross-chain ones.
+            <CrossChainDeposit account={account} onOpened={a.refresh} base={{ balance: walletUsdc.data, busy: busy === "deposit", deposit }} />
+          ) : (
+            // Mainnet: cash to trade with goes in through Add money (the login's wallets on every chain). The vault keeps
+            // money apart: it isn't spent on trades, and it only leaves to the bound wallet (founder 2026-12-02: a user
+            // sent $4.98 to the vault's address here and saw $0 at the top).
+            <>
+              <p className="text-[13px] text-muted">
+                Money here is kept apart: Crux doesn&apos;t trade with it, and it only leaves to your withdrawal wallet. To add cash you can trade with, use Add money.
+              </p>
+              <AddMoneyButton className="mt-3" />
+              <details className="mt-4 border-t border-line pt-4">
+                <summary className="cursor-pointer text-[12px] text-muted hover:text-chrome">Save in the vault instead</summary>
+                <div className="mt-3">
+                  <CrossChainDeposit account={account} onOpened={a.refresh} base={{ balance: walletUsdc.data, busy: busy === "deposit", deposit }} />
+                </div>
+              </details>
+            </>
+          )}
           <div>
             {wallet && (
               <>

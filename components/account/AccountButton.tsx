@@ -77,6 +77,8 @@ export function AccountButton() {
             {one.total !== null ? `$${fmtUsdc(one.total)}` : "…"}
             {/* Coins sent that aren't cash (SOL, ETH, BNB): said, never a silent $0. */}
             {otherUsd > 0 && <span className="text-[10.5px] text-signal">+${otherUsd.toFixed(2)} {one.other.length === 1 ? one.other[0].symbol : "coins"}</span>}
+            {/* Money in the Savings Vault: shown beside the cash, never a bare $0 (a user's $4.98 sat there, 2026-12-02). */}
+            {a.usdc !== null && a.usdc > BigInt(0) && <span className="text-[10.5px] text-dim">+${fmtUsdc(a.usdc)} vault</span>}
           </>
         )}
       </Link>
