@@ -411,12 +411,7 @@ export function AccountPanel() {
                 </div>
               )}
               <AddMoneyButton className="mt-3" />
-              <details className="mt-4 border-t border-line pt-4">
-                <summary className="cursor-pointer text-[12px] text-muted hover:text-chrome">Save in the vault instead</summary>
-                <div className="mt-3">
-                  <CrossChainDeposit account={account} onOpened={a.refresh} base={{ balance: walletUsdc.data, busy: busy === "deposit", deposit }} />
-                </div>
-              </details>
+              {/* No other way in: money goes in only through Add money, into trading cash (founder 2026-12-02). */}
             </>
           )}
           <div>
