@@ -76,6 +76,12 @@ export function rephrase(raw: string): string {
   let s = raw.trim().replace(/\s+/g, " ");
   // "buy 10 more (of it)": more of the coin the conversation is about.
   s = s.replace(/\bbuy\s+(?:\$\s?)?(\d+(?:\.\d+)?)\s*(?:\$|usd[ct]?|dollars?|bucks)?\s+more\b(?:\s+of\s+it)?/i, (_m, n: string) => `buy $${n} of it`);
+  // The coin after "when": "buy when bonk dips 30%", "buy $5 if <mint> drops 30%", "buy when bonk's market cap hits
+  // 30k" → "buy ($5 of) bonk when it(s) …" (live 2026-12-02: read as no condition at all).
+  s = s.replace(
+    new RegExp(String.raw`^buy\s+(?:(\$?\s?\d[\d,]*(?:\.\d+)?\s?(?:k|m)?\s?(?:\$|usd[ct]?|dollars?|bucks)?)\s+)?(when|if|once)\s+(?!(?:it|its|it's|the|price|market|mc|mcap)\b)${COIN}('s)?\s+(?=(?:market\s+cap|mcap|mc|price)\b|(?:dips?|drops?|falls?|goes|hits|reaches|is|gets|touches|crashes|tanks|dumps|pumps|rises|climbs)\b)`, "i"),
+    (_m: string, amt: string | undefined, w: string, c: string, poss: string | undefined) => `buy ${amt ? `${amt.trim()} of ` : ""}${c} ${w.toLowerCase()} ${poss ? "its" : "it"} `,
+  );
   // A target before the sell: "when it reaches 2x sell it", "once bonk hits 3x volume, dump it", "sell it when it gets
   // to 2x" → the take-profit order "sell … at 2x" (never a sell now). A "volume"/"profit" after the multiple is the
   // trader's way of saying the price target.

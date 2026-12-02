@@ -307,6 +307,64 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
     });
   }, []);
 
+  // The conversation, kept as is while the trader types: a keystroke redraws the box, not every card above it
+  // (Vercel flagged ~220 ms per key with 40 messages, 2026-12-02).
+  const chat = useMemo(
+    () => (
+      <>
+            {/* The coach: what it would look at in your coins (on for allowlisted logins with ASK_CRUX_COACH=on). */}
+            <CoachCards onCommand={send} />
+            {/* What was said before (this browser keeps it): text only, so nothing from before can run again. */}
+            {earlier.length > 0 && (
+              <details className="rounded-xl border border-line px-3 py-2 text-[12.5px] text-muted">
+                <summary className="cursor-pointer select-none text-dim">{`Earlier in this chat (${earlier.filter((l) => l.from === "you").length} messages)`}</summary>
+                <ul className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                  {earlier.map((l, i) => (
+                    <li key={i} className={l.from === "you" ? "text-chrome" : ""}>
+                      <span className="text-dim">{new Date(l.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · {l.from === "you" ? "You" : "Crux"}:</span> {l.text}
+                    </li>
+                  ))}
+                </ul>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEarlier([]);
+                    setMsgs((m) => m.slice(0, 1));
+                  }}
+                  className="mt-2 text-[12px] text-dim underline hover:text-chrome"
+                >
+                  Clear the chat&apos;s memory
+                </button>
+              </details>
+            )}
+            {msgs.map((m) =>
+              m.from === "you" ? (
+                <p key={m.id} className="ml-auto max-w-[85%] rounded-xl bg-tint/[0.06] px-3 py-2 text-[14px] text-chrome">
+                  {m.text}
+                </p>
+              ) : (
+                <div key={m.id} className="max-w-[95%] rounded-xl border border-line-2 px-3 py-2.5 text-[14px] text-chrome">
+                  {m.reply ? (
+                    <CruxReply
+                      reply={m.reply}
+                      onCommand={send}
+                      onBusy={(on) => markBusy(m.id, on)}
+                      // A coin it can't find: the next message (its address) takes the coin word's place in this command.
+                      onMissingCoin={(word) => m.command && setTemplate(askForCoin(m.command, word))}
+                      // A scan's coin becomes "it" for the next message ("when it hits 2x sell it").
+                      onCoin={(coin) => (lastCoin.current = coin)}
+                    />
+                  ) : (
+                    <Said text={m.text ?? ""} options={m.options} onCommand={send} />
+                  )}
+                </div>
+              ),
+            )}
+      </>
+    ),
+    [msgs, earlier, send, markBusy],
+  );
+
   return (
     <DeskFrame
       page={page}
@@ -324,54 +382,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
       }
     >
       <div className={`flex flex-col gap-3 overflow-y-auto pr-1 ${page ? "max-h-[max(360px,calc(100svh-360px))] min-h-[300px]" : "mt-4 max-h-[min(60svh,560px)]"}`}>
-        {/* The coach: what it would look at in your coins (on for allowlisted logins with ASK_CRUX_COACH=on). */}
-        <CoachCards onCommand={send} />
-        {/* What was said before (this browser keeps it): text only, so nothing from before can run again. */}
-        {earlier.length > 0 && (
-          <details className="rounded-xl border border-line px-3 py-2 text-[12.5px] text-muted">
-            <summary className="cursor-pointer select-none text-dim">{`Earlier in this chat (${earlier.filter((l) => l.from === "you").length} messages)`}</summary>
-            <ul className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
-              {earlier.map((l, i) => (
-                <li key={i} className={l.from === "you" ? "text-chrome" : ""}>
-                  <span className="text-dim">{new Date(l.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · {l.from === "you" ? "You" : "Crux"}:</span> {l.text}
-                </li>
-              ))}
-            </ul>
-            <button
-              type="button"
-              onClick={() => {
-                setEarlier([]);
-                setMsgs((m) => m.slice(0, 1));
-              }}
-              className="mt-2 text-[12px] text-dim underline hover:text-chrome"
-            >
-              Clear the chat&apos;s memory
-            </button>
-          </details>
-        )}
-        {msgs.map((m) =>
-          m.from === "you" ? (
-            <p key={m.id} className="ml-auto max-w-[85%] rounded-xl bg-tint/[0.06] px-3 py-2 text-[14px] text-chrome">
-              {m.text}
-            </p>
-          ) : (
-            <div key={m.id} className="max-w-[95%] rounded-xl border border-line-2 px-3 py-2.5 text-[14px] text-chrome">
-              {m.reply ? (
-                <CruxReply
-                  reply={m.reply}
-                  onCommand={send}
-                  onBusy={(on) => markBusy(m.id, on)}
-                  // A coin it can't find: the next message (its address) takes the coin word's place in this command.
-                  onMissingCoin={(word) => m.command && setTemplate(askForCoin(m.command, word))}
-                  // A scan's coin becomes "it" for the next message ("when it hits 2x sell it").
-                  onCoin={(coin) => (lastCoin.current = coin)}
-                />
-              ) : (
-                <Said text={m.text ?? ""} options={m.options} onCommand={send} />
-              )}
-            </div>
-          ),
-        )}
+        {chat}
         <div ref={end} />
       </div>
       <form
@@ -1561,7 +1572,7 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
           </div>
           {scan.status === "watching" && askStop && (
             <div className="mt-2 rounded-md border border-line-2 p-3">
-              <p className="text-[12.5px] text-chrome">Stop this scan? Crux will stop looking and won't buy anything. To keep it running, just close this window instead.</p>
+              <p className="text-[12.5px] text-chrome">Stop this scan? Crux will stop looking and won&apos;t buy anything. To keep it running, just close this window instead.</p>
               <div className="mt-2 flex gap-2">
                 <button type="button" onClick={() => { setAskStop(false); onStop(); }} className={buttonClass("outline", "sm", "border-down/60 text-down hover:border-down")}>
                   Yes, stop it

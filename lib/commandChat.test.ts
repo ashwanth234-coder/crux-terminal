@@ -391,3 +391,15 @@ test("a wallet is never a coin: an address with no code is a wallet (EIP-7702 de
   assert.equal(kindOfCode(`0xef0100${"ab".repeat(20)}`), "wallet");
   assert.equal(kindOfCode("0x6080604052348015600f57600080fd5b50"), "coin");
 });
+
+test("live 2026-12-02: the coin can come after 'when' ('buy when <coin> dips 30%')", () => {
+  const MINT = "FiZoArfghnSgPHbzbTSFtBJnn9nWEYZc4uJAp8vmpump";
+  const r = readMessage(`buy when ${MINT} dips 30% and sell it with 30% profit`) as { kind: string; options?: { command: string }[] };
+  assert.equal(r.kind, "ask");
+  assert.equal(r.options![0].command, `buy $5 of ${MINT} if it drops 30% and sell it with 30% profit`);
+  const p = readMessage(`buy $5 when ${MINT} dips 30%`) as { kind: string; steps: { kind: string; dropPct: number }[] };
+  assert.equal(p.kind, "plan");
+  assert.deepEqual([p.steps[0].kind, p.steps[0].dropPct], ["dip", 30]);
+  assert.equal(readMessage("buy when BONK dips 30%").kind, "ask");
+  assert.match(JSON.stringify(readMessage(`buy when ${MINT}'s market cap hits 30k`)), /at 30k mcap/);
+});
