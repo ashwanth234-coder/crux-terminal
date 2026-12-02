@@ -5,8 +5,8 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { isAddress } from "viem";
 import { PHASE_WORDS } from "@/lib/phaseWords";
-import { fmtPrice, isSolanaAddress, searchSolanaCoins } from "@/lib/solanaCoins";
-import { chainOf0x, searchBaseCoins, searchBnbCoins, searchRobinhoodCoins } from "@/lib/bnbCoins";
+import { fmtPrice, isSolanaAddress, searchSolanaCoins, solanaCoin } from "@/lib/solanaCoins";
+import { chainOf0x, coinsByAddress, searchBaseCoins, searchBnbCoins, searchRobinhoodCoins } from "@/lib/bnbCoins";
 import { findShowcase, showcasePath } from "@/lib/showcase";
 
 export type Hit = { key: string; version: number; auctionId: number; token: string; pool: string | null; name: string; symbol: string; phase: string };
@@ -94,9 +94,40 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
     enabled: wanted && !direct && q.replace(/^\$/, "").length >= 2,
     staleTime: 60_000,
   });
+  // A pasted address: the coin is looked up and shown as a row to click (founder 2026-12-02: show it, don't jump).
+  const pastedCoin = useQuery({
+    queryKey: ["address-coin", q.toLowerCase()],
+    enabled: wanted && direct !== null && !showcase,
+    staleTime: 60_000,
+    retry: 1,
+    queryFn: async (): Promise<Row[]> => {
+      if (isSolanaAddress(q)) {
+        const c = await solanaCoin(q);
+        return c ? [{ key: `sol:${q}`, href: `/sol/${q}`, symbol: c.symbol || "COIN", name: c.name, chain: "Solana", right: c.price !== undefined ? fmtPrice(c.price) : "" }] : [];
+      }
+      const found = await coinsByAddress(q);
+      return found.map(({ chain, coin: c }) => ({
+        key: `${chain}:${q}`,
+        href: chain === "bsc" ? `/bnb/${q}` : chain === "robinhood" ? `/rh/${q}` : `/token/${q}`,
+        symbol: c.symbol || "COIN",
+        name: c.name,
+        chain: chain === "bsc" ? "BNB" : chain === "robinhood" ? "Robinhood" : "Base",
+        right: c.price !== undefined ? fmtPrice(c.price) : "",
+      }));
+    },
+  });
+  const short = `${q.slice(0, 6)}…${q.slice(-4)}`;
+  // Not found (a brand-new coin, or the lookup is busy): still a row to open it, its chain guessed as before.
+  const directRows: Row[] = showcase
+    ? [{ key: "showcase", href: showcasePath(showcase), symbol: showcase.symbol, name: showcase.name, chain: "Base", right: "" }]
+    : pastedCoin.data && pastedCoin.data.length > 0
+      ? pastedCoin.data
+      : pastedCoin.isFetching
+        ? []
+        : [{ key: "open", href: "", symbol: short, name: "Open this coin", chain: isSolanaAddress(q) ? "Solana" : "Base", right: "" }];
   const cruxTokens = new Set((feed.data ?? []).map((h) => h.token.toLowerCase()));
   const hits: Row[] = direct
-    ? []
+    ? directRows
     : [
         ...search(feed.data ?? [], q).map((h) => ({
           key: h.key,
@@ -158,9 +189,10 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
     const chain = await chainOf0x(address);
     go(chain === "bnb" ? `/bnb/${address}` : chain === "robinhood" ? `/rh/${address}` : `/token/${address}`);
   };
+  const pick = (h: Row) => (h.href ? go(h.href) : void goAddress(q));
   const submit = () => {
-    if (direct) void goAddress(q);
-    else if (hits[active]) go(hits[active].href);
+    if (hits[active]) pick(hits[active]);
+    else if (direct) void goAddress(q);
   };
 
   return (
@@ -185,14 +217,6 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
           placeholder="Search or paste a coin address"
           value={value}
           autoFocus={autoFocus}
-          onPaste={(e) => {
-            // A pasted contract address opens its coin at once: no list, no Enter.
-            const pasted = addressIn(e.clipboardData.getData("text")) ?? e.clipboardData.getData("text").trim();
-            if (isAddress(pasted, { strict: false }) || isSolanaAddress(pasted)) {
-              e.preventDefault();
-              void goAddress(pasted);
-            }
-          }}
           onFocus={() => {
             setWanted(true);
             setOpen(true);
@@ -231,15 +255,15 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
         </button>
       </form>
 
-      {open && q.length > 0 && (direct || hits.length > 0 || feed.isFetching || solana.isFetching || bnb.isFetching || baseCoins.isFetching || rhCoins.isFetching || feed.data) && (
+      {open && q.length > 0 && (direct || hits.length > 0 || pastedCoin.isFetching || feed.isFetching || solana.isFetching || bnb.isFetching || baseCoins.isFetching || rhCoins.isFetching || feed.data) && (
         <ul
           id={`${uid}-list`}
           role="listbox"
           className="absolute right-0 top-[calc(100%+6px)] z-50 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-lg border border-line-2 bg-panel shadow-xl"
         >
-          {direct ? (
-            <li className="px-3 py-2.5 text-[12px] text-muted">
-              Press Enter to open <span className="font-mono text-chrome">{`${q.slice(0, 6)}…${q.slice(-4)}`}</span>
+          {direct && hits.length === 0 ? (
+            <li className="px-3 py-2.5 text-[12px] text-dim">
+              Looking up <span className="font-mono text-chrome">{short}</span>…
             </li>
           ) : hits.length > 0 ? (
             hits.map((h, i) => (
@@ -250,7 +274,7 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
                 aria-selected={i === active}
                 onMouseDown={(e) => e.preventDefault()}
                 onMouseEnter={() => setActive(i)}
-                onClick={() => go(h.href)}
+                onClick={() => pick(h)}
                 className={`flex cursor-pointer items-center justify-between gap-3 px-3 py-2 ${i === active ? "bg-tint/[0.04]" : ""}`}
               >
                 <span className="min-w-0 truncate">
@@ -274,7 +298,7 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
 
 /**
  * Search on a phone (or any screen too narrow for the header's box): a search button that opens a full-width search
- * bar under the header. Pasting an address there opens the coin straight away, as on desktop.
+ * bar under the header. Pasting an address there shows the coin to tap, as on desktop.
  */
 export function MobileSearch({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState(false);

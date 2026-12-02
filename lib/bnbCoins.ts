@@ -60,6 +60,19 @@ export async function searchBnbCoins(q: string, limit = 4, chainId: DexChain = "
     .slice(0, limit);
 }
 
+/** A pasted 0x address: the coin on each chain that has a market for it (one DexScreener read; Base, BNB Chain, Robinhood Chain). */
+export async function coinsByAddress(address: string): Promise<{ chain: DexChain; coin: BnbCoin }[]> {
+  const r = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${address}`);
+  if (!r.ok) throw new Error(`coin lookup ${r.status}`);
+  const pairs = ((await r.json()) as { pairs?: Pair[] }).pairs ?? [];
+  const out: { chain: DexChain; coin: BnbCoin }[] = [];
+  for (const chain of ["base", "bsc", "robinhood"] as const) {
+    const hit = coinsOf(pairs, chain).find((c) => c.address.toLowerCase() === address.toLowerCase());
+    if (hit) out.push({ chain, coin: hit });
+  }
+  return out;
+}
+
 /** One coin's facts by its address on BNB Chain, or null when no BNB Chain market has it. */
 export async function bnbCoin(address: string, chainId: DexChain = "bsc"): Promise<BnbCoin | null> {
   const r = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${address}`);
