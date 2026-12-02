@@ -23,6 +23,7 @@ import {
   type WithdrawNetwork,
 } from "@/lib/account";
 import { ExportWallets } from "@/components/account/ExportWallets";
+import { WithdrawBalance } from "@/components/account/WithdrawBalance";
 import { TESTNET, TESTNET_EXPLORER } from "@/lib/chains";
 import { FACTORY, FACTORY_V2, FACTORY_V3, FACTORY_V4, FACTORY_V5, FACTORY_V6, FACTORY_V7, FACTORY_V8, TESTNET_USDC } from "@/lib/intents";
 import { fmtTokens, fmtUsdc, formatRemaining } from "@/lib/launch";
@@ -151,6 +152,12 @@ export function AccountPanel() {
     const bad = typed !== "" && (!choice || choice === a.owner);
     return (
       <Frame label={a.label} onLogout={() => void a.logout()}>
+        {/* The one balance can be withdrawn without a Savings Vault. */}
+        {!IS_TESTNET && (
+          <div className="mx-auto mb-6 max-w-[560px]">
+            <WithdrawBalance />
+          </div>
+        )}
         <section className="mx-auto max-w-[560px] rounded-xl border border-line p-6">
           <h2 className="text-[17px] font-medium text-chrome">Create your Crux account</h2>
           {/* Which login key was checked for an earlier account, so "I had one" can be told apart from a different key. */}
@@ -329,6 +336,9 @@ export function AccountPanel() {
           </div>
         </section>
       ))}
+
+      {/* Mainnet: withdraw from the one balance (every chain) to the bound wallet; the Vault's own withdraw is below. */}
+      {!IS_TESTNET && <WithdrawBalance />}
 
       {(error || notice) && (
         <p role="status" className={`rounded-lg border px-4 py-3 text-[13px] ${error ? "border-down/50 text-down" : "border-up/40 text-up"}`}>
