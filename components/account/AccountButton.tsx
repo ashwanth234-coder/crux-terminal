@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { useSolanaAutoDeposit } from "@/hooks/useSolanaAutoDeposit";
+import { useVaultSweep } from "@/hooks/useVaultSweep";
 import { useOneBalance } from "@/hooks/useSolanaTrading";
 import { AddMoneyButton } from "@/components/account/AddMoney";
 import { OrderActivity } from "@/components/account/OrderActivity";
@@ -20,6 +21,8 @@ export function AccountButton() {
   const a = useCruxAccount();
   // USDC landing on the login's Solana address moves into the account by itself (mounted here: the header is on every page).
   const moving = useSolanaAutoDeposit();
+  // Savings Vault money becomes trading cash by itself when the vault pays out to the login's own wallet.
+  const sweep = useVaultSweep();
   // One balance: Base, Solana and BNB Chain cash plus the Protected Savings Vault (useOneBalance). On Base Sepolia the
   // vault's is test money and the rest real, so they're shown apart (never added).
   const one = useOneBalance();
@@ -78,7 +81,11 @@ export function AccountButton() {
             {/* Coins sent that aren't cash (SOL, ETH, BNB): said, never a silent $0. */}
             {otherUsd > 0 && <span className="text-[10.5px] text-signal">+${otherUsd.toFixed(2)} {one.other.length === 1 ? one.other[0].symbol : "coins"}</span>}
             {/* Money in the Savings Vault: shown beside the cash, never a bare $0 (a user's $4.98 sat there, 2026-12-02). */}
-            {a.usdc !== null && a.usdc > BigInt(0) && <span className="text-[10.5px] text-dim">+${fmtUsdc(a.usdc)} vault</span>}
+            {sweep.kind === "moving" ? (
+              <span className="animate-pulse text-[10.5px] text-signal">+${fmtUsdc(sweep.usdc)} moving in</span>
+            ) : (
+              a.usdc !== null && a.usdc > BigInt(0) && <span className="text-[10.5px] text-dim">+${fmtUsdc(a.usdc)} vault</span>
+            )}
           </>
         )}
       </Link>

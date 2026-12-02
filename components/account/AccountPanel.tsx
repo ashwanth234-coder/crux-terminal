@@ -8,6 +8,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { Shell } from "@/components/launch/LaunchView";
 import { CrossChainDeposit } from "@/components/account/CrossChainDeposit";
 import { AddMoneyButton } from "@/components/account/AddMoney";
+import { sweepsToTrading } from "@/lib/vaultSweep";
 import { useNow } from "@/hooks/useLaunchAuction";
 import { useAllLaunches } from "@/hooks/useLaunches";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
@@ -358,7 +359,11 @@ export function AccountPanel() {
             // sent $4.98 to the vault's address here and saw $0 at the top).
             <>
               <p className="text-[13px] text-muted">
-                Money here is kept apart: Crux doesn&apos;t trade with it, and it only leaves to your withdrawal wallet. To add cash you can trade with, use Add money.
+                {sweepsToTrading(a.owner, a.withdrawalAddress)
+                  ? "Money that lands here moves into your trading cash by itself (free), so you can trade with it. To add cash, use Add money."
+                  : a.withdrawalAddress
+                    ? `Money here can only go to your withdrawal wallet ${short(a.withdrawalAddress)}, so Crux can't trade with it. To trade with it, withdraw it there and send it back with Add money. To add cash, use Add money.`
+                    : "To add cash you can trade with, use Add money."}
               </p>
               <AddMoneyButton className="mt-3" />
               <details className="mt-4 border-t border-line pt-4">
