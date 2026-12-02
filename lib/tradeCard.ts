@@ -1,4 +1,5 @@
 import { CRUX_MARK_PATH } from "@/components/site/Logo";
+import { drawAvatar } from "@/lib/avatars";
 
 /**
  * A trade as a shareable picture (1200×675, X's large card size), drawn in the browser from the trader's own numbers:
@@ -14,6 +15,8 @@ export type TradeCard = {
   facts: [string, string][];
   /** When it closed (an open trade: now, when the picture is made). */
   at?: number;
+  /** Who traded it: the login's public name and pixel avatar (lib/avatars), when it picked one. */
+  trader?: { name: string; avatar: number };
 };
 
 export const pctText = (pct: number) => `${pct >= 0 ? "+" : "−"}${Math.abs(pct) >= 1000 ? Math.abs(pct).toFixed(0) : Math.abs(pct).toFixed(1)}%`;
@@ -81,6 +84,24 @@ export async function drawTradeCard(c: TradeCard): Promise<Blob> {
   g.fillText(pctText(c.pnl.pct), 64, 370);
   g.font = font(44, 600);
   g.fillText(usdText(c.pnl.usd), 72, 470);
+
+  // Who traded it: the pixel avatar and @name, right of the coin.
+  if (c.trader) {
+    const size = 72;
+    const ax = W - 72 - size;
+    const ay = 230 - size / 2;
+    g.save();
+    g.beginPath();
+    g.arc(ax + size / 2, ay + size / 2, size / 2, 0, Math.PI * 2);
+    g.clip();
+    drawAvatar(g, c.trader.avatar, ax, ay, size);
+    g.restore();
+    g.textAlign = "right";
+    g.fillStyle = "#f5f3ee";
+    g.font = font(30, 600);
+    g.fillText(`@${c.trader.name}`, ax - 18, 230);
+    g.textAlign = "left";
+  }
 
   // The two facts, the date and the address.
   g.font = font(24, 500);

@@ -10,6 +10,9 @@ import { AddMoneyButton } from "@/components/account/AddMoney";
 import { OrderActivity } from "@/components/account/OrderActivity";
 import { fmtUsdc } from "@/lib/launch";
 import { describeOther } from "@/lib/otherMoney";
+import { Avatar } from "@/components/account/Avatar";
+import { FirstLoginProfile } from "@/components/account/ProfileDialog";
+import { useProfile } from "@/hooks/useProfile";
 
 const noopSubscribe = () => () => {};
 
@@ -26,6 +29,8 @@ export function AccountButton() {
   // One balance: Base, Solana and BNB Chain cash plus the Protected Savings Vault (useOneBalance). On Base Sepolia the
   // vault's is test money and the rest real, so they're shown apart (never added).
   const one = useOneBalance();
+  // The public name and avatar the login picked (the first-login dialog asks once).
+  const { profile } = useProfile();
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const base = "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-[4px] border px-3 text-[11px] font-medium transition-colors duration-200";
 
@@ -41,6 +46,7 @@ export function AccountButton() {
   const otherUsd = one.other.reduce((t, c) => t + c.usd, 0);
   return (
     <span className="inline-flex items-center gap-2">
+      <FirstLoginProfile />
       {/* Every trade Crux made for this login while it wasn't looking (the header is on every page). */}
       <OrderActivity />
       {/* Add money sits beside the balance, wherever the balance is shown. */}
@@ -58,6 +64,13 @@ export function AccountButton() {
               }`
         }
       >
+        {profile && (
+          // Off on phone widths, where the header is already full.
+          <span className="hidden items-center gap-1.5 font-sans sm:inline-flex" title={profile.name ? `@${profile.name}` : undefined}>
+            <Avatar n={profile.avatar} size={20} />
+            {profile.name && <span className="hidden max-w-[120px] truncate text-[11.5px] normal-case tracking-normal text-chrome xl:inline">@{profile.name}</span>}
+          </span>
+        )}
         <span className={`h-1.5 w-1.5 rounded-full ${moving.kind === "moving" ? "animate-pulse bg-signal" : protectedNow ? "bg-up" : "bg-down"}`} aria-hidden="true" />
         {/* Says what it opens: the CRUX Account page (balance, deposit, withdraw, holdings, creator rewards). */}
         <span className="hidden font-sans uppercase tracking-[0.14em] text-dim min-[1800px]:inline">Account</span>

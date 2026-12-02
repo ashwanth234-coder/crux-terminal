@@ -14,6 +14,11 @@ export type TestOverrides = {
   account?: { ownerKey: Hex; account: Address; withdrawalAddress: Address; usdc: bigint };
   /** A graduated launch's market, by token address (lowercase). */
   market?: Record<string, { reserves: PoolReserves; decimals: number; listed: boolean; protected?: boolean; protectedUntil?: number }>;
+  /**
+   * The login's public profile (hooks/useProfile), kept in the page instead of Crux's server: null shows the
+   * first-login dialog. `socials`: the social logins Privy would let it link.
+   */
+  profile?: { profile: { name: string | null; avatar: number; socials: Record<string, string>; skipped: boolean; updatedAt: number } | null; socials?: ("twitter" | "discord" | "telegram")[] };
 };
 
 declare global {
@@ -24,5 +29,18 @@ declare global {
 
 export function testOverride<K extends keyof TestOverrides>(key: K): TestOverrides[K] | undefined {
   if (!TEST_BUILD || typeof window === "undefined") return undefined;
+  // A hand check in a test build can set them in localStorage ("__cruxTest", JSON; the account's usdc as a string).
+  if (!window.__cruxTest) {
+    try {
+      const raw = localStorage.getItem("__cruxTest");
+      if (raw) {
+        const t = JSON.parse(raw) as TestOverrides & { account?: { usdc: string | bigint } };
+        if (t.account) t.account.usdc = BigInt(t.account.usdc);
+        window.__cruxTest = t;
+      }
+    } catch {
+      // No storage: no stand-ins.
+    }
+  }
   return window.__cruxTest?.[key];
 }

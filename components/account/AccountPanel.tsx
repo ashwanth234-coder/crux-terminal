@@ -26,6 +26,9 @@ import {
 } from "@/lib/account";
 import { ExportWallets } from "@/components/account/ExportWallets";
 import { WithdrawBalance } from "@/components/account/WithdrawBalance";
+import { Avatar } from "@/components/account/Avatar";
+import { ProfileDialog } from "@/components/account/ProfileDialog";
+import { useProfile } from "@/hooks/useProfile";
 import { TESTNET, TESTNET_EXPLORER } from "@/lib/chains";
 import { FACTORY, FACTORY_V2, FACTORY_V3, FACTORY_V4, FACTORY_V5, FACTORY_V6, FACTORY_V7, FACTORY_V8, TESTNET_USDC } from "@/lib/intents";
 import { fmtTokens, fmtUsdc, formatRemaining } from "@/lib/launch";
@@ -708,6 +711,28 @@ function AddressField({ value, onChange, invalid, wallet, onConnect }: { value: 
   );
 }
 
+/** The login's public name and avatar, with Edit (the same dialog as the first login's). */
+function ProfileChip() {
+  const { profile, known } = useProfile();
+  const [editing, setEditing] = useState(false);
+  if (!known) return null;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setEditing(true)}
+        title="Change your name and avatar"
+        className="inline-flex items-center gap-2 rounded-full border border-line-2 py-1 pl-1 pr-3 text-[12.5px] text-chrome hover:border-chrome/50"
+      >
+        <Avatar n={profile?.avatar ?? 0} size={26} />
+        {profile?.name ? <span className="font-mono">@{profile.name}</span> : <span className="text-muted">Pick your name</span>}
+        <span className="text-[11px] text-dim">Edit</span>
+      </button>
+      {editing && <ProfileDialog mode="edit" onClose={() => setEditing(false)} />}
+    </>
+  );
+}
+
 function Frame({ children, label, onLogout }: { children: ReactNode; label?: string | null; onLogout?: () => void }) {
   return (
     <Shell mode="live">
@@ -719,6 +744,7 @@ function Frame({ children, label, onLogout }: { children: ReactNode; label?: str
           </div>
           {onLogout && (
             <div className="flex items-center gap-3 text-[12px] text-muted">
+              <ProfileChip />
               {label && <span className="font-mono">{label}</span>}
               <button type="button" onClick={onLogout} className={buttonClass("ghost", "sm")}>
                 Log out
