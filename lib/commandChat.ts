@@ -1,6 +1,6 @@
 import { parseCommand, plainSymbols, withoutFiller, type CommandChain, type CommandStep } from "./commandIntent.ts";
 import { NEAR_GRADUATION_PCT } from "./pumpCurve.ts";
-import { deslang } from "./traderSlang.ts";
+import { deslang, normalizeShorthand } from "./traderSlang.ts";
 import { fixTypos, hasPronoun, numberWords, readCoinQuestion, rephrase, withCoin } from "./understand.ts";
 import { readOffTrack, tooMuch } from "./offTrack.ts";
 import { asksAlertList, readAlert, type AlertAsk } from "./deskAlert.ts";
@@ -158,7 +158,7 @@ export function readQuestion(raw: string): Reply | null {
   if (!/^what (do|did) i\b/.test(t) && /\b(buy|ape|sell|dump|scan|snipe|copy|follow|take profit|stop loss|tp|sl|trail(?:ing)?)\b|\bcut\s+(?:my\s+)?loss/.test(t)) return null;
   if (/\b(my|open|show|list|see|check)\s+(my\s+)?(open\s+)?orders\b/.test(t) || /^orders$/.test(t)) return { kind: "orders", cancel: false };
   if (
-    /\bwhat (do|did) i (hold|have|own|buy|bought)\b|\bhow am i doing\b|\bhow('?s| is| are) my\b|\bmy (coins|bags?|holdings|portfolio|positions|pnl|p&l|p\/l|profits?|losses)\b|^(portfolio|holdings|positions|pnl|bags?)$/.test(t)
+    /\bwhat (do|did) i (hold|have|own|buy|bought)\b|\bwhat (am i|i'?m) (holding|in)\b|\bwhat('?s| is) in my bags?\b|\bshow (me )?my (bags?|holdings|coins|positions)\b|\bhow am i doing\b|\bhow('?s| is| are) my\b|\bmy (coins|bags?|holdings|portfolio|positions|pnl|p&l|p\/l|profits?|losses)\b|^(portfolio|holdings|positions|pnl|bags?)$/.test(t)
   )
     return { kind: "portfolio" };
   if (/\b(trending|what'?s hot|hot coins|top (coins|movers|gainers)|what'?s (pumping|moving|up)|movers|gainers)\b/.test(t)) {
@@ -195,8 +195,21 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
     }
     return readCommand(raw, template);
   }
-  // Typos and number words first, then everyday phrasing into the plain commands.
-  const said = rephrase(numberWords(fixTypos(raw.trim())));
+  // Typos, trader shorthand and number words first, then everyday phrasing into the plain commands.
+  const said = rephrase(numberWords(normalizeShorthand(fixTypos(raw.trim()))));
+  // Not yet, said plainly (never quietly dropped or turned into something else):
+  // a creator-sell alert on any coin (it's on for the coins Crux Desk buys and watches for you)…
+  if (/\b(?:alert|tell|notify|ping|warn|let)\b.*\b(?:creator|dev|deployer)\s+(?:sells?|sold|dumps?|dumped|selling|dumping)\b/i.test(said)) {
+    return { kind: "error", text: "An alert when the creator sells is on for coins Crux Desk buys for you (pick a plan or “Just watch”). For any other coin it isn't ready yet; a price alert works: “tell me if BONK drops 20%”." };
+  }
+  // …selling every coin in profit at once…
+  if (/\bsell\s+(?:all|every|each)\s+(?:of\s+)?(?:my\s+)?(?:coins?|bags?|tokens?|positions?|winners)\b(?:\s+(?:in|that are in|which are in)\s+(?:profit|the green|green))?/i.test(said) || /\bsell\s+(?:all\s+)?(?:my\s+)?(?:winners|coins in profit|green (?:coins|bags))\b/i.test(said)) {
+    return { kind: "error", text: "Selling several coins in one go isn't ready yet. Open your coins and sell each one, like “sell all BONK”.", options: [{ label: "What do I hold?", command: "what do I hold" }] };
+  }
+  // …and scans on Robinhood Chain (the server scans Solana, Base and BNB Chain).
+  if (isScan(said) && /\b(?:rh|robinhood)\b/i.test(said) && !/\b(0x[a-fA-F0-9]{40})\b/.test(said)) {
+    return { kind: "error", text: "Scans don't cover Robinhood Chain yet: Solana, Base and BNB Chain only. Say “… on base” instead, or paste an RH coin's address to trade it.", options: [{ label: "What's trending on RH?", command: "what's trending on robinhood" }] };
+  }
   // Price alerts read before chat and trades ("tell me when…" isn't a question about a coin).
   if (asksAlertList(raw)) return { kind: "alerts" };
   if (readAlert(raw)) {
@@ -224,6 +237,11 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
   // "buy 20 of it", "sell half of this": the coin the conversation was about. Not in a scan: there "it" is the coin
   // being looked for ("find a new coin and buy it when it has 50k volume"), never the coin on screen (live 2026-11-29).
   if (last && hasPronoun(said) && needsTheCoin(first) && !isScan(said)) return readCommand(withCoin(said, last));
+  // A sell or "take initials" with no coin at all ("sell half", "trim 25%", "moon bag"): the coin being talked about.
+  // (Never a buy: buying needs the coin named. The confirm card still shows which coin before anything runs.)
+  if (last && first.kind === "ask" && first.template && /^(?:sell\b|take initials on \{\}$)/i.test(first.template) && first.template.endsWith("{}")) {
+    return readCommand(first.template.replace("{}", last));
+  }
   // Not understood: its best guesses as buttons (a plain "not yet" keeps its own words and no guesses).
   if (first.kind === "error" && !first.options && /^I didn't understand/.test(first.text)) return { ...first, options: suggestionsFor(said) };
   return first;
@@ -264,7 +282,7 @@ function readCommand(raw: string, template?: string): Reply {
   if (!template) {
     const slang = deslang(raw);
     if (slang.notYet) return { kind: "error", text: slang.notYet };
-    if (slang.initials) return { kind: "initials", ...slang.initials };
+    if (slang.initials) return slang.initials.coin ? { kind: "initials", ...slang.initials } : { kind: "ask", text: "Which coin? Type its name or paste its address.", template: "take initials on {}" };
     raw = slang.text;
   }
   // Questions about the account and the market come first (they name no coin, and "hi" mustn't vanish as filler).
@@ -384,6 +402,9 @@ export function describeCopy(r: CopyRule): string[] {
  * which/that/with…" ("buy a solana coin which is launched in 1 hour and with 50k volume"). Pure.
  */
 export function isScan(text: string): boolean {
+  // A named coin (a pasted address, a $TICKER) is a trade of that coin, never a search for another (live 2026-12-02:
+  // "buy $5 of 0x… at 100k mcap" scanned every chain for a different coin).
+  if (/\b(?:0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})\b/.test(text) || /(?:^|\s)\$[A-Za-z][A-Za-z0-9]{0,14}\b/.test(text)) return false;
   return (
     /\b(scan|watch|hunt|snipe|look for|find)\b/i.test(text) ||
     /\b(?:a|any|some|one|the)\s+(?:(?:new|newest|fresh|trending|hot|hyped|young|top|random|good|newly\s+launched)\s+)?(?:solana\s+|sol\s+|base\s+|bnb\s+)?(?:new\s+)?(?:coin|token|memecoin|meme|launch|pair)s?\b/i.test(text) ||
@@ -394,7 +415,9 @@ export function isScan(text: string): boolean {
     /\b(?:launched|created|listed)\s+(?:in|within|less than|under|the last|in the last)\b/i.test(text) ||
     /\b\d+(?:\.\d+)?\s*[km]\s*(?:usd\s*)?(?:of\s+)?(?:vol|volume)\b/i.test(text) ||
     // Trader shorthand (2026-12-01): "a 15 min old coin", "a low cap gem", "new coins", "a pre-grad play", "koth".
-    /\b\d+\s*(?:mins?|minutes?|h|hrs?|hours?)\s+old\b|\blow[- ]?caps?\b|\bmicro[- ]?caps?\b|\bgems?\b|\b(?:new|fresh|young)\s+(?:coins|tokens|launches|pairs|plays)\b|\bpre[- ]?grad|\bkoth\b|\bking of the hill\b|\b(?:about|close|near(?:ly)?|almost)\s+(?:to\s+)?(?:graduat|bond|migrat)|\balmost bonded\b|\b\d+\s?%\s*bonded\b|\b(?:mcap|market\s*cap)\b/i.test(text)
+    /\b\d+\s*(?:mins?|minutes?|h|hrs?|hours?)\s+old\b|\blow[- ]?caps?\b|\bmicro[- ]?caps?\b|\bgems?\b|\b(?:new|fresh|young)\s+(?:coins|tokens|launches|pairs|plays)\b|\bpre[- ]?grad|\bkoth\b|\bking of the hill\b|\b(?:about|close|near(?:ly)?|almost)\s+(?:to\s+)?(?:graduat|bond|migrat)|\balmost bonded\b|\b\d+\s?%\s*bonded\b/i.test(text) ||
+    // A market cap range is a filter ("under 500k mcap"); "buy bonk at 100k mcap" is a target for a named coin.
+    /\b(?:under|below|less than|over|above|more than|between|sub|max|min|at least)\s*\$?\s?\d+(?:\.\d+)?\s*[kmb]?\s*(?:usd\s*)?(?:and\s*\$?\s?\d+(?:\.\d+)?\s*[kmb]?\s*)?(?:mcap|mc|market\s*caps?|marketcap)\b/i.test(text)
   );
 }
 
@@ -422,7 +445,9 @@ export function readScan(text: string): Reply {
     lower.match(new RegExp(`\\b(?:launched|created|listed|made|born|started)\\s+(?:in|within|in the|less than|under)?\\s*(?:the\\s+)?(?:last|past)?\\s*(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`)) ??
     lower.match(new RegExp(`\\b(?:under|less than|below)?\\s*(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\s+old\\b`)) ??
     lower.match(new RegExp(`\\b(?:launch(?:es|ed)?|coins?|tokens?|pairs?|plays?)\\s+(?:under|less than|below|younger than|within)\\s*(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`)) ??
-    lower.match(new RegExp(`\\byounger than\\s*(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`));
+    lower.match(new RegExp(`\\byounger than\\s*(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`)) ??
+    // "scan all chains under 30 min", "anything less than 1h" (a scan's own run time is "for 30 min").
+    lower.match(new RegExp(`\\b(?:under|less than|below)\\s+(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`));
   // "just launched" / "brand new": the last hour.
   // "launched in the last hour", "launched today": no number.
   const lastHour = !age && /\b(?:launched|created|listed|made)\s+(?:in|within)?\s*(?:the\s+)?(?:last|past)\s+hour\b/.test(lower);
@@ -494,6 +519,8 @@ export function readScan(text: string): Reply {
     rest2.match(/\b(?:dip|pullback)\s+of\s+(\d+(?:\.\d+)?)\s?%/) ??
     rest2.match(/\bbuy(?:ing)?\s+(?:the\s+)?dips?\s*(?:of\s*|at\s*)?-?(\d+(?:\.\d+)?)\s?%/) ??
     rest2.match(/(\d+(?:\.\d+)?)\s?%\s*(?:off|down from|below|under)\s+(?:the|its|it'?s)\s+(?:top|highs?|ath|peak|all[- ]time[- ]high)\b/) ??
+    // "dipped 70% from its ath", "down 60% from the top", "dumped 50% off its high" (already down that far, or once it is).
+    rest2.match(/\b(?:dipped|dips?|dropped|drops?|fell|falls?|is\s+down|down|dumped|dumps?|crashed|retraced|nuked|bled)\s+(?:by\s+)?(\d+(?:\.\d+)?)\s?%\s*(?:from|off|below|under)\s+(?:the\s+|its\s+|it'?s\s+)?(?:ath|top|highs?|peak)\b/) ??
     rest2.match(/\bretrac(?:e|ed|es|ing)\s*(?:by\s*)?(\d+(?:\.\d+)?)\s?%/) ??
     rest2.match(/\b(?:wait(?:ing)?\s+for|on)\s+(?:a\s+)?(\d+(?:\.\d+)?)\s?%\s*(?:drop|dip|pullback|retrace|correction)\b/) ??
     rest2.match(new RegExp(String.raw`\bbuy\b${noSell}\b(?:when|once|if|after|on)\b${noSell}\b${dropWord}`)) ??

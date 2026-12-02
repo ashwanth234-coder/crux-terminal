@@ -113,7 +113,8 @@ export function rephrase(raw: string): string {
   // "take half off X", "take 30% out of X" → sell that share.
   s = s.replace(/\btake\s+(half|a quarter|\d+(?:\.\d+)?\s?%)\s+(?:off|out of|of)\s+(?:my\s+)?/i, (_, share: string) => `sell ${share} of `);
   // Other ways to sell.
-  s = s.replace(/\b(?:offload|unload|liquidate|paper\s?hand|jeet)\b/i, "sell");
+  // (Never inside a $TICKER: "buy $5 of $JEET" bought a coin called SELL.)
+  s = s.replace(/(?<!\$)\b(?:offload|unload|liquidate|paper\s?hand|jeet)\b/i, "sell");
   s = s.replace(/\bclose\s+(?:out\s+)?(?:my\s+)?([A-Za-z0-9$]+)\s+(?:position|bag|trade)\b/i, "sell all of $1");
   // "set (up) a stop loss / take profit" → the order itself ("set" isn't a coin).
   s = s.replace(/\b(?:set|place|put|add)\s+(?:up\s+)?(?:a|an|my)?\s*(stop[- ]?loss|sl|take[- ]?profit|tp|trailing(?: stop)?)\b/i, "$1");
@@ -121,8 +122,10 @@ export function rephrase(raw: string): string {
   s = s.replace(new RegExp(String.raw`\b(?:put|throw|invest|drop|chuck|toss)\s+${MONEY}\s+(?:in|into|on)\s+`, "i"), (_, n: string, u?: string) => `buy ${dollarsOf(n, u)} of `);
   // "buy the dip on X 20% with $10" → a dip buy.
   s = s.replace(new RegExp(String.raw`\bbuy\s+(?:the\s+)?dip\s+(?:on|of|in)\s+${COIN}\s+(?:at\s+|by\s+)?(-?\d+(?:\.\d+)?)\s?%\s+(?:with|for|using)\s+${MONEY}`, "i"), (_, c: string, pct: string, n: string, u?: string) => `buy ${dollarsOf(n, u)} of ${c} if it drops ${pct.replace("-", "")}%`);
+  // "buy the dip 30% on bonk with $10" / "btfd 30% on bonk with $10" (the % first).
+  s = s.replace(new RegExp(String.raw`\bbuy\s+(?:the\s+)?dip\s+(?:of\s+)?(-?\d+(?:\.\d+)?)\s?%\s+(?:on|of|in)\s+${COIN}\s+(?:with|for|using)\s+${MONEY}`, "i"), (_, pct: string, c: string, n: string, u?: string) => `buy ${dollarsOf(n, u)} of ${c} if it drops ${pct.replace("-", "")}%`);
   // Other ways to buy: cop, scoop, snag, grab, get, pick up, load up on, purchase ("me" dropped: "grab me 20 of X").
-  s = s.replace(/\b(?:cop|scoop|snag|grab|get|purchase|pick\s+up|load\s+up\s+on|load\s+up|buy\s+into|ape\s+into)\b(\s+me\b)?/i, (m) => (/^get\b/i.test(m) && /\bget\s+(?:rid|out)\b/i.test(s) ? m : "buy"));
+  s = s.replace(/(?<!\$)\b(?:cop|scoop|snag|grab|get|purchase|pick\s+up|load\s+up\s+on|load\s+up|buy\s+into|ape\s+into)\b(\s+me\b)?/i, (m) => (/^get\b/i.test(m) && /\bget\s+(?:rid|out)\b/i.test(s) ? m : "buy"));
   // "worth of" / "worth" around an amount.
   s = s.replace(/\bworth\s+(?:of\s+)?/gi, "of ");
   // "buy X for $5" → "buy $5 of X".
@@ -216,6 +219,11 @@ export function readCoinQuestion(raw: string, last?: string): CoinQuestion | nul
   const chain = chainIn(s);
   const noChain = s.replace(/\s+on\s+(robinhood(?:\s+chain)?|rh|base|solana|sol|bnb|bsc|binance)\b/i, "");
   let m: RegExpMatchArray | null;
+
+  // "did dev sell X", "has the creator dumped", "is the dev selling bonk": the creator card (it says what they hold now).
+  if ((m = noChain.match(/^(?:did|has|have|is)\s+(?:the\s+)?(?:\S+\s+)?(?:dev|creator|deployer)\s+(?:sell|sold|dump|dumped|selling|dumping|exit|exited)(?:\s+(?:on|of|his|her|their))?(?:\s+(\S+))?$/i))) {
+    return { kind: "creator", coin: m[1] ? coinWord(m[1], last) : anyCoin(noChain, last), chain };
+  }
 
   // The creator's other coins: "his coins that hit 50k", "what else did the bonk dev launch", "did the creator rug before".
   const others =

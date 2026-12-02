@@ -79,7 +79,7 @@ function shareOf(s: string): number | null {
  * never mistaken for a coin ("can you buy BT now" reads as "buy BT").
  */
 const FILLER =
-  /\b(?:(?:can|could|would|will) you|please|pls|plz|kindly|i(?:'d| would)? like to|i (?:want|wanna|need) to|i want|i wanna|for me|right now|now|immediately|asap|quickly|just(?!\s+(?:launched|created|listed|dropped))|hey|hi|crux|go ahead and|let's|lets)\b[,!.]?/gi;
+  /\b(?:(?:can|could|would|will) you|please|pls|plz|kindly|i(?:'d| would)? like to|i (?:want|wanna|need) to|i want|i wanna|for me|right now|now|immediately|asap|quickly|just(?!\s+(?:launched|created|listed|dropped|show|list|see|find|check))|hey|hi|crux|go ahead and|let's|lets)\b[,!.]?/gi;
 /**
  * Words for symbols, so every way of saying it reads the same: "20 percent" → "20%", "double" / "2 times" → "2x",
  * "triple" → "3x", "half a dollar"-style amounts aside. Applied before anything is read.
@@ -218,6 +218,11 @@ export function normalizeTrade(input: string): string {
       return buy > before.lastIndexOf("sell") ? ` if it drops ${p}% from ath ` : `trail ${p}%`;
     },
   );
+  // "take initials at 2x" / "pull my initials at 3x": sell the share that gets back what was put in (1/2 at 2x, 1/3 at 3x).
+  s = s.replace(
+    new RegExp(String.raw`\b(?:take|pull|get)\s+(?:out\s+)?(?:my\s+)?initials?(?:\s+out)?\s+(?:at|@|when\s+it\s+(?:hits|reaches|does)|once\s+it\s+(?:hits|reaches|does))\s*${N}\s?x\b`, "gi"),
+    (m: string, x: string) => (num(x) > 1 ? `, sell ${+(100 / num(x)).toFixed(1)}% at ${x}x ` : m),
+  );
   // A stop loss "at -30%": the 30% (its minus is just how traders write a loss).
   s = s.replace(new RegExp(String.raw`\b(stop\s+loss|sl)\s+(?:at\s+|of\s+)?-\s?${N}\s?%`, "gi"), "$1 at $2%");
   // Stop loss with the coin in between: "stop loss bonk 30%", "sl on bonk at -30%", "tp bonk at 2x".
@@ -273,6 +278,10 @@ export function parseCommand(text: string): ParsedCommand {
   if (NEGATED.test(cleaned)) return { ok: false, error: "Okay, I won't trade anything. Tell me what you'd like to do instead." };
   const slip = slippageOf(cleaned);
   if (slip.pct !== undefined && !(slip.pct >= SLIPPAGE_RANGE.min && slip.pct <= SLIPPAGE_RANGE.max)) return { ok: false, error: `Slippage is between ${SLIPPAGE_RANGE.min}% and ${SLIPPAGE_RANGE.max}%.` };
+  // A trade at a market cap ("buy bonk at 100k mcap", "sell when it hits 1m mc"): no such order yet. Said, never dropped.
+  if (/\b(?:at|@|when\s+(?:it\s+)?(?:hits|reaches|is\s+at|gets\s+to)|once\s+(?:it\s+)?(?:hits|reaches|gets\s+to)|if\s+(?:it\s+)?(?:hits|reaches))\s*\$?\s?\d+(?:\.\d+)?\s*[kmb]?\s*(?:usd\s*)?(?:mcap|mc|market\s*cap|marketcap)\b/i.test(slip.text)) {
+    return { ok: false, error: "Trading at a set market cap isn't ready yet. A % move works: “buy $5 of BONK if it drops 30%” or “sell BONK at 2x”. Or I can tell you when it gets there: “tell me when BONK hits $100k market cap”." };
+  }
   const input = normalizeTrade(slip.text);
   const chainAll = chainOf(input);
   // Steps: split on "and", "then", "or", commas; before "with tp…"; and before a second command run on ("buy $10 of
@@ -335,7 +344,24 @@ export function parseCommand(text: string): ParsedCommand {
     const bad = checkStep(st);
     if (bad) return fail({ error: bad });
   }
+  // Never drop a condition silently (founder 2026-12-01): every "30%" / "2x" the trader typed must be in a step.
+  const lost = droppedNumbers(input, merged);
+  if (lost.length) return fail({ error: `I couldn't fit “${lost.join("”, “")}” into the plan, so I stopped rather than leave it out. Try that part as its own message.` });
   return { ok: true, steps: merged, ...(slip.pct !== undefined ? { slippagePct: slip.pct } : {}) };
+}
+
+/** The "30%" / "2x" in a command that no step carries (addresses and $TICKERS aside). Pure. */
+export function droppedNumbers(input: string, steps: CommandStep[]): string[] {
+  const r6 = (n: number) => Math.round(n * 1e6) / 1e6;
+  const have = new Set<number>();
+  for (const s of steps) {
+    if ("pct" in s) have.add(r6(s.pct));
+    if (s.kind === "takeProfit") have.add(r6(s.multiple)).add(r6((s.multiple - 1) * 100));
+    if (s.kind === "stopLoss" || s.kind === "dip") have.add(r6(s.dropPct));
+    if (s.kind === "trailing") have.add(r6(s.trailPct));
+  }
+  const text = input.replace(/\b(?:0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})\b/g, " ").replace(/\$[A-Za-z][A-Za-z0-9]*/g, " ");
+  return [...text.matchAll(/(\d+(?:\.\d+)?)\s?(%|x\b)/gi)].filter((m) => !have.has(r6(num(m[1])))).map((m) => m[0].replace(/\s+/g, ""));
 }
 
 /** The limits a step must meet before it's even shown (the server checks the trade itself again). */
