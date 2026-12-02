@@ -50,7 +50,7 @@ export type EvmNetwork = "bsc" | "base" | "robinhood";
 const NOT_A_COIN: Record<EvmNetwork, RegExp> = {
   bsc: /^(WBNB|USDT|USDC|BUSD|FDUSD|ETH|BTCB)$/i,
   base: /^(WETH|ETH|USDC|USDbC|USDT|DAI|EURC|cbBTC|cbETH|wstETH|weETH)$/i,
-  robinhood: /^(WETH|ETH|USDG|USDC|USDT|BTC|WBTC)$/i,
+  robinhood: /^(WETH|ETH|USDG|USDC|USDT|BTC|WBTC|cbBTC|cbETH)$/i,
 };
 
 /** BNB Chain's trending coins of the last hour (GeckoTerminal), stablecoins and wrapped BNB left out. */

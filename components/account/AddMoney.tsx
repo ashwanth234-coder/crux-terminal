@@ -5,8 +5,9 @@ import QRCode from "qrcode";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { useSolanaTrading } from "@/hooks/useSolanaTrading";
 import { IS_TESTNET } from "@/lib/network";
+import { useChainLive } from "@/hooks/useBnbTrading";
 
-type Net = "base" | "solana" | "bnb";
+type Net = "base" | "solana" | "bnb" | "robinhood";
 
 /**
  * Add money (plan phase E): one question, "which network are you sending on?", then the one address for it, with
@@ -37,10 +38,12 @@ function AddMoneySheet({ onClose }: { onClose: () => void }) {
   const crux = useCruxAccount();
   const { holdings } = useSolanaTrading(null);
   const [net, setNet] = useState<Net>("base");
+  const rhLive = useChainLive("robinhoodTrading") === true;
   // BNB Chain: the login's own wallet (Crux's account contract can't trade there); its USDT is the BNB-side cash.
   // Base mainnet (Option A): the same login wallet, so Base cash trades at Base speed; the Crux account is the optional
   // Protected Savings Vault, funded from the account page. Base Sepolia keeps the account (test USDC).
-  const address = net === "base" ? (IS_TESTNET ? crux.account : crux.owner) : net === "bnb" ? crux.owner : (holdings?.wallet ?? null);
+  // Robinhood Chain: the same login wallet as BNB Chain and Base mainnet (one 0x address); its USDG is the cash there.
+  const address = net === "base" ? (IS_TESTNET ? crux.account : crux.owner) : net === "bnb" || net === "robinhood" ? crux.owner : (holdings?.wallet ?? null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -52,6 +55,7 @@ function AddMoneySheet({ onClose }: { onClose: () => void }) {
     { key: "base", label: "Base", note: IS_TESTNET ? "Test USDC on Base Sepolia for now" : "USDC on Base" },
     { key: "solana", label: "Solana", note: "USDC on Solana" },
     { key: "bnb", label: "BNB Chain", note: "USDT on BNB Chain" },
+    ...(IS_TESTNET ? [] : [{ key: "robinhood" as const, label: "Robinhood", note: "USDG on Robinhood Chain" }]),
   ];
 
   return (
@@ -73,7 +77,7 @@ function AddMoneySheet({ onClose }: { onClose: () => void }) {
         </div>
 
         <p className="mt-3 text-[13px] text-muted">Which network are you sending from?</p>
-        <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Network">
+        <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Network">
           {nets.map((n) => (
             <button
               key={n.key}
@@ -92,8 +96,13 @@ function AddMoneySheet({ onClose }: { onClose: () => void }) {
         {address ? <SendTo address={address} /> : <p className="mt-5 text-[13px] text-dim">Getting your address…</p>}
 
         <p className="mt-4 text-[11.5px] leading-relaxed text-dim">
-          Send <span className="text-chrome">{net === "bnb" ? "USDT only" : "USDC only"}</span>, on the network you picked. It lands in your Crux balance by itself
-          {net === "solana"
+          Send <span className="text-chrome">{net === "bnb" ? "USDT only" : net === "robinhood" ? "USDG only" : "USDC only"}</span>, on the network you picked.
+          {net === "robinhood" && !rhLive ? " It goes to your own Crux wallet and joins your balance when Robinhood Chain trading opens on Crux (soon). Until then it stays there, safe." : " It lands in your Crux balance by itself"}
+          {net === "robinhood"
+            ? rhLive
+              ? " and is ready for Robinhood Chain coins straight away. No ETH needed."
+              : ""
+            : net === "solana"
             ? " and is ready for Solana coins straight away. No SOL needed."
             : net === "bnb"
               ? " and is ready for BNB Chain coins straight away. No BNB needed."

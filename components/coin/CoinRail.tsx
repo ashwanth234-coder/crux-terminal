@@ -6,9 +6,9 @@ import { useQuery } from "@tanstack/react-query";
 import { BASE_MAJORS, BNB_MAJORS, bnbMajors, evmMajors, freshBnbCoins, freshEvmCoins, trendingBnbCoins, trendingEvmCoins, type MajorCoin } from "@/lib/coinMarket";
 import { fmtCompact, freshSolanaCoins, solanaCoins, SOLANA_MAJORS_LISTED, trendingSolanaCoins } from "@/lib/solanaCoins";
 
-type Chain = "all" | "sol" | "bnb" | "base";
+type Chain = "all" | "sol" | "bnb" | "base" | "rh";
 type Category = "trending" | "new" | "gainers" | "top";
-type Item = { key: string; href: string; chain: "sol" | "bnb" | "base"; symbol: string; icon?: string; mcap?: number; change?: number; createdAt?: number };
+type Item = { key: string; href: string; chain: "sol" | "bnb" | "base" | "rh"; symbol: string; icon?: string; mcap?: number; change?: number; createdAt?: number };
 
 const CATEGORIES: [Category, string][] = [
   ["trending", "🔥 Trending"],
@@ -22,6 +22,7 @@ const CHAINS: [Chain, string][] = [
   ["sol", "Solana"],
   ["bnb", "BNB"],
   ["base", "Base"],
+  ["rh", "RH"],
 ];
 
 /** A Crux launch on Base, as /api/launches lists it (lib/launchFeed.ts). */
@@ -48,6 +49,7 @@ export function CoinRail({ current }: { current: string }) {
   const wantSol = chain === "all" || chain === "sol";
   const wantBnb = chain === "all" || chain === "bnb";
   const wantBase = chain === "all" || chain === "base";
+  const wantRh = chain === "all" || chain === "rh";
   const hot = cat === "trending" || cat === "gainers";
 
   const solTop = useQuery({ queryKey: ["solana-majors"], queryFn: () => solanaCoins(SOLANA_MAJORS_LISTED), refetchInterval: 30_000, staleTime: 15_000, enabled: cat === "top" && wantSol });
@@ -71,6 +73,9 @@ export function CoinRail({ current }: { current: string }) {
     enabled: wantBase,
   });
   const bnbHot = useQuery({ queryKey: ["bnb-trending"], queryFn: trendingBnbCoins, refetchInterval: 60_000, staleTime: 30_000, enabled: hot && wantBnb });
+  // Robinhood Chain: its trending coins double as its Top list (it has no fixed list of big coins yet).
+  const rhHot = useQuery({ queryKey: ["robinhood-trending"], queryFn: () => trendingEvmCoins("robinhood"), refetchInterval: 60_000, staleTime: 30_000, enabled: (hot || cat === "top") && wantRh });
+  const rhNew = useQuery({ queryKey: ["robinhood-fresh"], queryFn: () => freshEvmCoins("robinhood"), refetchInterval: 30_000, staleTime: 10_000, enabled: cat === "new" && wantRh });
 
   const sol = (c: { mint: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `sol:${c.mint}`, href: `/sol/${c.mint}`, chain: "sol", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
   const bnb = (c: { address: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `bnb:${c.address}`, href: `/bnb/${c.address}`, chain: "bnb", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
@@ -83,6 +88,7 @@ export function CoinRail({ current }: { current: string }) {
   const baseLoading = wantBase && baseFeed.isLoading;
   // Any other Base coin (GeckoTerminal / DexScreener): its own coin page, traded from the one balance.
   const baseCoin = (c: { address: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `base:${c.address.toLowerCase()}`, href: `/base/${c.address}`, chain: "base", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
+  const rh = (c: { address: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `rh:${c.address.toLowerCase()}`, href: `/rh/${c.address}`, chain: "rh", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
   const cruxTokens = new Set(baseLaunches.map((c) => c.token.toLowerCase()));
   const notCrux = <T extends { address: string }>(l: T[]) => l.filter((c) => !cruxTokens.has(c.address.toLowerCase()));
 
@@ -92,23 +98,27 @@ export function CoinRail({ current }: { current: string }) {
     const s = wantSol ? (solTop.data ?? []).map((c) => sol(c, { change: c.change24h })) : [];
     const b = wantBnb ? (bnbTop.data ?? BNB_MAJORS.map((m): MajorCoin => ({ ...m, name: m.symbol }))).map((c) => bnb(c, { change: c.change24h })) : [];
     const ba = wantBase ? [...baseLaunches.map((c) => baseItem(c)), ...notCrux(baseTop.data ?? BASE_MAJORS.map((m): MajorCoin => ({ ...m, name: m.symbol }))).map((c) => baseCoin(c, { change: c.change24h }))] : [];
-    items = [...s, ...b, ...ba].sort((x, y) => (y.mcap ?? 0) - (x.mcap ?? 0));
-    loading = (wantSol && solTop.isLoading) || baseLoading;
+    const r = wantRh ? (rhHot.data ?? []).map((c) => rh(c)) : [];
+    items = [...s, ...b, ...ba, ...r].sort((x, y) => (y.mcap ?? 0) - (x.mcap ?? 0));
+    loading = (wantSol && solTop.isLoading) || baseLoading || (wantRh && rhHot.isLoading);
   } else if (cat === "new") {
     const s = wantSol ? (solNew.data ?? []).slice(0, 30).map((c) => sol(c, { createdAt: c.createdAt })) : [];
     const b = wantBnb ? (bnbNew.data ?? []).slice(0, 30).map((c) => bnb(c, { createdAt: c.createdAt })) : [];
-    const ba = [...baseLaunches.map((c) => baseItem(c, { createdAt: c.startTime * 1000 })), ...notCrux((baseNew.data ?? []).slice(0, 30)).map((c) => baseCoin(c, { createdAt: c.createdAt }))];
-    items = [...s, ...b, ...ba].sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0));
-    loading = (wantSol && solNew.isLoading) || (wantBnb && bnbNew.isLoading) || baseLoading || (wantBase && baseNew.isLoading);
+    const ba = wantBase ? [...baseLaunches.map((c) => baseItem(c, { createdAt: c.startTime * 1000 })), ...notCrux((baseNew.data ?? []).slice(0, 30)).map((c) => baseCoin(c, { createdAt: c.createdAt }))] : [];
+    const r = wantRh ? (rhNew.data ?? []).slice(0, 30).map((c) => rh(c, { createdAt: c.createdAt })) : [];
+    items = [...s, ...b, ...ba, ...r].sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0));
+    loading = (wantSol && solNew.isLoading) || (wantBnb && bnbNew.isLoading) || baseLoading || (wantBase && baseNew.isLoading) || (wantRh && rhNew.isLoading);
   } else {
     const s = wantSol ? (solHot.data ?? []).map((c) => sol(c, { change: c.change1h })) : [];
     const b = wantBnb ? (bnbHot.data ?? []).map((c) => bnb(c, { change: c.change1h })) : [];
     // Crux's Base launches have no hourly change yet: Trending lists them first by money raised (with their market
     // cap), then Base's trending coins; Gainers takes only coins with an hourly change.
-    const hotBase = notCrux(baseHot.data ?? []).map((c) => baseCoin(c, { change: c.change1h }));
+    // Only when Base is picked (a cached list stays filled after switching to another chain).
+    const hotBase = wantBase ? notCrux(baseHot.data ?? []).map((c) => baseCoin(c, { change: c.change1h })) : [];
     const ba = cat === "gainers" ? hotBase : [...[...baseLaunches].sort((x, y) => Number(y.raised) - Number(x.raised)).map((c) => baseItem(c)), ...hotBase];
-    items = cat === "gainers" ? [...s, ...b, ...ba].filter((c) => (c.change ?? 0) > 0).sort((x, y) => (y.change ?? 0) - (x.change ?? 0)) : interleave(s, b, ba);
-    loading = (wantSol && solHot.isLoading) || (wantBnb && bnbHot.isLoading) || baseLoading || (wantBase && baseHot.isLoading);
+    const r = wantRh ? (rhHot.data ?? []).map((c) => rh(c, { change: c.change1h })) : [];
+    items = cat === "gainers" ? [...s, ...b, ...ba, ...r].filter((c) => (c.change ?? 0) > 0).sort((x, y) => (y.change ?? 0) - (x.change ?? 0)) : interleave(s, b, ba, r);
+    loading = (wantSol && solHot.isLoading) || (wantBnb && bnbHot.isLoading) || baseLoading || (wantBase && baseHot.isLoading) || (wantRh && rhHot.isLoading);
   }
 
   const chip = (on: boolean) => `rounded-[4px] px-2 py-1 text-[11.5px] transition-colors ${on ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`;
@@ -151,7 +161,7 @@ function List({ items, current, empty }: { items: Item[]; current: string; empty
               {/* eslint-disable-next-line @next/next/no-img-element -- token icons come from any host */}
               {c.icon ? <img src={c.icon} alt="" className="h-5 w-5 shrink-0 rounded-full" /> : <span className="h-5 w-5 shrink-0 rounded-full bg-line" aria-hidden="true" />}
               <span className="min-w-0 flex-1 truncate">${c.symbol}</span>
-              <span className="font-mono text-[9px] uppercase text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : "BASE"}</span>
+              <span className="font-mono text-[9px] uppercase text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : "BASE"}</span>
               <span className="w-12 text-right font-mono text-[11px]">
                 {c.change !== undefined ? (
                   <span className={c.change >= 0 ? "text-up" : "text-down"}>

@@ -550,14 +550,14 @@ function TrendingCard({ chain, onCommand }: { chain?: FoundCoin["chain"]; onComm
   const sol = useQuery({ queryKey: ["cmd-trending-sol"], enabled: want("solana"), staleTime: 60_000, queryFn: () => trendingSolanaCoins() });
   const base = useQuery({ queryKey: ["base-trending"], enabled: want("base"), staleTime: 30_000, queryFn: () => trendingEvmCoins("base") });
   const bnb = useQuery({ queryKey: ["bnb-trending-cmd"], enabled: want("bnb"), staleTime: 30_000, queryFn: () => trendingEvmCoins("bsc") });
-  // Robinhood Chain only when asked for by name ("trending on robinhood").
-  const rhOn = chain === "robinhood";
+  // Robinhood Chain: listed with the rest (last), or alone when asked for by name ("trending on robinhood").
+  const rhOn = want("robinhood");
   const rh = useQuery({ queryKey: ["robinhood-trending-cmd"], enabled: rhOn, staleTime: 30_000, queryFn: () => trendingEvmCoins("robinhood") });
   const rows = [
-    ...(rhOn ? (rh.data ?? []).slice(0, per).map((c) => ({ chain: "robinhood" as const, address: c.address, symbol: c.symbol, change: c.change1h, mcap: c.mcap })) : []),
     ...(want("solana") ? (sol.data ?? []).slice(0, per).map((c) => ({ chain: "solana" as const, address: c.mint, symbol: c.symbol, change: c.change1h, mcap: c.mcap })) : []),
     ...(want("base") ? (base.data ?? []).slice(0, per).map((c) => ({ chain: "base" as const, address: c.address, symbol: c.symbol, change: c.change1h, mcap: c.mcap })) : []),
     ...(want("bnb") ? (bnb.data ?? []).slice(0, per).map((c) => ({ chain: "bnb" as const, address: c.address, symbol: c.symbol, change: c.change1h, mcap: c.mcap })) : []),
+    ...(rhOn ? (rh.data ?? []).slice(0, per).map((c) => ({ chain: "robinhood" as const, address: c.address, symbol: c.symbol, change: c.change1h, mcap: c.mcap })) : []),
   ];
   const loading = (want("solana") && sol.isLoading) || (want("base") && base.isLoading) || (want("bnb") && bnb.isLoading) || (rhOn && rh.isLoading);
   if (rows.length === 0) return <p className="text-muted">{loading ? "Looking at what's moving…" : "I couldn't read the trending lists just now. Try again in a moment."}</p>;
