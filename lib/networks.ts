@@ -56,10 +56,16 @@ export const NETWORKS: Network[] = IS_TESTNET ? TESTNET_NETWORKS : MAINNET_NETWO
  * can also pay for a Crux launch on Base (NETWORKS' `live`); the chains it can't use yet come after, marked Coming soon.
  */
 const ACCOUNT_LIVE = new Set<NetworkKey>(["base", "solana", "bnb", "robinhood"]);
+/** The strip's hover text for each live chain (NETWORKS' says "Coming soon" for chains that can't pay for a launch yet). */
+const ACCOUNT_LINE: Partial<Record<NetworkKey, string>> = {
+  solana: "Solana: cash in USDC, coins traded from the one balance.",
+  bnb: "BNB Chain: cash in USDT, coins traded from the one balance.",
+  robinhood: "Robinhood Chain: cash in USDG, coins traded from the one balance.",
+};
 export const ACCOUNT_NETWORKS: Network[] = IS_TESTNET
   ? TESTNET_NETWORKS
   : [
-      ...MAINNET_NETWORKS.filter((n) => ACCOUNT_LIVE.has(n.key)).map((n) => ({ ...n, live: true, network: n.key === "robinhood" ? "Robinhood Chain: cash in USDG, coins traded from the one balance." : n.network })),
+      ...MAINNET_NETWORKS.filter((n) => ACCOUNT_LIVE.has(n.key)).map((n) => ({ ...n, live: true, network: ACCOUNT_LINE[n.key] ?? n.network })),
       ...MAINNET_NETWORKS.filter((n) => !ACCOUNT_LIVE.has(n.key)).map((n) => ({ ...n, live: false })),
     ];
 
