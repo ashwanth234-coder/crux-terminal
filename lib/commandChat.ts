@@ -244,10 +244,16 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
     const amt = noWhen[1]?.trim().replace(/\s+of$/i, "");
     const head = `buy ${amt ? `${amt} of ` : ""}${noWhen[2]}`;
     const rest = noWhen[3] ? ` and ${noWhen[3]}` : "";
+    // An address could be a trader's wallet ("buy when <KOL wallet> buys", with "buys" left out: live 2026-12-02), so
+    // copying it comes first; the buy-now answer still refuses a wallet ("that's a wallet, not a coin").
+    const address = new RegExp(String.raw`^${WALLET_ADDR}$`).test(noWhen[2]);
     return {
       kind: "ask",
-      text: "You said “when” but not when. Should I buy it now, or wait for a dip?",
+      text: address
+        ? "You said “when” but not when. If that's a trader's wallet, I can copy its buys. If it's a coin, should I buy it now or wait for a dip?"
+        : "You said “when” but not when. Should I buy it now, or wait for a dip?",
       options: [
+        ...(address ? [{ label: "Copy this wallet's buys", command: `buy ${amt ? `${amt} ` : ""}when ${noWhen[2]} buys${rest}` }] : []),
         { label: "Buy now", command: `${head}${rest}` },
         { label: "When it dips 20%", command: `${head} when it dips 20%${rest}` },
         { label: "When it dips 40%", command: `${head} when it dips 40%${rest}` },

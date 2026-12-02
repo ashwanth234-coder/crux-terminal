@@ -64,10 +64,38 @@ test("'buy when <coin> and sell…' (no condition said) asks: buy now, or wait f
   const r = readMessage(`buy when ${A} and sell all when it gets 30% profit`) as R;
   assert.equal(r.kind, "ask");
   assert.deepEqual(r.options!.map((o) => o.command), [
+    `buy when ${A} buys and sell all when it gets 30% profit`,
     `buy ${A} and sell all when it gets 30% profit`,
     `buy ${A} when it dips 20% and sell all when it gets 30% profit`,
     `buy ${A} when it dips 40% and sell all when it gets 30% profit`,
   ]);
-  const now = readMessage((readMessage(r.options![0].command) as R).options![0].command) as R;
+  const now = readMessage((readMessage(r.options![1].command) as R).options![0].command) as R;
   assert.deepEqual(now.steps!.map((s) => s.kind), ["buy", "takeProfit"]);
+  // A ticker isn't a wallet: no copy button.
+  assert.equal((readMessage("buy when BONK and sell at 2x") as R).options![0].command, "buy BONK and sell at 2x");
+});
+
+test("copying a wallet, said every way, keeps its take profit and stop loss", () => {
+  const W = "0xf3b989f47cdabba569d5ffb0d7d8aa7363c52c7b";
+  const S = "Byb7SWNdxvWwTHdC4NVjk6Hur3N6YkJZzhLMieRF7YNT";
+  const asks = [
+    "buy when {w} buys", "buy {a}when {w} buys", "when {w} buys, buy {a}too", "copy {w}", "copy {w} with {a}", "copy trade {w}",
+    "follow {w}", "buy what {w} buys", "buy when {w} and", // the founder's message with "buys" left out: press "Copy this wallet's buys"
+  ];
+  const exits = [["", undefined, undefined], [" and sell all with 30% profit", 1.3, undefined], [", tp 2x", 2, undefined], [" sell at 30% profit, sl 20%", 1.3, 20], [" tp 50% sl 25%", 1.5, 25]] as const;
+  const bad: string[] = [];
+  for (const w of [W, S]) {
+    for (const t of asks) {
+      for (const a of ["", "$5 "]) {
+        for (const [e, tp, sl] of exits) {
+          const say = (t.endsWith(" and") ? (e ? t.replace("{a}", a) + e.replace(/^,?\s*(?:and\s+)?/, " ") : t.replace(/ and$/, "").replace("{a}", a)) : t.replace("{a}", a) + e).replace("{w}", w);
+          let r = readMessage(say) as R & { rule?: { usd: number; takeProfit?: number; stopLossPct?: number; wallet: string } };
+          for (let k = 0; k < 2 && r.kind === "ask" && r.options?.[0]; k++) r = readMessage(r.options[0].command) as typeof r;
+          if (r.kind !== "copy") bad.push(`${r.kind}: ${(r.text ?? "").slice(0, 50)}  <=  ${say}`);
+          else if (r.rule!.wallet !== w || r.rule!.takeProfit !== tp || r.rule!.stopLossPct !== sl) bad.push(`rule ${JSON.stringify(r.rule)}  <=  ${say}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(bad.slice(0, 15), [], `${bad.length} misread`);
 });
