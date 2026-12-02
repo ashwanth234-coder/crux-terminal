@@ -54,7 +54,7 @@ function Card({ title, children, aside }: { title: string; children: ReactNode; 
   );
 }
 
-type Busy = null | "bind" | "change" | "cancel" | "finalize" | "withdraw" | "sweep" | "deposit" | "move" | "send" | "create";
+type Busy = null | "bind" | "change" | "cancel" | "finalize" | "withdraw" | "sweep" | "deposit" | "move" | "send" | "create" | "totrade";
 
 /** The logged-in trader's Crux account: deposit address, protection, withdrawal address and withdrawals. */
 export function AccountPanel() {
@@ -233,6 +233,37 @@ export function AccountPanel() {
   const overBalance = units !== null && a.usdc !== null && units > a.usdc;
   const isBoundWallet = Boolean(wallet && bound && getAddress(wallet) === bound);
   /** Base Sepolia: one USDC transfer from the connected wallet into the account (the deposit box's Base choice). */
+  /**
+   * Savings Vault money into trading cash when the vault pays out to an outside wallet (founder 2026-12-02: a user's
+   * $4.98 sat in the vault, bound to his MetaMask, and he couldn't trade): the vault pays that wallet (free, silent), then
+   * the wallet sends it on to the login's own wallet, where the one balance trades with it (one confirm in the wallet).
+   * USDC already sitting in that wallet goes along too, so a second click finishes a half-done move.
+   */
+  const moveToTrading = (vaultUnits: bigint) =>
+    run(
+      "totrade",
+      async () => {
+        if (!sign || !owner || !account || !bound) throw new Error("Your account isn't ready yet. Try again in a moment.");
+        if (!wallet || wallet.toLowerCase() !== bound.toLowerCase()) throw new Error(`Connect your wallet ${short(bound)} first: the vault pays out only there.`);
+        if (chainId !== TESTNET.id) await switchChain({ chainId: TESTNET.id });
+        const before = (await walletUsdc.refetch()).data ?? BigInt(0);
+        if (vaultUnits > BigInt(0)) {
+          await withdrawFromAccount(sign, owner, account, TESTNET_USDC, vaultUnits);
+          let have = before;
+          for (let i = 0; i < 30 && have < before + vaultUnits; i++) {
+            await new Promise((r) => setTimeout(r, 2_000));
+            have = (await walletUsdc.refetch()).data ?? have;
+          }
+          if (have < before + vaultUnits) throw new Error("The vault sent it to your wallet, but it hasn't shown up yet. Press the button again in a minute to finish.");
+        }
+        const send = (await walletUsdc.refetch()).data ?? BigInt(0);
+        if (send <= BigInt(0)) throw new Error("Nothing to move yet.");
+        const hash = await simulateThenWrite(config, wallet, { address: TESTNET_USDC, abi: erc20Abi, functionName: "transfer", args: [owner, send], chainId: TESTNET.id });
+        await waitForTransactionReceipt(config, { hash, chainId: TESTNET.id });
+      },
+      "Moved into your trading cash: it shows in your balance at the top within a few seconds.",
+    );
+
   const deposit = (units: bigint) =>
     run(
       "deposit",
@@ -365,6 +396,20 @@ export function AccountPanel() {
                     ? `Money here can only go to your withdrawal wallet ${short(a.withdrawalAddress)}, so Crux can't trade with it. To trade with it, withdraw it there and send it back with Add money. To add cash, use Add money.`
                     : "To add cash you can trade with, use Add money."}
               </p>
+              {!sweepsToTrading(a.owner, a.withdrawalAddress) && bound && ((a.usdc ?? BigInt(0)) > BigInt(0) || (wallet?.toLowerCase() === bound.toLowerCase() && (walletUsdc.data ?? BigInt(0)) > BigInt(0))) && (
+                <div className="mt-3">
+                  {wallet?.toLowerCase() === bound.toLowerCase() ? (
+                    <button type="button" disabled={busy !== null} onClick={() => moveToTrading(a.usdc ?? BigInt(0))} className={buttonClass("primary", "sm")}>
+                      {busy === "totrade" ? "Moving…" : `Move $${fmtUsdc((a.usdc ?? BigInt(0)) + (walletUsdc.data ?? BigInt(0)))} to trading cash`}
+                    </button>
+                  ) : (
+                    <button type="button" onClick={openConnect} className={buttonClass("primary", "sm")}>
+                      Connect {short(bound)} to move it to trading cash
+                    </button>
+                  )}
+                  <p className="mt-1.5 text-[11.5px] text-dim">The vault pays your wallet (free), then your wallet asks you once to send it on. Sending on Base needs a little ETH there for gas.</p>
+                </div>
+              )}
               <AddMoneyButton className="mt-3" />
               <details className="mt-4 border-t border-line pt-4">
                 <summary className="cursor-pointer text-[12px] text-muted hover:text-chrome">Save in the vault instead</summary>
