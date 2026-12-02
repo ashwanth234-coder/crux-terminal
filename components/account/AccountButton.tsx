@@ -46,9 +46,9 @@ export function AccountButton() {
         title={
           moving.kind === "moving"
             ? `Moving $${fmtUsdc(moving.usdc)} from Solana into your account…`
-            : protectedNow
-              ? "Your Crux account"
-              : "Your Crux account: not protected yet. Bind a withdrawal address."
+            : `${protectedNow ? "Your cash, ready to trade on every chain" : "Your cash, ready to trade on every chain. Not protected yet: bind a withdrawal address."}${
+                !one.testnet && a.usdc !== null && a.usdc > BigInt(0) ? ` Your Protected Savings Vault holds $${fmtUsdc(a.usdc)} more (open your account).` : ""
+              }`
         }
       >
         <span className={`h-1.5 w-1.5 rounded-full ${moving.kind === "moving" ? "animate-pulse bg-signal" : protectedNow ? "bg-up" : "bg-down"}`} aria-hidden="true" />
@@ -68,7 +68,8 @@ export function AccountButton() {
             )}
           </>
         ) : (
-          `$${fmtUsdc(one.total ?? a.usdc + (one.solana ?? BigInt(0)))}`
+          // Spendable cash on every chain; the Savings Vault is apart (said in the hover note and on the account page).
+          one.total !== null ? `$${fmtUsdc(one.total)}` : "…"
         )}
       </Link>
     </span>

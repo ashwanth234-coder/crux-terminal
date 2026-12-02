@@ -189,10 +189,12 @@ export function useSolanaTrading(mint: string | null) {
 }
 
 /**
- * The one balance. On Base mainnet (Option A): the login's own wallets' cash (Base USDC, Solana USDC, BNB Chain USDT)
- * plus the Protected Savings Vault (the Crux account on Base), all real money, added together. On Base Sepolia the
- * vault holds test USDC and the wallets real money, so they're reported apart and never added.
- * `perChain` is cash ready to trade on each chain (6 decimals); `account` is the vault.
+ * The one balance. On Base mainnet (Option A): the cash in the login's own wallets on every chain (Base USDC, Solana
+ * USDC, BNB Chain USDT, Robinhood Chain USDG), added together: what trades, orders, the Desk and launches can spend.
+ * The Protected Savings Vault (the Crux account on Base) is NOT in it: its money only trades on its own path or goes to
+ * the bound wallet (founder 2026-12-02: "so overall cash is .48? update it accordingly"), so it's reported apart as
+ * `account`. On Base Sepolia the vault holds test USDC and the wallets real money: never added either way.
+ * `perChain` is cash ready to trade on each chain (6 decimals).
  */
 export function useOneBalance(): {
   account: bigint | null;
@@ -217,12 +219,12 @@ export function useOneBalance(): {
   const sol6 = holdings?.usdc ?? null;
   // The real cash outside the vault (6 decimals).
   const real = holdings || bnb || base6 !== null ? (sol6 ?? BigInt(0)) + (bnb6 ?? BigInt(0)) + (base6 ?? BigInt(0)) + (rh6 ?? BigInt(0)) : null;
-  const parts = [crux.usdc, real].filter((x): x is bigint => x !== null);
   return {
     account: crux.usdc,
     solana: real,
     testnet,
     perChain: { base: base6, solana: sol6, bnb: bnb6, ...(rhOn && !testnet ? { robinhood: rh6 } : {}) },
-    total: testnet || parts.length === 0 ? null : parts.reduce((x, y) => x + y, BigInt(0)),
+    // Spendable cash only (the vault is `account`, apart).
+    total: testnet ? null : real,
   };
 }
