@@ -76,6 +76,32 @@ export function rephrase(raw: string): string {
   let s = raw.trim().replace(/\s+/g, " ");
   // "buy 10 more (of it)": more of the coin the conversation is about.
   s = s.replace(/\bbuy\s+(?:\$\s?)?(\d+(?:\.\d+)?)\s*(?:\$|usd[ct]?|dollars?|bucks)?\s+more\b(?:\s+of\s+it)?/i, (_m, n: string) => `buy $${n} of it`);
+  // "buy $5 of when bonk dips 30%": the "of" before "when" dropped.
+  s = s.replace(/^buy\s+(\$?\s?\d[\d,.]*\s?[km]?\s?(?:\$|usd[ct]?|dollars?|bucks)?)\s+(?:worth\s+)?of\s+(when|if|once)\b/i, "buy $1 $2");
+  // A dip buy said the other way round: "if bonk drops 30%, buy it (and …)", "when <mint> dips 30% buy $5 of it".
+  s = s.replace(
+    new RegExp(String.raw`^(if|when|once)\s+${COIN}\s+((?:dips|drops|falls|goes down)\s+(?:by\s+)?(?:to\s+)?\d[\d,.]*\s?[km]?\s?(?:%|mc|mcap|market\s*cap|marketcap)(?:\s+from\s+(?:the\s+)?ath)?)\s*,?\s*(?:then\s+)?buy\s+(?:(\$?\s?\d[\d,.]*\s?[km]?\s?(?:\$|usd[ct]?|dollars?|bucks)?)\s+(?:of\s+)?)?(?:it\b\s*)?`, "i"),
+    (_m: string, w: string, c: string, cond: string, amt?: string) => `buy ${amt ? `${amt.trim()} of ` : ""}${c} ${w.toLowerCase()} it ${cond} `,
+  );
+  // "buy the dip on bonk 30%" (no amount) → "buy bonk when it dips 30%".
+  s = s.replace(new RegExp(String.raw`^buy\s+(?:the\s+)?dip\s+(?:on|of|in)\s+${COIN}\s+(?:at\s+|by\s+)?-?(\d+(?:\.\d+)?)\s?%(?!\s+(?:with|for|using)\b)`, "i"), (_m, c: string, p: string) => `buy ${c} when it dips ${p}%`);
+  // (Not in a scan, "buy a coin under 100k mcap": there a market cap describes the coin to find, not a dip.)
+  if (/^buy\b/i.test(s) && !/\b(?:a|any|some|one|new|fresh|the\s+next)\s+(?:new\s+|fresh\s+)?(?:low[- ]?cap\s+)?(?:coin|token|gem|memecoin|meme|one|launch)s?\b|\blow[- ]?cap\b|\bgems?\b|\blaunched\b|\bscan/i.test(s)) {
+    // Buy conditions said other ways, into the two the reader knows ("when it dips 30%", "when it dips to 30k mc")
+    // (live 2026-12-02: "at -30%", "below 30k mc", "30% from ath" were refused or lost).
+    const N = String.raw`(\d[\d,.]*\s?[km]?)`;
+    const CAP = String.raw`(?:mc|mcap|market\s*cap|marketcap)\b`;
+    s = s.replace(/\bmarketcap\b/gi, "market cap");
+    // (Never a stop's "-20%": "buy bonk, stop loss at -20%" keeps its stop loss.)
+    s = s.replace(/(?<!\b(?:stop|sl|stop\s?loss|stop\s+out|cut)\s+)\b(?:at|on)\s+(?:a\s+)?-(\d+(?:\.\d+)?)\s?%(?:\s+(?:dip|drop))?/i, "when it dips $1%");
+    s = s.replace(/\b(?:on|after)\s+a\s+(\d+(?:\.\d+)?)\s?%\s+(?:dip|drop|fall|pullback|retrace(?:ment)?)\b/i, "when it dips $1%");
+    s = s.replace(/\bwhen\s+(?:it'?s|it\s+is|its)\s+down\s+(\d+(?:\.\d+)?)\s?%/i, "when it dips $1%");
+    s = s.replace(new RegExp(String.raw`\b(?:below|under)\s+${N}\s*${CAP}`, "i"), "when it dips to $1 mc");
+    s = s.replace(new RegExp(String.raw`\b(?:at|@)\s+${N}\s*${CAP}`, "i"), "when it hits $1 mc");
+    s = s.replace(new RegExp(String.raw`\bwhen\s+(?:the\s+|its\s+)?${CAP}\s+(?:hits|reaches|is|gets\s+to|drops\s+to|dips\s+to|falls\s+to|touches)\s+${N}`, "i"), "when it hits $1 mc");
+    // "30% from ath" with no dip word before it.
+    s = s.replace(/(?<!\b(?:dips?|drops?|falls?|down|by)\s+)(?<!\bdips?\s+by\s+)\b(\d+(?:\.\d+)?)\s?%\s+(?:from|off|below)\s+(?:the\s+|its\s+)?(?:ath|all[- ]time[- ]high|high|top)\b/i, "when it dips $1% from ath");
+  }
   // The coin after "when": "buy when bonk dips 30%", "buy $5 if <mint> drops 30%", "buy when bonk's market cap hits
   // 30k" → "buy ($5 of) bonk when it(s) …" (live 2026-12-02: read as no condition at all).
   s = s.replace(

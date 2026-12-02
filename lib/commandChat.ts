@@ -237,6 +237,23 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
   const ownCoin = said.match(/\b(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})\b/);
   // (So "it" is never swapped for another coin when the message names its own.)
   if (ownCoin) last = ownCoin[1];
+  // "buy when <coin> and sell…": a "when" with nothing after the coin (live 2026-12-02). Never guessed into a buy now:
+  // ask, with buying now as one answer and a dip as the other.
+  const noWhen = said.match(/^buy\s+((?:\$\s?\d[\d,.]*\s?[km]?|\d[\d,.]*\s?[km]?\s?(?:\$|usd[ct]?|dollars?|bucks))\s+(?:of\s+)?)?(?:when|if|once)\s+(\$?[A-Za-z0-9]{2,44})\s*(?:(?:,|and|then|&)\s*(.*))?$/i);
+  if (noWhen && !/^(it|its|the|price|market|mc|mcap)$/i.test(noWhen[2])) {
+    const amt = noWhen[1]?.trim().replace(/\s+of$/i, "");
+    const head = `buy ${amt ? `${amt} of ` : ""}${noWhen[2]}`;
+    const rest = noWhen[3] ? ` and ${noWhen[3]}` : "";
+    return {
+      kind: "ask",
+      text: "You said “when” but not when. Should I buy it now, or wait for a dip?",
+      options: [
+        { label: "Buy now", command: `${head}${rest}` },
+        { label: "When it dips 20%", command: `${head} when it dips 20%${rest}` },
+        { label: "When it dips 40%", command: `${head} when it dips 40%${rest}` },
+      ],
+    };
+  }
   // Not yet, said plainly (never quietly dropped or turned into something else):
   // a creator-sell alert on any coin (it's on for the coins Crux Desk buys and watches for you)…
   if (/\b(?:alert|tell|notify|ping|warn|let)\b.*\b(?:creator|dev|deployer)\b.*\b(?:sells?|sold|dumps?|dumped|selling|dumping)\b/i.test(said)) {
@@ -271,8 +288,10 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
     return { kind: "creatorCoins", coin: q.coin, chain: q.chain, ...(q.minPeakUsd ? { minPeakUsd: q.minPeakUsd } : {}) };
   }
   const first = readCommand(said);
+  // (A coin address counts as one word: a 44-letter address made a plain dip + exits look "too much", live 2026-12-02.)
+  const wordsLong = (t: string) => t.replace(/(?:0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})/g, "COIN").length >= 90;
   // Too much for one card (and not one plan): take it a part at a time.
-  if (first.kind === "error" || (first.kind === "ask" && !first.template) || (first.kind === "ask" && said.length >= 90 && !isScan(said))) {
+  if (first.kind === "error" || (first.kind === "ask" && !first.template) || (first.kind === "ask" && wordsLong(said) && !isScan(said))) {
     const parts = tooMuch(said);
     if (parts) return parts;
   }
