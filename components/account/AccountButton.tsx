@@ -8,6 +8,7 @@ import { useOneBalance } from "@/hooks/useSolanaTrading";
 import { AddMoneyButton } from "@/components/account/AddMoney";
 import { OrderActivity } from "@/components/account/OrderActivity";
 import { fmtUsdc } from "@/lib/launch";
+import { describeOther } from "@/lib/otherMoney";
 
 const noopSubscribe = () => () => {};
 
@@ -34,6 +35,7 @@ export function AccountButton() {
     );
   }
   const protectedNow = a.withdrawalAddress !== null;
+  const otherUsd = one.other.reduce((t, c) => t + c.usd, 0);
   return (
     <span className="inline-flex items-center gap-2">
       {/* Every trade Crux made for this login while it wasn't looking (the header is on every page). */}
@@ -48,6 +50,8 @@ export function AccountButton() {
             ? `Moving $${fmtUsdc(moving.usdc)} from Solana into your account…`
             : `${protectedNow ? "Your cash, ready to trade on every chain" : "Your cash, ready to trade on every chain. Not protected yet: bind a withdrawal address."}${
                 !one.testnet && a.usdc !== null && a.usdc > BigInt(0) ? ` Your Protected Savings Vault holds $${fmtUsdc(a.usdc)} more (open your account).` : ""
+              }${
+                otherUsd > 0 ? ` You also sent ${describeOther(one.other)}. Crux trades with cash (USDC), so it isn't in this balance yet: open your account to see it.` : ""
               }`
         }
       >
@@ -69,7 +73,11 @@ export function AccountButton() {
           </>
         ) : (
           // Spendable cash on every chain; the Savings Vault is apart (said in the hover note and on the account page).
-          one.total !== null ? `$${fmtUsdc(one.total)}` : "…"
+          <>
+            {one.total !== null ? `$${fmtUsdc(one.total)}` : "…"}
+            {/* Coins sent that aren't cash (SOL, ETH, BNB): said, never a silent $0. */}
+            {otherUsd > 0 && <span className="text-[10.5px] text-signal">+${otherUsd.toFixed(2)} {one.other.length === 1 ? one.other[0].symbol : "coins"}</span>}
+          </>
         )}
       </Link>
     </span>

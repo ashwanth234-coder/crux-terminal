@@ -10,6 +10,7 @@ import { TESTNET } from "@/lib/chains";
 import { TESTNET_USDC } from "@/lib/intents";
 import { RELAY_URL } from "@/lib/session";
 import { useBnbTrading, useChainLive, useWalletTrading } from "@/hooks/useBnbTrading";
+import { otherMoney, type NativePrices, type OtherCoin } from "@/lib/otherMoney";
 import { buySolanaFromAccount, cruxAccountSolanaAbi, linkSolanaWallet, quoteMinOut, walletBytes32 } from "@/lib/solanaAccount";
 
 export type SolanaHoldings = {
@@ -203,6 +204,8 @@ export function useOneBalance(): {
   /** Robinhood Chain is in only once its trading is on (a chain the moves can't reach yet would hold the rest up). */
   perChain: { base: bigint | null; solana: bigint | null; bnb: bigint | null; robinhood?: bigint | null };
   total: bigint | null;
+  /** SOL / ETH / BNB the login sent that isn't cash: shown beside the balance so it never reads as a silent $0. */
+  other: OtherCoin[];
 } {
   const crux = useCruxAccount();
   const { holdings } = useSolanaTrading(null);
@@ -217,6 +220,9 @@ export function useOneBalance(): {
   // Robinhood Chain's USDG counts 6 decimals.
   const rh6 = !testnet && rhOn ? (rhWallet?.cash ?? null) : null;
   const sol6 = holdings?.usdc ?? null;
+  // Only asked for when a wallet holds some gas coin worth valuing.
+  const anyNative = !!(holdings?.sol || baseWallet?.bnb || bnb?.bnb || rhWallet?.bnb);
+  const prices = useNativePrices(!testnet && anyNative);
   // The real cash outside the vault (6 decimals).
   const real = holdings || bnb || base6 !== null ? (sol6 ?? BigInt(0)) + (bnb6 ?? BigInt(0)) + (base6 ?? BigInt(0)) + (rh6 ?? BigInt(0)) : null;
   return {
@@ -226,5 +232,29 @@ export function useOneBalance(): {
     perChain: { base: base6, solana: sol6, bnb: bnb6, ...(rhOn && !testnet ? { robinhood: rh6 } : {}) },
     // Spendable cash only (the vault is `account`, apart).
     total: testnet ? null : real,
+    other: testnet ? [] : otherMoney({ sol: holdings?.sol, baseEth: baseWallet?.bnb, bnb: bnb?.bnb, rhEth: rhOn ? rhWallet?.bnb : null }, prices ?? {}),
   };
+}
+
+/** SOL, ETH and BNB in dollars (CoinGecko; Jupiter for SOL when it's busy), read every 5 minutes. */
+function useNativePrices(enabled: boolean): NativePrices | undefined {
+  return useQuery({
+    queryKey: ["native-prices"],
+    enabled,
+    staleTime: 300_000,
+    refetchInterval: 300_000,
+    queryFn: async (): Promise<NativePrices> => {
+      const g = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=solana,ethereum,binancecoin&vs_currencies=usd")
+        .then((r) => (r.ok ? (r.json() as Promise<Record<string, { usd?: number }>>) : null))
+        .catch(() => null);
+      let sol = g?.solana?.usd;
+      if (!sol) {
+        const j = await fetch("https://lite-api.jup.ag/price/v3?ids=So11111111111111111111111111111111111111112")
+          .then((r) => (r.ok ? (r.json() as Promise<Record<string, { usdPrice?: number }>>) : null))
+          .catch(() => null);
+        sol = j?.So11111111111111111111111111111111111111112?.usdPrice;
+      }
+      return { sol, eth: g?.ethereum?.usd, bnb: g?.binancecoin?.usd };
+    },
+  }).data;
 }
