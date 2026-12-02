@@ -232,6 +232,11 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
   }
   // Typos, trader shorthand and number words first, then everyday phrasing into the plain commands.
   const said = rephrase(numberWords(normalizeShorthand(fixTypos(raw.trim()))));
+  // A coin named by its address in this very message is what "it" means here, never the coin from earlier in the chat
+  // (live 2026-12-02: "buy <mint> when it dips 30k mc and sell it…" planned the trader's own wallet, talked about before).
+  const ownCoin = said.match(/\b(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})\b/);
+  // (So "it" is never swapped for another coin when the message names its own.)
+  if (ownCoin) last = ownCoin[1];
   // Not yet, said plainly (never quietly dropped or turned into something else):
   // a creator-sell alert on any coin (it's on for the coins Crux Desk buys and watches for you)…
   if (/\b(?:alert|tell|notify|ping|warn|let)\b.*\b(?:creator|dev|deployer)\b.*\b(?:sells?|sold|dumps?|dumped|selling|dumping)\b/i.test(said)) {
@@ -251,7 +256,7 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
   if (asksAlertList(raw)) return { kind: "alerts" };
   if (readAlert(raw)) {
     const r = readCommand(raw);
-    return last && hasPronoun(raw) && needsTheCoin(r) ? readCommand(withCoin(raw, last)) : r;
+    return last && !ownCoin && hasPronoun(raw) && needsTheCoin(r) ? readCommand(withCoin(raw, last)) : r;
   }
   // Something Crux doesn't do, the money itself, a problem or plain chat: an honest line and the way back.
   const off = readOffTrack(said, last);
@@ -273,7 +278,7 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
   }
   // "buy 20 of it", "sell half of this": the coin the conversation was about. Not in a scan: there "it" is the coin
   // being looked for ("find a new coin and buy it when it has 50k volume"), never the coin on screen (live 2026-11-29).
-  if (last && hasPronoun(said) && needsTheCoin(first) && !isScan(said)) return readCommand(withCoin(said, last));
+  if (last && !ownCoin && hasPronoun(said) && needsTheCoin(first) && !isScan(said)) return readCommand(withCoin(said, last));
   // A sell or "take initials" with no coin at all ("sell half", "trim 25%", "moon bag"): the coin being talked about.
   // (Never a buy: buying needs the coin named. The confirm card still shows which coin before anything runs.)
   if (last && first.kind === "ask" && first.template && /^(?:sell\b|take initials on \{\}$)/i.test(first.template) && first.template.endsWith("{}")) {
@@ -368,7 +373,7 @@ function readCommand(raw: string, template?: string): Reply {
     const shown = coin.length > 20 ? `${coin.slice(0, 6)}…${coin.slice(-4)}` : coin;
     return {
       kind: "ask",
-      text: /mcap$/.test(then) ? `How much ${shown} should I buy when its market cap reaches $${then.replace(/^ at | mcap$/g, "")}?` : then ? `How much ${shown} should I buy when it drops${then.replace(/^ if it drops/, "").replace(/ from ath$/, " from its all-time high")}?` : `How much ${shown} should I buy?`,
+      text: /mcap$/.test(then) ? `How much ${shown} should I buy when its market cap hits $${then.replace(/^ at | mcap$/g, "")}?` : then ? `How much ${shown} should I buy when it drops${then.replace(/^ if it drops/, "").replace(/ from ath$/, " from its all-time high")}?` : `How much ${shown} should I buy?`,
       options: BUY_SIZES.map((d) => ({ label: `$${d}`, command: text.replace(r.missing!.clause, `buy $${d} of ${coin}${then}`) })),
       template: text.replace(r.missing.clause, "buy $" + "{} of " + coin + then),
     };

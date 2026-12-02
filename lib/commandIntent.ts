@@ -101,7 +101,8 @@ const BEFORE_COIN = new Set("of in into on buy ape get grab purchase sell dump e
  * right after "buy", "sell", "of" or "on" first.
  */
 function coinOf(s: string): string | null {
-  const addr = s.match(/\b(0x[a-fA-F0-9]{40})\b/) ?? s.match(/\b([1-9A-HJ-NP-Za-km-z]{32,44})\b/);
+  // The first address in the text (EVM or Solana), never one kind before the other.
+  const addr = s.match(/\b(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})\b/);
   if (addr) return addr[1];
   const ticker = s.match(/\$([A-Za-z][A-Za-z0-9]{0,14})\b/);
   if (ticker) return ticker[1].toUpperCase();
@@ -125,9 +126,14 @@ type Partial = { step?: TradeStep; needsCoin?: boolean; needsAmount?: string; am
 /** A market-cap target: "at 100k mcap", "when it hits $1m mc", "once market cap reaches 250k". */
 const CAP_WORD = String.raw`(?:mcap|mc|market\s*cap|marketcap)`;
 const CAP_AMT = String.raw`\$?\s?(\d+(?:\.\d+)?)\s*([kmb])?`;
+/** Ways of saying the market cap comes down to a level ("dips 30k mc", "drops to 30k", "falls below 30k mc"). */
+const CAP_DOWN = String.raw`(?:dips?|drops?|falls?|goes\s+down|comes\s+down|gets\s+down|declines?|is\s+down)(?:\s+(?:to|below|under|near))?`;
 const AT_MCAP = [
   new RegExp(String.raw`(?:\bat|@|\b(?:when|once|if)\s+(?:it\s+)?(?:hits|reaches|is\s+at|gets\s+to))\s*${CAP_AMT}\s*(?:usd\s*)?${CAP_WORD}\b`, "i"),
   new RegExp(String.raw`\b(?:when|once|if)\s+(?:its\s+|the\s+)?${CAP_WORD}\s+(?:hits|reaches|is\s+at|gets\s+to|is)\s*${CAP_AMT}\b`, "i"),
+  // Coming down to it (live 2026-12-02: "buy X when it dips 30k mc" bought now, the dip dropped):
+  new RegExp(String.raw`(?:\b(?:when|once|if)\s+it\s+|\b)${CAP_DOWN}\s*${CAP_AMT}\s*(?:usd\s*)?${CAP_WORD}\b`, "i"),
+  new RegExp(String.raw`\b(?:when|once|if)\s+(?:its\s+|the\s+)?${CAP_WORD}\s+${CAP_DOWN}\s*${CAP_AMT}\b`, "i"),
 ];
 
 function readClause(raw: string, coin: string | null, chain: CommandChain | undefined): Partial {
@@ -187,6 +193,10 @@ function readClause(raw: string, coin: string | null, chain: CommandChain | unde
   }
 
   if (/\b(buy|ape|get|purchase|grab)\b/.test(lower)) {
+    // A condition left unread is never dropped into a buy now (live 2026-12-02: "buy X when it dips 30k mc" became a
+    // plain buy): say so, so the trader can put it another way.
+    if (/\b(when|if|once|until|unless|below|under|dips?|drops?|falls?|reaches|hits)\b/.test(lower))
+      return { error: "I couldn't read when to buy, so I didn't plan a buy now. Say it like “when it dips 40%” or “when it dips to 30k market cap”." };
     if (dollars === null) return c ? { needsAmount: c } : { needsCoin: true };
     return c ? { step: { kind: "buy", coin: c, usd: dollars, chain } } : { needsCoin: true };
   }
@@ -422,7 +432,7 @@ export function describeStep(s: CommandStep, symbol = s.kind === "wait" ? "" : s
     case "trailing":
       return `Sell ${share(s.pct)} ${symbol} if it falls ${s.trailPct}% from its high`;
     case "dip":
-      if (s.atMcap !== undefined) return `Buy $${s.usd} of ${symbol} when its market cap reaches $${s.atMcap >= 1e9 ? `${+(s.atMcap / 1e9).toFixed(2)}B` : s.atMcap >= 1e6 ? `${+(s.atMcap / 1e6).toFixed(2)}M` : `${+(s.atMcap / 1e3).toFixed(1)}k`}`;
+      if (s.atMcap !== undefined) return `Buy $${s.usd} of ${symbol} when its market cap hits $${s.atMcap >= 1e9 ? `${+(s.atMcap / 1e9).toFixed(2)}B` : s.atMcap >= 1e6 ? `${+(s.atMcap / 1e6).toFixed(2)}M` : `${+(s.atMcap / 1e3).toFixed(1)}k`}`;
       return s.fromHigh ? `Buy $${s.usd} of ${symbol} once it's ${s.dropPct}% under its all-time high` : `Buy $${s.usd} of ${symbol} if it drops ${s.dropPct}%`;
     case "timedSell":
       return `Sell ${share(s.pct)} ${symbol} in ${spanText(s.afterSeconds)}${after === "dip" ? " after the dip buy" : ""} (Crux does it, even with this page closed)`;

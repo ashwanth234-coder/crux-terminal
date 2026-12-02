@@ -852,6 +852,15 @@ function NotFound({ word, onMissingCoin }: { word: string; onMissingCoin?: (word
     asked.current = true;
     onMissingCoin?.(word);
   }, [word, onMissingCoin]);
+  // An address that isn't a coin: a wallet (live 2026-12-02: the trader's own wallet was planned as "COIN").
+  const isAddress = /^(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/.test(word);
+  if (isAddress)
+    return (
+      <p>
+        {`${word.slice(0, 6)}…${word.slice(-4)} is a wallet, not a coin, so there's nothing to buy. `}
+        <span className="text-muted">{"Paste the coin's own address (from its page, next to its name) and I'll use that."}</span>
+      </p>
+    );
   return (
     <p>
       {`I couldn't find a coin called ${word} with real trading. `}

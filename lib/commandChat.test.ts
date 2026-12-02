@@ -362,3 +362,32 @@ test("a buy 'when it dips 40% from its ATH' is a dip buy from the high, never a 
   const sell = readMessage("sell all bonk when it drops 20% from its high");
   assert.ok(sell.kind === "plan" && sell.steps[0].kind === "trailing", "selling from the high stays a trailing stop");
 });
+
+// Live 2026-12-02: "buy <mint> when it dips 30k mc and sell it with 30% profit", with the trader's own wallet talked
+// about earlier in the chat, planned "Buy $2 of COIN" at the wallet, right now (the market-cap dip dropped).
+test("live 2026-12-02: 'it' is the coin the message names, and a market-cap dip is kept, never a buy now", () => {
+  const wallet = "0x734A82bf51eA3EA09C265736535a932bEA8De829";
+  const mint = "FiZoArfghnSgPHbzbTSFtBJnn9nWEYZc4uJAp8vmpump";
+  const r = readMessage(`buy ${mint} when it dips 30k mc and sell it with 30% profit`, undefined, wallet);
+  assert.equal(r.kind, "ask");
+  if (r.kind !== "ask") return;
+  assert.ok(!JSON.stringify(r).includes(wallet), "never the wallet");
+  assert.match(r.text, /should I buy when its market cap hits \$30k/);
+  const plan = readMessage("2", r.template, wallet);
+  assert.deepEqual(plan.kind === "plan" && plan.steps.map((s) => s.kind), ["dip", "takeProfit"]);
+  assert.deepEqual(plan.kind === "plan" && plan.steps[0], { kind: "dip", coin: mint, usd: 2, dropPct: 0, atMcap: 30_000, chain: undefined });
+  for (const say of [`buy $2 of ${mint} when it dips to 30k mc`, `buy $2 of ${mint} when the market cap drops to 30k`, `buy $2 of ${mint} if it falls below 30k mcap`]) {
+    const p = readMessage(say);
+    assert.equal(p.kind === "plan" && p.steps[0].kind, "dip", say);
+  }
+  // A condition it can't read is said, never a buy now.
+  const odd = readMessage(`buy $2 of ${mint} when it dips 30k`);
+  assert.notEqual(odd.kind === "plan" && odd.steps[0].kind, "buy");
+});
+
+test("a wallet is never a coin: an address with no code is a wallet (EIP-7702 delegations too)", async () => {
+  const { kindOfCode } = await import("./addressKind.ts");
+  assert.equal(kindOfCode("0x"), "wallet");
+  assert.equal(kindOfCode(`0xef0100${"ab".repeat(20)}`), "wallet");
+  assert.equal(kindOfCode("0x6080604052348015600f57600080fd5b50"), "coin");
+});

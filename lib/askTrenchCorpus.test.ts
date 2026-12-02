@@ -41,7 +41,7 @@ const CASES: { say: string; last?: string; want: (r: Reply) => boolean }[] = [
   { say: "btfd 30% on bonk with $10", want: has([{ kind: "dip", coin: "BONK", usd: 10, dropPct: 30 }]) },
   { say: `buy $5 of ${CA} at 100k mcap`, want: has([{ kind: "dip", coin: CA, usd: 5, atMcap: 100_000 }]) },
   { say: "buy $10 of bonk when its mcap hits 1.5m and sell half at 2x", want: has([{ kind: "dip", coin: "BONK", usd: 10, atMcap: 1_500_000 }, { kind: "takeProfit", multiple: 2, pct: 50 }]) },
-  { say: `buy ${CA} at $100k mcap`, want: says(/How much .* should I buy when its market cap reaches \$100k/) },
+  { say: `buy ${CA} at $100k mcap`, want: says(/How much .* should I buy when its market cap hits \$100k/) },
   { say: "sell bonk at 1m mcap", want: says(/Selling at a set market cap isn't ready yet/) },
   { say: "if bonk drops 20% buy 5$", want: has([{ kind: "dip", coin: "BONK", usd: 5, dropPct: 20 }]) },
   // Live scans with exits

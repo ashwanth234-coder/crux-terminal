@@ -2,6 +2,7 @@ import { isAddress } from "viem";
 import type { CommandChain } from "@/lib/commandIntent";
 import { bnbCoin, chainOf0x, searchBaseCoins, searchBnbCoins, searchRobinhoodCoins } from "@/lib/bnbCoins";
 import { isSolanaAddress, searchSolanaCoins, solanaCoin } from "@/lib/solanaCoins";
+import { evmAddressKind, solanaAddressKind } from "@/lib/addressKind";
 
 /** A coin a command names, found on one chain. `crux`: a Crux launch (it trades through Crux's own router on Base). */
 export type FoundCoin = { chain: CommandChain; address: string; symbol: string; name: string; price?: number; liquidity?: number; crux?: boolean };
@@ -24,12 +25,21 @@ export async function findCoins(query: string, chain: CommandChain | undefined, 
   if (isAddress(q, { strict: false })) {
     const launch = launches.find((l) => l.token.toLowerCase() === q.toLowerCase());
     if (launch) return ([{ chain: "base", address: launch.token, symbol: launch.symbol, name: launch.name, crux: true }] as FoundCoin[]).filter(keep);
-    const where = chain === "base" || chain === "bnb" || chain === "robinhood" ? chain : await chainOf0x(q);
+    let where: "base" | "bnb" | "robinhood" = chain === "base" || chain === "bnb" || chain === "robinhood" ? chain : await chainOf0x(q);
     const c = await bnbCoin(q, where === "bnb" ? "bsc" : where);
+    if (!c) {
+      // No market for it: a coin only if a token is really there (a new coin's contract), never a wallet (live
+      // 2026-12-02: the trader's own wallet became "Buy $2 of COIN"). Unknown (a chain unread) is refused too.
+      const k = await evmAddressKind(q, chain === "base" || chain === "bnb" || chain === "robinhood" ? [chain] : undefined);
+      if (k.kind !== "coin") return [];
+      where = k.chain ?? where;
+    }
     return [{ chain: where, address: q, symbol: c?.symbol ?? "COIN", name: c?.name ?? "", price: c?.price, liquidity: c?.liquidity }].filter(keep);
   }
   if (isSolanaAddress(q)) {
     const c = await solanaCoin(q).catch(() => null);
+    // Not a coin Jupiter knows: a mint (a brand-new coin) or nothing; a wallet is never bought.
+    if (!c && (await solanaAddressKind(q)) !== "coin") return [];
     return [{ chain: "solana" as const, address: q, symbol: c?.symbol ?? "COIN", name: c?.name ?? "", price: c?.price, liquidity: c?.liquidity }].filter(keep);
   }
 
