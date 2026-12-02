@@ -538,14 +538,17 @@ function CoinsCard({ title, chain, coins, onCommand }: { title: string; chain: F
       </p>
       <ul className="mt-1.5 divide-y divide-line-2 rounded-lg border border-line-2">
         {coins.map((c) => (
-          <li key={c.address}>
-            <button type="button" onClick={() => onCommand(`check ${c.address} on ${chain}`, c.symbol ? `$${c.symbol}` : "Check this coin")} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-tint/[0.04]">
+          <li key={c.address} className="flex items-center">
+            <button type="button" onClick={() => onCommand(`check ${c.address} on ${chain}`, c.symbol ? `$${c.symbol}` : "Check this coin")} className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 py-2 text-left hover:bg-tint/[0.04]">
               <span className="min-w-0">
                 <span className="font-medium text-chrome">{c.symbol ? `$${c.symbol}` : `${c.address.slice(0, 4)}…${c.address.slice(-4)}`}</span>
                 {c.note && <span className="ml-2 text-[12.5px] text-muted">{c.note}</span>}
               </span>
               <span className="shrink-0 text-[12px] text-dim">Check ›</span>
             </button>
+            <a href={coinHref({ chain, address: c.address })} target="_blank" rel="noreferrer" title="Open this coin's page in a new tab" className="shrink-0 px-3 py-2 text-[12px] text-dim underline hover:text-chrome">
+              Page ↗
+            </a>
           </li>
         ))}
       </ul>
@@ -733,7 +736,7 @@ function CoinCard({ query, chain, onCommand, onMissingCoin }: { query: string; c
     <div>
       <div className="flex items-start justify-between gap-3">
         <p>
-          <span className="font-medium">{c.symbol}</span>
+          <CoinLink coin={c} />
           {c.name && <span className="text-muted"> · {c.name}</span>}
         </p>
         <span className="shrink-0 rounded-full border border-line-2 px-2 py-0.5 text-[11px] text-muted">{c.crux ? "Crux launch" : CHAIN_NAME[c.chain]}</span>
@@ -1031,6 +1034,11 @@ function PlanCard({
                 </span>
                 {c && <span className="shrink-0 rounded-full border border-line-2 px-2 py-0.5 text-[11px] text-muted">{c.crux ? "Crux launch" : CHAIN_NAME[c.chain]}</span>}
               </div>
+              {c && s.kind !== "wait" && !o && (
+                <p className="mt-0.5 text-[12px] text-muted">
+                  Coin: <CoinLink coin={c} />
+                </p>
+              )}
               {s.kind !== "wait" && coins[i].length > 1 && active === null && !done && (
                 <label className="mt-1 flex items-center gap-2 text-[12px] text-muted">
                   Not this one?
@@ -1384,7 +1392,7 @@ function ScanCard({
       {phase === "found" && found && rule.showOnly && (
         <div className="mt-3">
           <p className="text-[13px]">
-            Best match right now: <span className="font-medium">{found.symbol}</span> on {CHAIN_NAME[found.chain]}
+            Best match right now: <CoinLink coin={found} /> on {CHAIN_NAME[found.chain]}
             {found.liquidity ? ` (pool ${fmtCompact(found.liquidity)})` : ""}. Nothing bought.
           </p>
           <div className="mt-2">
@@ -1396,7 +1404,7 @@ function ScanCard({
         <div className="mt-3 rounded-lg border border-line-2 p-3">
           <p className="text-[13px]">
             {watching ? "Found " : "Best match right now: "}
-            <span className="font-medium">{found.symbol}</span> on {CHAIN_NAME[found.chain]}
+            <CoinLink coin={found} /> on {CHAIN_NAME[found.chain]}
             {found.liquidity ? ` (pool ${fmtCompact(found.liquidity)})` : ""}.{watching ? " Buying now." : " Check it and confirm to buy."}
           </p>
           <div className="mt-2">
@@ -1405,6 +1413,20 @@ function ScanCard({
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * A suggested coin as a link to its own page (new tab, so the card and its Confirm stay put), with the start and end
+ * of its address: the trader can look at it, and make sure it's the right coin, before buying.
+ */
+function CoinLink({ coin, className = "" }: { coin: { chain: string; address: string; symbol?: string; crux?: boolean }; className?: string }) {
+  const short = `${coin.address.slice(0, 4)}…${coin.address.slice(-4)}`;
+  return (
+    <a href={coinHref(coin)} target="_blank" rel="noreferrer" title="Open this coin's page in a new tab" className={`font-medium underline decoration-line-2 underline-offset-2 hover:text-chrome ${className}`}>
+      {coin.symbol ? `$${coin.symbol}` : short}
+      <span className="ml-1 font-mono text-[11px] font-normal text-dim">{coin.symbol ? short : ""} ↗</span>
+    </a>
   );
 }
 
