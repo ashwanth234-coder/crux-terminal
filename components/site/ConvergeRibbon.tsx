@@ -8,7 +8,7 @@ import { CRUX_MARK_PATH } from "./Logo";
 
 /**
  * The close's centrepiece, in a black glass capsule beside Create your account: the product as it is. One strand per
- * chain Crux trades today (Solana, BNB Chain, Base), each leaving its chain's mark in that chain's colour, braiding
+ * chain Crux trades today (Solana, BNB Chain, Base, Robinhood Chain), each leaving its chain's mark in that chain's colour, braiding
  * gently and warming to orange as they meet in one core: the CRUX mark, your one account and balance (each chain still
  * trades on its own chain; what's one is the account). Robinhood Chain is dimmed ("coming") until Crux's server says
  * its trading is on (robinhoodTrading in /v1/health), then it lights like the rest. Small lights run along the

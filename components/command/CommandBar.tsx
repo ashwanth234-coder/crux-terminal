@@ -486,7 +486,7 @@ function CruxReply({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply:
         <Said
           text={
             reply.greeting
-              ? "Hey! I'm Crux, your trading desk for Solana, Base and BNB Chain, all from one balance. I can check a coin, buy or sell it, set take profits and stop losses, find new coins for you or copy a wallet. What shall we do?"
+              ? "Hey! I'm Crux, your trading desk for Solana, Base, BNB Chain and Robinhood Chain, all from one balance. I can check a coin, buy or sell it, set take profits and stop losses, find new coins for you or copy a wallet. What shall we do?"
               : "Here's what I can do. Type it your own way, or tap one. I'll always show you the plan before anything trades."
           }
           options={MENU}

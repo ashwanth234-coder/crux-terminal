@@ -6,7 +6,7 @@ const STEPS = IS_TESTNET ? [
   { name: "Launch", body: IS_TESTNET ? "Name it, launch it. Free, no gas. Creators earn 30% of trading fees." : "Name it, launch it on Base. Free, no gas. Creators earn 30% of trading fees.", fact: "Free" },
   IS_TESTNET
     ? { name: "Fair opening", body: "Optional: everyone in the first minute pays the same price. No snipers.", fact: "One price" }
-    : { name: "Trade", body: "Buyers trade it from the first second, from cash on Base, Solana or BNB Chain.", fact: "3 chains" },
+    : { name: "Trade", body: "Buyers trade it from the first second, from cash on Base, Solana, BNB Chain or Robinhood Chain.", fact: "4 chains" },
   { name: "Graduate", body: "Hits its target, moves to Uniswap on Base. Liquidity burned.", fact: "LP burned" },
 ] : [
   { name: "Launch", body: "Name it and pair it with ETH or dollars. Free, no gas. Its address ends in 5afe.", fact: "Free" },

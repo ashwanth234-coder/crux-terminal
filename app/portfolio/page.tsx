@@ -3,7 +3,7 @@ import { Portfolio } from "@/components/portfolio/Portfolio";
 
 export const metadata: Metadata = {
   title: "Portfolio · Crux",
-  description: "Every coin you hold on Base, Solana and BNB Chain: what it is worth, your average entry, profit or loss, and one-tap sells.",
+  description: "Every coin you hold on Base, Solana, BNB Chain and Robinhood Chain: what it is worth, your average entry, profit or loss, and one-tap sells.",
 };
 
 export default function PortfolioPage() {

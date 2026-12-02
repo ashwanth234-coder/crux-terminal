@@ -3,7 +3,7 @@ import { AccountPanel } from "@/components/account/AccountPanel";
 
 export const metadata: Metadata = {
   title: "Account · Crux",
-  description: `Your one Crux account: log in with email or Google, add money on Base, Solana or BNB Chain, trade in one click, withdraw only to the wallet you bind.`,
+  description: `Your one Crux account: log in with email or Google, add money on Base, Solana, BNB Chain or Robinhood Chain, trade in one click, withdraw only to the wallet you bind.`,
 };
 
 export default function AccountPage() {

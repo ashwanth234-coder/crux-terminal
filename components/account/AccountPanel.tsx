@@ -598,7 +598,7 @@ export function AccountPanel() {
       ) : (
         <div className="space-y-2 text-[11.5px] leading-relaxed text-dim">
           <p>
-            Your balance: cash and coins sit in your own wallets on Base, Solana and BNB Chain (you can export their keys above). Crux&apos;s server
+            Your balance: cash and coins sit in your own wallets on Base, Solana, BNB Chain and Robinhood Chain (you can export their keys above). Crux&apos;s server
             signs trades for them within fixed rules: swaps that pay your own wallet, and moves between your own wallets. Crux pays the gas.
           </p>
           <p>

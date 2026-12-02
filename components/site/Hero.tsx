@@ -18,8 +18,8 @@ export function Hero() {
             Every chain.
           </h1>
           <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-muted md:text-[18px]">
-            {/* Mainnet trades Base, Solana and BNB Chain today; Ethereum, Arbitrum and Robinhood Chain follow. */}
-            <span className="text-chrome">{IS_TESTNET ? "5 chains. 1 account." : "Base, Solana, BNB. 1 account."}</span> Add money once. Launch, trade, or tell Crux what
+            {/* Mainnet trades Base, Solana, BNB Chain and Robinhood Chain today; Ethereum and Arbitrum follow. */}
+            <span className="text-chrome">{IS_TESTNET ? "5 chains. 1 account." : "Base, Solana, BNB, Robinhood. 1 account."}</span> Add money once. Launch, trade, or tell Crux what
             to buy. No gas, no bridges.
           </p>
           <Link href="/account" className="mt-4 inline-block text-[14px] font-medium text-signal transition-colors hover:text-signal-lift">

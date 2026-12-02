@@ -11,9 +11,9 @@ import { useBnbTrading } from "@/hooks/useBnbTrading";
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
 /**
- * Take your money elsewhere: the login's own wallets on BNB Chain and Solana (where trades of those coins happen),
- * exported through Privy's window. The key shows on Privy's own page, inside this one; Crux never sees it. Import it
- * into MetaMask (BNB Chain) or Phantom (Solana) and send from there.
+ * Take your money elsewhere: the login's own wallets (one 0x wallet for Base, BNB Chain and Robinhood Chain; one Solana
+ * wallet), exported through Privy's window. The key shows on Privy's own page, inside this one; Crux never sees it.
+ * Import it into MetaMask (0x chains) or Phantom (Solana) and send from there.
  */
 export function ExportWallets() {
   const crux = useCruxAccount();
@@ -33,16 +33,17 @@ export function ExportWallets() {
   };
   return (
     <details className="rounded-xl border border-line p-4 text-[13px]">
-      <summary className="cursor-pointer text-chrome">Move your Solana and BNB Chain money to your own wallet</summary>
+      <summary className="cursor-pointer text-chrome">Export your wallet keys</summary>
       <p className="mt-2 text-[12px] leading-relaxed text-muted">
-        Coins you trade on Solana and BNB Chain live in your login&apos;s own wallets there. Sell your coins first if you want cash. Then export the wallet: a
-        secure Privy window shows its private key (Crux never sees it). Import that key into Phantom (Solana) or MetaMask (BNB Chain) and send from there.
+        Your cash and coins live in your login&apos;s own wallets: one 0x wallet for Base, BNB Chain and Robinhood Chain, and one Solana wallet. The
+        Withdraw box above is the easy way out. To hold the keys yourself, export a wallet: a secure Privy window shows its private key (Crux never sees
+        it). Import it into MetaMask (Base, BNB Chain, Robinhood Chain) or Phantom (Solana).
       </p>
       <p className="mt-2 text-[12px] leading-relaxed text-signal">Anyone with this key controls that wallet&apos;s money. Never paste it into a website or share it with anyone, including Crux.</p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <div className="rounded-lg border border-line-2 p-3">
-          <p className="text-chrome">BNB Chain wallet</p>
-          <p className="mt-0.5 font-mono text-[11.5px] text-dim">{bnbWallet ? short(bnbWallet) : "…"} · cash {bnbCash !== null ? `$${bnbCash.toFixed(2)}` : "…"}</p>
+          <p className="text-chrome">Base · BNB Chain · Robinhood Chain wallet</p>
+          <p className="mt-0.5 font-mono text-[11.5px] text-dim">{bnbWallet ? short(bnbWallet) : "…"} · BNB Chain cash {bnbCash !== null ? `$${bnbCash.toFixed(2)}` : "…"}</p>
           <button type="button" disabled={!bnbWallet} onClick={() => run(() => exportEvm(bnbWallet ? { address: bnbWallet } : undefined))} className={buttonClass("outline", "sm", "mt-2 w-full")}>
             Export to MetaMask
           </button>

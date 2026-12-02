@@ -47,7 +47,7 @@ export function readOffTrack(raw: string, last?: string): Reply | null {
   }
   // Bridging, swapping chains, gas.
   if (/\b(bridge|bridging|swap (?:to|chains?)|move .*(?:to|from) (?:base|solana|sol|bnb|bsc)|gas|need eth|need sol|need bnb)\b/.test(t)) {
-    return say("No bridging or gas needed: your one Crux balance buys on Solana, Base and BNB Chain, and Crux pays the network costs.", [{ label: "Buy $5 of BONK", command: "buy $5 of BONK" }, TRENDING, HOLD]);
+    return say("No bridging or gas needed: your one Crux balance buys on Solana, Base, BNB Chain and Robinhood Chain, and Crux pays the network costs.", [{ label: "Buy $5 of BONK", command: "buy $5 of BONK" }, TRENDING, HOLD]);
   }
   // Sending to someone else: Crux only ever pays out to the trader's own bound wallet.
   if (/\b(?:send|transfer|pay|tip)\b.*\b(?:to\s+(?:my\s+)?(?:friend|bro|mom|dad|wife|someone|him|her|them|this address|0x[a-f0-9]{6,})|friend)\b/.test(t)) {
@@ -83,7 +83,7 @@ export function readOffTrack(raw: string, last?: string): Reply | null {
   // Plain chat.
   if (/^(thanks|thank you|thx|ty|tysm|appreciate it|cheers|nice|great|cool|ok|okay|k|kk|lol|lmao|haha|wow)( crux)?$/.test(t)) return say("Anytime. What next?", [HOLD, TRENDING]);
   if (/^(who are you|what are you|are you (?:a bot|ai|human|real))$/.test(t)) {
-    return say("I'm Crux, your trading desk: one balance for Solana, Base and BNB Chain. I check coins, buy and sell, and set take profits and stop losses. Nothing trades until you confirm.", [HELP, TRENDING]);
+    return say("I'm Crux, your trading desk: one balance for Solana, Base, BNB Chain and Robinhood Chain. I check coins, buy and sell, and set take profits and stop losses. Nothing trades until you confirm.", [HELP, TRENDING]);
   }
   return null;
 }
