@@ -28,7 +28,7 @@ export function Footer() {
           </Link>
           <p className="flex items-center gap-3 text-[12.5px] text-muted">
             <StatusTag status={IS_TESTNET ? "testnet" : "live"} />
-            {IS_TESTNET ? <>{NETWORK_NAME} only. Nothing here is on mainnet.</> : <>Live on {NETWORK_NAME}.</>}
+            {IS_TESTNET ? <>{NETWORK_NAME} only. Nothing here is on mainnet.</> : <>Live on Base, Solana, BNB Chain and Robinhood Chain.</>}
           </p>
         </div>
         <nav aria-label="Footer">

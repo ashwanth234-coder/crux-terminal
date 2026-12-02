@@ -89,7 +89,7 @@ export function Header() {
         </div>
         <div className="mt-6 flex items-center gap-3 text-[12px] text-muted">
           <StatusTag status={IS_TESTNET ? "testnet" : "live"} />
-          {IS_TESTNET ? <>{NETWORK_NAME}. Nothing here is on mainnet.</> : <>Live on {NETWORK_NAME}.</>}
+          {IS_TESTNET ? <>{NETWORK_NAME}. Nothing here is on mainnet.</> : <>Live on Base, Solana, BNB Chain and Robinhood Chain.</>}
         </div>
       </nav>
     </header>
