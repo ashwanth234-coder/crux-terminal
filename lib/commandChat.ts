@@ -38,6 +38,11 @@ export type ScanRule = {
   dipPct?: number;
   /** "About to graduate": a pump.fun coin whose curve is at least this % along (Solana only). */
   nearGradPct?: number;
+  /**
+   * The trader named no chain but asked "about to graduate", which only pump.fun on Solana has: the same scan on every
+   * chain without it, offered on the card (never switched quietly).
+   */
+  everyChainWithoutGrad?: string;
   /** Market cap limits in dollars ("under 100k mcap", "between 100k and 500k mc", "low cap"). */
   minMcap?: number;
   maxMcap?: number;
@@ -98,6 +103,8 @@ export type Reply =
   | { kind: "error"; text: string; options?: ChatOption[] }
   /** "alert me if the creator of BONK sells": a creator-sell alert on that coin (Solana; set with a tap). */
   | { kind: "creatorAlert"; coin: string; chain?: CommandChain }
+  /** "my limits", "set daily loss limit $50": the daily loss limit (Desk buys stop once today's net loss reaches it). */
+  | { kind: "lossLimit"; usd?: number }
   /** "who made BONK", "creator of WIF": the coin's creator (read by Crux's server). */
   | { kind: "creator"; coin: string; chain?: CommandChain }
   /** "his coins that hit 50k": the coins the coin's creator made, at least that big at their peak. */
@@ -148,6 +155,26 @@ export function fillTemplate(raw: string, template?: string): string {
 export function askForCoin(command: string, coinWord: string): string {
   const esc = coinWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   return command.replace(new RegExp(`(^|[^A-Za-z0-9])\\$?${esc}(?![A-Za-z0-9])`, "i"), "$1{}");
+}
+
+/**
+ * The daily loss limit: "set daily loss limit $50", "max daily loss 100", "stop me if i lose $40 today" set it; "my
+ * limits", "risk settings", "what's my loss limit" show it. Never with a trade in the same message (that's a command).
+ * Pure, for tests.
+ */
+export function readLossLimit(said: string): Reply | null {
+  const t = said.trim().toLowerCase().replace(/[!.?]+$/g, "").trim();
+  if (/\b(buy|ape|sell|dump|snipe|scan|copy)\b/.test(t)) return null;
+  const set = t.match(
+    /\b(?:(?:daily|day'?s?|today'?s?)\s+)?(?:loss\s+(?:limit|cap)|max(?:imum)?\s+(?:daily\s+)?loss(?:\s+(?:limit|per\s+day|a\s+day))?|stop\s+(?:me|trading|buying)\s+(?:if|after|when|once)\s+i\s+(?:lose|lost|am\s+down|'?m\s+down))\b[^\d$]*\$?\s?(\d+(?:\.\d+)?)\s*(k)?\b/,
+  );
+  if (set) return { kind: "lossLimit", usd: Math.round(Number(set[1]) * (set[2] ? 1_000 : 1)) };
+  if (
+    /^(?:show\s+(?:me\s+)?|what(?:'?s| is| are)\s+)?(?:my\s+)?(?:limits?|risk(?:\s+(?:settings?|limits?))?|(?:daily\s+)?loss\s+limit|trading\s+limits?)$/.test(t) ||
+    /\bhow much (?:have i|did i) lose today\b|\bhow much (?:have i|did i) lost today\b/.test(t)
+  )
+    return { kind: "lossLimit" };
+  return null;
 }
 
 /** The questions Crux answers about the trader's own account and the market (no coin named). Pure, for tests. */
@@ -214,6 +241,8 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
   if (/^(?:sell|dump|exit|close)\s+(?:all\s+(?:of\s+)?)?(?:my\s+)?(?:coins|bags|tokens|positions|holdings|everything)(?:\s+i\s+(?:hold|have|own))?$|^(?:sell|dump)\s+everything$|^close\s+all\s+(?:my\s+)?positions$/i.test(said.trim())) {
     return { kind: "portfolio", sell: "all" };
   }
+  const limit = readLossLimit(said);
+  if (limit) return limit;
   // Price alerts read before chat and trades ("tell me when…" isn't a question about a coin).
   if (asksAlertList(raw)) return { kind: "alerts" };
   if (readAlert(raw)) {
@@ -556,10 +585,33 @@ export function readScan(text: string): Reply {
   const nearGrad = gradPct || /\b(?:about|close|near(?:ly)?|almost|soon|ready|going|set|due)\s+(?:to\s+)?(?:graduat|bond|migrat)\w*|\bpre[- ]?grad\w*|\balmost (?:bonded|full)\b|\bnear(?:ing)? (?:its )?graduation\b/.test(lower);
   const koth = /\bkoth\b|\bking of the hill\b/.test(lower);
   const nearGradPct = nearGrad ? Math.min(99, Math.max(50, gradPct ? num(gradPct[1]) : NEAR_GRADUATION_PCT)) : koth ? 50 : undefined;
-  // Graduation here is pump.fun's curve: Solana only.
-  if (nearGradPct !== undefined) chains = ["solana"];
+  // Graduation here is pump.fun's curve: Solana only. On Base, BNB Chain and Robinhood Chain coins trade on a normal
+  // pool from launch (BNB Chain's four.meme curve coins can't be bought until they graduate). Asked on those chains
+  // alone: said plainly, with both ways forward. Asked with no chain: Solana, with every chain (without it) offered.
+  let everyChainWithoutGrad: string | undefined;
+  if (nearGradPct !== undefined) {
+    const withoutGrad = text
+      .replace(/\b\d{2}\s?%\s*(?:bonded|bonding|bond(?:ing)? curve|curve|of (?:the|its) curve|to graduat\w*)/gi, " ")
+      .replace(/\b(?:and\s+|that(?:'s| is)\s+|which\s+is\s+|is\s+)?(?:about|close|near(?:ly)?|almost|soon|ready|going|set|due)\s+(?:to\s+)?(?:graduat|bond|migrat)\w*|\bpre[- ]?grad\w*|\balmost (?:bonded|full)\b|\bnear(?:ing)? (?:its )?graduation\b|\bkoth\b|\bking of the hill\b/gi, " ")
+      .replace(/\s+,/g, ",")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+    if (named.length > 0 && !named.includes("solana")) {
+      const where = named.map((c) => CHAIN_WORDS_PLAIN[c]).join(" and ");
+      return {
+        kind: "ask",
+        text: `“About to graduate” is a pump.fun curve, which only Solana coins have. On ${where} coins trade on a normal pool from launch, so there's nothing to graduate. Which do you want?`,
+        options: [
+          { label: `${where}, without “about to graduate”`, command: withoutGrad },
+          { label: "Solana pump.fun coins about to graduate", command: text.replace(/\b(?:base|bnb|bsc|binance|robinhood|rh)(?:\s+chain)?\b/gi, "solana") },
+        ],
+      };
+    }
+    if (named.length === 0) everyChainWithoutGrad = `${withoutGrad} on all chains`;
+    chains = ["solana"];
+  }
   if (showOnly) {
-    const rule: ScanRule = { chains, watch: false, minutes, minVolume, usd: 0, safetyStop: false, maxAgeHours, minAgeHours, showOnly: true, ...(relaxed ? { relaxed } : {}) };
+    const rule: ScanRule = { chains, watch: false, minutes, minVolume, usd: 0, safetyStop: false, maxAgeHours, minAgeHours, showOnly: true, ...(relaxed ? { relaxed } : {}), ...(nearGradPct !== undefined ? { nearGradPct } : {}), ...(everyChainWithoutGrad ? { everyChainWithoutGrad } : {}) };
     if (minAgeHours >= maxAgeHours) return { kind: "error", text: `I look at coins up to ${maxAgeHours} hours old, so “at least ${minAgeHours} hours old” leaves nothing. Try a smaller age.` };
     if (!(maxAgeHours > 0 && maxAgeHours <= SCAN_LIMITS.maxAgeHours)) return { kind: "error", text: `I can look at coins launched within the last ${SCAN_LIMITS.maxAgeHours} hours at most.` };
     return { kind: "scan", rule };
@@ -588,6 +640,7 @@ export function readScan(text: string): Reply {
     minAgeHours,
     ...(relaxed ? { relaxed } : {}),
     ...(nearGradPct !== undefined ? { nearGradPct } : {}),
+    ...(everyChainWithoutGrad ? { everyChainWithoutGrad } : {}),
     ...(minMcap !== undefined ? { minMcap } : {}),
     ...(maxMcap !== undefined ? { maxMcap } : {}),
     ...(minHolders !== undefined ? { minHolders } : {}),

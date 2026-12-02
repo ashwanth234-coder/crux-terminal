@@ -78,7 +78,7 @@ export function TradePlanSection({
   );
 }
 
-function DeskBanner({ desk, loading, error }: { desk?: DeskCheck; loading: boolean; error: boolean }) {
+export function DeskBanner({ desk, loading, error }: { desk?: DeskCheck; loading: boolean; error: boolean }) {
   if (loading) return <p className="text-[12.5px] text-dim">Desk check: reading the market…</p>;
   if (error || !desk) return <p className="rounded-lg border border-signal/60 px-3 py-2 text-[12.5px] text-signal">{"Desk check couldn't finish. The usual buy check still applies."}</p>;
   const tone = TONE[desk.level];

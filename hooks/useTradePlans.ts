@@ -53,7 +53,7 @@ export function useAskCruxCoach(): boolean {
  * The Desk Check for one buy (crux-solver deskcheck.ts): read by the server, all at once, while the card is open. It
  * never holds up the buy itself, which stays prepared on the usual fast path.
  */
-export function useDeskCheck(chain: PlanChain | null, coin: string | null, usd: number, enabled: boolean) {
+export function useDeskCheck(chain: PlanChain | "robinhood" | null, coin: string | null, usd: number, enabled: boolean) {
   const crux = useCruxAccount();
   const { getAccessToken } = usePrivy();
   return useQuery({
@@ -74,11 +74,11 @@ export function usePlacePlan() {
   const crux = useCruxAccount();
   const { getAccessToken } = usePrivy();
   return useCallback(
-    async (plan: TradePlan, entryTx: string, symbol: string) => {
+    async (plan: TradePlan, entryTx: string, symbol: string, reason?: string) => {
       const token = await getAccessToken();
       if (!token) throw new Error("Log in first.");
       // The server reads what the buy brought in from this transaction itself; the page sends no size.
-      return relay<{ group: { id: string } }>("/v1/order-groups/place", { token, plan, entryTx, symbol, owner: crux.owner ?? undefined });
+      return relay<{ group: { id: string } }>("/v1/order-groups/place", { token, plan, entryTx, symbol, owner: crux.owner ?? undefined, ...(reason ? { reason } : {}) });
     },
     [getAccessToken, crux.owner],
   );

@@ -20,7 +20,7 @@ export type AiAnswer = { text: string; cards: AiCard[]; limited?: boolean };
 export const AI_HISTORY = 16;
 
 /** What the patterns read as a whole command on its own: a trade, the trader's orders, trending, a scan… */
-const CLEAR_KINDS = new Set<Reply["kind"]>(["plan", "orders", "portfolio", "trending", "scan", "alerts", "alert", "copy", "initials", "help", "creatorAlert"]);
+const CLEAR_KINDS = new Set<Reply["kind"]>(["plan", "orders", "portfolio", "trending", "scan", "alerts", "alert", "copy", "initials", "help", "creatorAlert", "lossLimit"]);
 /** Words that point back at the chat ("buy 20 of it", "his coins", "the second one") or ask something: the AI's to read. */
 const LEANS_ON_CHAT = /\?|\b(?:it|its|that|this|these|those|them|they|he|she|his|her|their|same|first|second|third|last|other|another|above|which|what|why|how|should|would|could)\b/i;
 

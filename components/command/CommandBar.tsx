@@ -39,11 +39,11 @@ import { trendingEvmCoins } from "@/lib/coinMarket";
 import { useAskCruxCoach, useAskCruxPlans, useDeskCheck, usePlacePlan } from "@/hooks/useTradePlans";
 import { CLOSE_DESK_EVENT, OPEN_DESK_EVENT } from "@/lib/cruxDesk";
 import { presetPlan, PRESET_NAMES, TEST_FLOOR_NAME, testFloorPlan, watchPlan } from "@/lib/tradePlan";
-import { TradePlanSection, type PlanChoice } from "@/components/command/TradePlanSection";
+import { DeskBanner, TradePlanSection, type PlanChoice } from "@/components/command/TradePlanSection";
 import { CoachCards, InitialsCard } from "@/components/command/CoachCards";
 import { CreatorCard, CreatorCoinsCard } from "@/components/command/CreatorCards";
 import { AlertCard, AlertsCard } from "@/components/command/AlertCards";
-import { usePositions } from "@/hooks/usePositions";
+import { lossLimitBlock, usePositions } from "@/hooks/usePositions";
 import { entryPrice } from "@/lib/pnl";
 import { noteBuy, noteSell } from "@/lib/coachSession";
 import { momentOf, voice } from "@/lib/coachVoice";
@@ -481,6 +481,8 @@ function CruxReply({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply:
       return <CreatorCard coin={reply.coin} chain={reply.chain} onCommand={onCommand} />;
     case "creatorAlert":
       return <CreatorAlertCard query={reply.coin} chain={reply.chain} onCommand={onCommand} onMissingCoin={onMissingCoin} />;
+    case "lossLimit":
+      return <LossLimitCard usd={reply.usd} />;
     case "creatorCoins":
       return <CreatorCoinsCard coin={reply.coin} chain={reply.chain} minPeakUsd={reply.minPeakUsd} onCommand={onCommand} />;
     case "lookup":
@@ -661,6 +663,61 @@ function OrdersCard({ cancelAll }: { cancelAll: boolean }) {
  * alert (crux-solver solcreatoralert.ts: a push each time the creator sells 20%+). Solana coins: Crux reads the creator's
  * wallet live there. Other chains get a price alert instead, said plainly. Crux never trades on it.
  */
+/**
+ * The daily loss limit (crux-solver positions.ts): today's net loss against it, and setting it. New Desk buys stop once
+ * the day's net realized loss reaches it (wins offset losses); sells never stop. Resets at 00:00 UTC.
+ */
+function LossLimitCard({ usd }: { usd?: number }) {
+  const crux = useCruxAccount();
+  const pos = usePositions();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ ok: boolean; text: string } | null>(null);
+  if (!crux.loggedIn) return <p className="text-down">Log in first: the limit is kept with your account.</p>;
+  const l = pos.limits;
+  if (!l) return <p className="text-muted">{pos.loading ? "Reading your limits…" : "Couldn't read your limits right now. Try again in a minute."}</p>;
+  const set = async (v: number) => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const after = await pos.setLossLimit(v);
+      setNote({ ok: true, text: `Done: your daily loss limit is $${after?.dailyLossLimitUsd ?? v}.` });
+    } catch (e) {
+      setNote({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const blocked = lossLimitBlock(l);
+  return (
+    <div>
+      <p className="text-[12px] uppercase tracking-[0.12em] text-dim">Daily loss limit</p>
+      <p className="mt-1">
+        {`Today: $${l.lossTodayUsd.toFixed(2)} lost of your $${l.dailyLossLimitUsd} limit. It resets at 00:00 UTC.`}
+      </p>
+      <p className="mt-1 text-[12.5px] text-muted">Counted from trades you closed today, wins offsetting losses. Once it&apos;s reached, Crux Desk stops new buys for the day. Selling always works.</p>
+      {blocked && <p className="mt-2 text-[12.5px] text-down">{blocked}</p>}
+      {usd !== undefined && usd !== l.dailyLossLimitUsd ? (
+        usd < 10 || usd > 990 ? (
+          <p className="mt-2 text-[12.5px] text-down">The daily loss limit can be $10 to $990.</p>
+        ) : (
+          <button type="button" disabled={busy} onClick={() => void set(usd)} className={buttonClass("primary", "sm", "mt-2")}>
+            {busy ? "Saving…" : `Set my daily loss limit to $${usd}`}
+          </button>
+        )
+      ) : (
+        <div className="mt-2 flex flex-wrap gap-2">
+          {[50, 150, 300].filter((v) => v !== l.dailyLossLimitUsd).map((v) => (
+            <button key={v} type="button" disabled={busy} onClick={() => void set(v)} className={buttonClass("outline", "sm")}>
+              {`Set to $${v}`}
+            </button>
+          ))}
+        </div>
+      )}
+      {note && <p className={`mt-2 text-[12.5px] ${note.ok ? "text-up" : "text-down"}`}>{note.text}</p>}
+    </div>
+  );
+}
+
 function CreatorAlertCard({ query, chain, onCommand, onMissingCoin }: { query: string; chain?: FoundCoin["chain"]; onCommand: OnCommand; onMissingCoin: (word: string) => void }) {
   const launches = useLaunches();
   const crux = useCruxAccount();
@@ -887,6 +944,12 @@ function PlanCard({
     return undefined;
   };
   const slippageBps = slippagePct !== undefined ? Math.round(slippagePct * 100) : undefined;
+  // A take profit on a coin already held counts from the buy price when Crux has a record of the buy (else today's).
+  const positions = usePositions();
+  const holdsWithRecord = (c: FoundCoin) => {
+    const chain = c.chain === "bnb" ? "bsc" : c.chain;
+    return positions.positions.some((x) => x.chain === chain && x.coin.toLowerCase() === c.address.toLowerCase() && Number(x.boughtUnits) > 0);
+  };
 
   // Every coin a step buys goes through the buy check (lib/buySafety): traps block the card, warning signs must be
   // seen and ticked. Crux's own launches are exempt (fixed supply, no tax); a scan or copy filtered its coin already.
@@ -911,20 +974,23 @@ function PlanCard({
   const coachOn = useAskCruxCoach();
   const first = steps[0];
   const firstCoin = chosen(0);
-  // Robinhood Chain coins: a plain buy (the server's Desk Check and plans don't read that chain yet).
-  const planEligible = askPlans && !auto && steps.length === 1 && first.kind === "buy" && firstCoin !== undefined && !firstCoin.crux && firstCoin.chain !== "robinhood";
-  const planChain = firstCoin?.chain === "robinhood" ? undefined : firstCoin?.chain;
+  // One buy of a coin that isn't a Crux launch gets the Desk Check on every chain; plans (exits armed from the fill)
+  // don't run on Robinhood Chain yet, so a Robinhood buy is checked but stays a plain buy.
+  const deskEligible = askPlans && !auto && steps.length === 1 && first.kind === "buy" && firstCoin !== undefined && !firstCoin.crux;
+  const planEligible = deskEligible && firstCoin!.chain !== "robinhood";
   const buyUsd = first.kind === "buy" ? first.usd : 0;
   const [planChoice, setPlanChoice] = useState<PlanChoice>("balanced");
-  const desk = useDeskCheck(planEligible && planChain ? planChain : null, planEligible ? firstCoin!.address : null, buyUsd, planEligible);
-  const deskRed = planEligible && desk.data?.level === "red";
+  const desk = useDeskCheck(deskEligible ? firstCoin!.chain : null, deskEligible ? firstCoin!.address : null, buyUsd, deskEligible);
+  const deskRed = deskEligible && desk.data?.level === "red";
   const placePlan = usePlacePlan();
   const [planNote, setPlanNote] = useState<Outcome | null>(null);
   const planSent = useRef(false);
   const missingStop =
     askPlans && !auto && steps.some((s) => s.kind === "buy") && steps.some((s) => s.kind === "takeProfit" || s.kind === "trailing") && !steps.some((s) => s.kind === "stopLoss");
 
-  const problems = coins ? [...planProblems(steps, steps.map((_, i) => chosen(i))), ...blocked] : [];
+  // The daily loss limit: once today's net loss reaches it, new buys stop (sells and exits on held coins still run).
+  const lossBlocked = steps.some((s) => s.kind === "buy" || s.kind === "dip") ? lossLimitBlock(positions.limits) : null;
+  const problems = coins ? [...planProblems(steps, steps.map((_, i) => chosen(i))), ...blocked, ...(lossBlocked ? [lossBlocked] : [])] : [];
   const canRun = coins !== null && problems.length === 0 && crux.loggedIn && !checking && !deskRed && (auto || warned.length === 0 || ackWarnings);
   // The step running now. A scan's buy starts as soon as its coin is set (the scan itself was confirmed).
   const active = running !== null ? running : auto && canRun && outcomes.length === 0 ? 0 : null;
@@ -947,7 +1013,8 @@ function PlanCard({
         if (!entryTx) throw new Error("I couldn't find the buy's transaction.");
         const plan =
           preset === "none" ? watchPlan(coin.chain, coin.address, buyUsd) : preset === "testFloor" ? testFloorPlan(coin.chain, coin.address, buyUsd) : presetPlan(preset, coin.chain, coin.address, buyUsd);
-        return placePlan(plan, entryTx, coin.symbol);
+        // Why it was bought, in the card's own words, kept with the plan (with the Desk Check's measurements).
+        return placePlan(plan, entryTx, coin.symbol, steps.map((s) => describeStep(s, coin.symbol)).join("; ").slice(0, 200));
       })
       .then(
       () =>
@@ -958,7 +1025,7 @@ function PlanCard({
       // Watching a No plan buy is a bonus: if it can't be set (5 already watched), say nothing.
       (e: Error) => preset !== "none" && setPlanNote({ ok: false, text: `Bought, but couldn't set the plan: ${e.message.split("\n")[0]} Set exits on the coin's page.` }),
     );
-  }, [planEligible, planChoice, coachOn, firstOutcome, firstCoin, buyUsd, placePlan]);
+  }, [planEligible, planChoice, coachOn, firstOutcome, firstCoin, buyUsd, placePlan, steps]);
 
   useEffect(() => {
     outcomes.forEach((o, i) => {
@@ -976,7 +1043,7 @@ function PlanCard({
   const confirm = async () => {
     const old = (q: { data?: unknown; dataUpdatedAt: number }) => q.data !== undefined && Date.now() - q.dataUpdatedAt > 30_000;
     const redoChecks = buying.length > 0 && !auto && old(checks);
-    const redoDesk = planEligible && old(desk);
+    const redoDesk = deskEligible && old(desk);
     if (redoChecks || redoDesk) {
       const seen = new Set(warned);
       setRechecking(true);
@@ -1030,7 +1097,7 @@ function PlanCard({
             <li key={i}>
               <div className="flex items-start justify-between gap-3">
                 <span>
-                  {i + 1}. {describeStep(s, c?.symbol, entryBefore(i))}
+                  {i + 1}. {describeStep(s, c?.symbol, entryBefore(i) ?? (s.kind === "takeProfit" && c && holdsWithRecord(c) ? "buy" : undefined))}
                 </span>
                 {c && <span className="shrink-0 rounded-full border border-line-2 px-2 py-0.5 text-[11px] text-muted">{c.crux ? "Crux launch" : CHAIN_NAME[c.chain]}</span>}
               </div>
@@ -1088,9 +1155,10 @@ function PlanCard({
                       go={active === i}
                       onDone={(o2) => onStepDone(i, o2)}
                       wantEntry={planEligible && (planChoice !== "none" || coachOn)}
-                      deskUsd={planEligible ? buyUsd : undefined}
+                      deskUsd={deskEligible ? buyUsd : undefined}
                       slippageBps={slippageBps}
                       afterDip={dipBefore(i) >= 0 ? (outcomes[dipBefore(i)]?.orderId ?? null) : undefined}
+                      fromEntry={s.kind === "takeProfit" && entryBefore(i) === undefined}
                     />
                   )
                 ))}
@@ -1109,6 +1177,11 @@ function PlanCard({
           locked={active !== null || done}
           showDesk={crux.loggedIn}
         />
+      )}
+      {deskEligible && !planEligible && crux.loggedIn && (
+        <div className="mt-3">
+          <DeskBanner desk={desk.data} loading={desk.isLoading} error={desk.isError} />
+        </div>
       )}
       {planNote && <p className={`mt-2 text-[12.5px] ${planNote.ok ? "text-up" : "text-signal"}`}>{planNote.text}</p>}
       {missingStop && active === null && !done && <p className="mt-3 text-[12.5px] text-signal">No stop-loss set. Add a floor, e.g. &quot;stop loss 25%&quot;, so a fall is capped.</p>}
@@ -1307,6 +1380,14 @@ function ScanCard({
         ))}
       </ul>
       <p className="mt-2 text-[12px] text-muted">{relaxed ? SCAN_RELAXED_TEXT : SCAN_SAFETY_TEXT}</p>
+      {rule.everyChainWithoutGrad && (phase === "confirm" || phase === "none") && (
+        <div className="mt-2 rounded-lg border border-line-2 p-2 text-[12.5px] text-muted">
+          <p>
+            Only Solana here: “about to graduate” means a pump.fun curve, which only Solana coins have. On Base, BNB Chain and Robinhood Chain, coins trade on a normal pool from launch (BNB Chain&apos;s four.meme curve coins can&apos;t be bought until they graduate).
+          </p>
+          <Choices options={[{ label: "Every chain, without “about to graduate”", command: rule.everyChainWithoutGrad }]} onCommand={onCommand} />
+        </div>
+      )}
       {(phase === "confirm" || phase === "none") && (
         <div className="mt-2">
           <div className="flex gap-2" role="group" aria-label="Safety checks">
@@ -1717,7 +1798,18 @@ export function planProblems(steps: CommandStep[], coins: (FoundCoin | undefined
  * `slippageBps`: the plan's ("with 5% slippage"), else Crux's. `afterDip`: this exit follows a dip buy in the plan: that
  * order's id (it waits on it), or null when the dip's order id is unknown (then it isn't placed: it would count from today's price).
  */
-type RunnerProps = { step: TradeStep; coin: FoundCoin; go: boolean; onDone: (o: Outcome) => void; wantEntry?: boolean; deskUsd?: number; slippageBps?: number; afterDip?: string | null };
+type RunnerProps = {
+  step: TradeStep;
+  coin: FoundCoin;
+  go: boolean;
+  onDone: (o: Outcome) => void;
+  wantEntry?: boolean;
+  deskUsd?: number;
+  slippageBps?: number;
+  afterDip?: string | null;
+  /** A take profit with no buy before it in this plan: counted from what the trader paid, when Crux has the record. */
+  fromEntry?: boolean;
+};
 
 /** A wait step: counts down on the card, then lets the next step run. */
 function WaitRunner({ seconds, go, onDone }: { seconds: number; go: boolean; onDone: (o: Outcome) => void }) {
@@ -1738,17 +1830,22 @@ function WaitRunner({ seconds, go, onDone }: { seconds: number; go: boolean; onD
   return left !== null ? <p className="mt-1 font-mono text-[12.5px] text-signal">{waitText(left)} left…</p> : null;
 }
 
-/** The coin's profit / loss now against what Crux recorded paying (percent), kept current for a sale's voice line. */
+/**
+ * The coin's profit / loss now against what Crux recorded paying (percent, `current`), kept current for a sale's voice
+ * line, and that average entry price (`entry`, dollars per coin) for a take profit counted from the buy.
+ */
 function usePnlNow(coin: FoundCoin, decimals: number | undefined) {
   const pos = usePositions();
   const now = useRef<number | undefined>(undefined);
+  const entryRef = useRef<number | undefined>(undefined);
   useEffect(() => {
     const chain = coin.chain === "bnb" ? "bsc" : coin.chain;
     const p = pos.positions.find((x) => x.chain === chain && x.coin.toLowerCase() === coin.address.toLowerCase());
     const entry = p && decimals !== undefined ? entryPrice(p, decimals) : undefined;
+    entryRef.current = entry;
     now.current = entry && coin.price ? (coin.price / entry - 1) * 100 : undefined;
   });
-  return now;
+  return { pct: now, entry: entryRef };
 }
 
 /** A finished sale, with Crux's line for the moment (praise on a profit, empathy on a loss; a break after two). */
@@ -1847,7 +1944,7 @@ async function placeOrder(
   s: TradeStep,
   c: FoundCoin,
   sellUnits: () => Promise<bigint | "all">,
-  opts: { slippageBps?: number; afterDip?: string | null },
+  opts: { slippageBps?: number; afterDip?: string | null; entry?: number },
 ): Promise<Outcome> {
   const chain = c.chain === "bnb" ? "bsc" : c.chain === "base" ? "base" : c.chain === "robinhood" ? "robinhood" : "solana";
   const price = c.price ?? 0;
@@ -1869,7 +1966,19 @@ async function placeOrder(
   }
   let order: PlaceCoinOrder;
   if (s.kind === "timedSell") order = { ...base, kind: "timed", amount: String(await sellUnits()), afterSeconds: s.afterSeconds };
-  else if (s.kind === "takeProfit") order = { ...base, kind: "takeProfit", amount: String(await sellUnits()), trigger: price * s.multiple };
+  else if (s.kind === "takeProfit" && opts.entry) {
+    // On a coin already held: "2x" means twice what the trader paid (Crux's record of the buys), not today's price.
+    const trigger = opts.entry * s.multiple;
+    const [id] = await place([{ ...base, kind: "takeProfit", amount: String(await sellUnits()), trigger }]);
+    const past = price > 0 && price >= trigger;
+    return {
+      ok: true,
+      text: past
+        ? `Order placed at ${fmtPrice(trigger)} (${s.multiple}× your buy price of ${fmtPrice(opts.entry)}). It's already above that, so Crux sells now.`
+        : `Order placed: Crux sells at ${fmtPrice(trigger)}, ${s.multiple}× your buy price of ${fmtPrice(opts.entry)}, even with this page closed.`,
+      orderId: id,
+    };
+  } else if (s.kind === "takeProfit") order = { ...base, kind: "takeProfit", amount: String(await sellUnits()), trigger: price * s.multiple };
   else if (s.kind === "stopLoss") order = { ...base, kind: "stopLoss", amount: String(await sellUnits()), trigger: price * (1 - s.dropPct / 100) };
   else if (s.kind === "trailing") order = { ...base, kind: "trailing", amount: String(await sellUnits()), trailPct: s.trailPct };
   else if (s.kind === "dip" && s.atMcap !== undefined) {
@@ -1893,7 +2002,7 @@ async function placeOrder(
   return { ok: true, text: s.kind === "timedSell" ? "Timed sell set. Crux sells it then, even with this page closed." : "Order placed. Crux watches the price and trades for you, even with this page closed.", orderId: id };
 }
 
-function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps, afterDip }: RunnerProps) {
+function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps, afterDip, fromEntry }: RunnerProps) {
   // None set: auto slippage on the server (founder 2026-11-30: a fixed 3% failed a fast meme coin's buy on chain).
   const slip = slippageBps;
   const t = useSolanaTrading(coin.address);
@@ -1936,18 +2045,18 @@ function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps,
         return wantEntry && o.ok && r.kind === "done" && r.signature ? { ...o, entryTx: r.signature } : o;
       }
       if (step.kind === "sell") {
-        const before = pnl.current;
+        const before = pnl.pct.current;
         void t.sell(await unitsOf(() => held.current, step.pct, coin.symbol), { slippageBps: slip });
         return voiced(await finish(), before);
       }
-      return placeOrder(orders.place, step, coin, () => unitsOf(() => held.current, "pct" in step ? step.pct : 100, coin.symbol), { slippageBps: slip, afterDip });
+      return placeOrder(orders.place, step, coin, () => unitsOf(() => held.current, "pct" in step ? step.pct : 100, coin.symbol), { slippageBps: slip, afterDip, entry: fromEntry ? pnl.entry.current : undefined });
     },
     onDone,
   );
   return null;
 }
 
-function WalletRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps, afterDip }: RunnerProps) {
+function WalletRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps, afterDip, fromEntry }: RunnerProps) {
   const slip = slippageBps ?? SLIPPAGE_BPS;
   const chain = coin.chain === "bnb" ? "bnb" : coin.chain === "robinhood" ? "robinhood" : "base";
   const t = useWalletTrading(chain, coin.address);
@@ -1986,10 +2095,10 @@ function WalletRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps,
         return wantEntry && o.ok && r?.kind === "done" ? { ...o, entryTx: r.hash } : o;
       }
       if (step.kind === "sell") {
-        const before = pnl.current;
+        const before = pnl.pct.current;
         return voiced(outcome(await t.sell(await unitsOf(() => held.current, step.pct, coin.symbol), slip)), before);
       }
-      return placeOrder(orders.place, step, coin, () => unitsOf(() => held.current, "pct" in step ? step.pct : 100, coin.symbol), { slippageBps: slip, afterDip });
+      return placeOrder(orders.place, step, coin, () => unitsOf(() => held.current, "pct" in step ? step.pct : 100, coin.symbol), { slippageBps: slip, afterDip, entry: fromEntry ? pnl.entry.current : undefined });
     },
     onDone,
   );
