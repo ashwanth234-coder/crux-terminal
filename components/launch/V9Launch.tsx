@@ -488,7 +488,8 @@ function TradePanel({
   const { tokens: tokensHeld, usdc: usdcHeld } = heldNow(heldRead as never, via === "account" ? flights : []);
   // What a buy can spend: from the login's wallets (Option A) that's the cash on every chain, since the rest moves to
   // Base before the buy (the vault isn't moved); otherwise what the paying address holds here.
-  const walletsCash = (cash.perChain.base ?? BigInt(0)) + (cash.perChain.solana ?? BigInt(0)) + (cash.perChain.bnb ?? BigInt(0));
+  // Every chain's cash (Robinhood Chain's once its trading is on): one balance.
+  const walletsCash = Object.values(cash.perChain).reduce<bigint>((x, v) => x + (v ?? BigInt(0)), BigInt(0));
   const spendable = loginMode ? (usdcHeld > walletsCash ? usdcHeld : walletsCash) : usdcHeld;
   // The read and the trades as of now, for a Sell All that waits for the buys on their way (lib/tradeMath heldNow).
   const heldReadRef = useRef(heldRead);
