@@ -68,9 +68,13 @@ export type ScanRule = {
 /** Every chain Crux trades, in the order a scan lists them. */
 export const ALL_CHAINS: CommandChain[] = ["solana", "base", "bnb", "robinhood"];
 
-/** Copy a Solana wallet's trades for `minutes`: buy `usd` of each coin it buys (at most `maxCopies`), then the exits. */
+/** Copy a wallet's trades for `minutes`: buy `usd` of each coin it buys (at most `maxCopies`, `atOnce` held at a time), then the exits. */
 export type CopyRule = {
   wallet: string;
+  /** Where it's watched: a Solana wallet on Solana; a 0x wallet on Base, BNB Chain and Robinhood Chain (or the one named). */
+  chains: CommandChain[];
+  /** Copied coins held at once: 1 means one at a time (its other buys are skipped until that coin is sold). */
+  atOnce: number;
   usd: number;
   minutes: number;
   maxCopies: number;
@@ -375,39 +379,86 @@ function readCommand(raw: string, template?: string): Reply {
   return { kind: "error", text: r.error };
 }
 
+/** A wallet address in a message (a 0x one, or a Solana one). */
+const WALLET_ADDR = String.raw`(?:0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})`;
+/** Who the wallet is, in a trader's words: "he", "this guy", "the kol", "that wallet", or the address itself. */
+const WHO = String.raw`(?:he|she|they|it|him|them|this\s+\w+|that\s+\w+|the\s+\w+|${WALLET_ADDR})`;
+/** "when he buys", "whenever this wallet apes", "every time the kol buys a coin", "after W buys". */
+const WHEN_IT_BUYS = new RegExp(String.raw`\b(?:when|whenever|if|once|after|each\s+time|every\s+time|as\s+soon\s+as)\s+${WHO}\s+(?:\w+\s+){0,2}(?:buys?|bought|apes?|aped|enters?|gets?\s+in(?:to)?)\b`, "i");
+/** "buy what he buys", "ape whatever this wallet apes", "buy everything W buys". */
+const BUY_WHAT_IT_BUYS = new RegExp(String.raw`\b(?:buy|ape|get|grab)\s+(?:what|whatever|everything|anything|all)\s+(?:\w+\s+){0,2}(?:buys?|apes?|gets?)\b`, "i");
+
 /**
- * Whether a message asks to copy a wallet's trades: a wallet address with "copy"/"follow", or "when <wallet> buys".
- * The wallet must be the one buying ("when it gets 50k volume" with a coin's address in it is not a copy). Pure.
+ * Whether a message asks to copy a wallet's trades: a wallet address with "copy"/"follow", or "when <wallet> buys" in
+ * any wording ("<wallet> buy when he buys", "buy what this guy buys"). A coin's address with "when it gets 50k volume"
+ * is not a copy: the wallet must be the one buying. Pure.
  */
 export function isCopy(text: string): boolean {
-  const addr = String.raw`(?:0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})`;
-  if (!new RegExp(String.raw`\b${addr}\b`).test(text)) return false;
-  return (
-    /\b(copy|copies|copying|follow|mirror|track|copytrade)\b/i.test(text) ||
-    new RegExp(String.raw`\b(?:when|whenever|if|once)\s+(?:this\s+|that\s+|the\s+)?(?:wallet\s+|trader\s+|dev\s+|whale\s+)?${addr}\s+(?:\w+\s+){0,2}(?:buys?|bought|apes?|aped)\b`, "i").test(text)
-  );
+  if (!new RegExp(String.raw`\b${WALLET_ADDR}\b`).test(text)) return false;
+  return /\b(copy|copies|copying|follow|mirror|track|copytrade)\b/i.test(text) || WHEN_IT_BUYS.test(text) || BUY_WHAT_IT_BUYS.test(text);
 }
 
-/** "when <wallet> buys a coin, buy $5 and sell when it sells or at 20% profit". Pure, for tests. */
+/** The take profit in a copy request: "tp 30%", "sell at 30% profit", "with 30% gain", "1.3x", "take profit at 2x". Pure. */
+function copyTakeProfit(lower: string): { multiple: number; said: string } | undefined {
+  const pct = [
+    /\b(?:tp|take[- ]?profits?)\s*(?:at|of|@|is|=|:)?\s*\+?(\d+(?:\.\d+)?)(?:\s?%|(?![\d.]*\s?x\b))/,
+    /\+?(\d+(?:\.\d+)?)\s?%\s*(?:profit|gain|up|tp)\b/,
+    /\b(?:up|profit of|gain of|reaches|hits|pumps?|goes up)\s*(?:by\s*)?\+?(\d+(?:\.\d+)?)\s?%/,
+    /\bsell\s+(?:it\s+|them\s+|all\s+)?(?:at|with|for|on|after|when it'?s? up)\s*\+?(\d+(?:\.\d+)?)\s?%/,
+  ];
+  for (const re of pct) {
+    const m = lower.match(re);
+    if (m) return { multiple: Math.round((1 + Number(m[1]) / 100) * 1e4) / 1e4, said: m[0] };
+  }
+  const x = lower.match(/(\d+(?:\.\d+)?)\s?x\b/);
+  return x ? { multiple: Number(x[1]), said: x[0] } : undefined;
+}
+
+/** The stop loss in a copy request: "sl 20%", "stop loss at -20%", "cut at 20% loss", "if it drops 20%". Pure. */
+function copyStopLoss(lower: string): number | undefined {
+  const m =
+    lower.match(/\b(?:stop[- ]?loss|sl)\s*(?:at|of|@|is|=|:)?\s*-?(\d+(?:\.\d+)?)\s?%?/) ??
+    lower.match(/\bstop\s*(?:at|of|@)?\s*-?(\d+(?:\.\d+)?)\s?%/) ??
+    lower.match(/-?(\d+(?:\.\d+)?)\s?%\s*(?:loss|down|sl|stop)\b/) ??
+    lower.match(/\b(?:drops?|falls?|dips?|dumps?|goes down|cut(?:\s+it)?(?:\s+at|\s+if\s+(?:it'?s\s+)?down)?)\s*(?:by)?\s*-?(\d+(?:\.\d+)?)\s?%/);
+  return m ? Number(m[1]) : undefined;
+}
+
+/** The chains a copy watches: a Solana wallet on Solana; a 0x wallet on the chain named, or every EVM chain Crux trades. */
+function copyChains(wallet: string, lower: string): CommandChain[] {
+  if (!wallet.startsWith("0x")) return ["solana"];
+  const named = [...new Set([...lower.matchAll(/\b(base|bnb|bsc|robinhood|rh)\b/g)].map((m) => CHAIN_WORDS[m[1]]))];
+  return named.length ? named : ["base", "bnb", "robinhood"];
+}
+
+/**
+ * "when <wallet> buys a coin, buy $5 and sell when it sells or at 20% profit", "<wallet> buy when he buys, tp 30%".
+ * One coin at a time unless told otherwise: once it's sold, the wallet's next buy is copied. Pure, for tests.
+ */
 export function readCopy(text: string): Reply {
-  const w = text.match(/\b(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})\b/);
+  const w = text.match(new RegExp(String.raw`\b(${WALLET_ADDR})\b`));
   if (!w) return { kind: "error", text: "Paste the wallet's address to copy." };
-  if (w[1].startsWith("0x")) return { kind: "error", text: "Copying works for Solana wallets for now. Paste a Solana wallet's address." };
   const lower = plainSymbols(text.replace(w[1], " ")).toLowerCase();
+  const chains = copyChains(w[1], lower);
 
   const dur = lower.match(new RegExp(`\\b(?:for|next|over)\\s+(?:the\\s+next\\s+)?(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`));
   const minutes = dur ? minutesOf(dur[1], dur[2]) : 60;
-  const max = lower.match(/\b(?:up to|max(?:imum)?|at most|only)\s*(\d+)\s*(?:coins?|tokens?|copies|trades|buys)?\b/) ?? lower.match(/\b(\d+)\s*(?:coins?|tokens?|copies|trades)\b/);
+  // "2 coins at a time", "3 at once": held together. Else one at a time.
+  const together = lower.match(/\b(\d+)\s*(?:coins?\s+|tokens?\s+|bags?\s+|positions?\s+)?(?:at a time|at once|together)\b/);
+  const atOnce = together ? num(together[1]) : 1;
+  const rest0 = together ? lower.replace(together[0], " ") : lower;
+  const max = rest0.match(/\b(?:up to|max(?:imum)?|at most|only)\s*(\d+)\s*(?:coins?|tokens?|copies|trades|buys)?\b/) ?? rest0.match(/\b(\d+)\s*(?:coins?|tokens?|copies|trades)\b/);
   const maxCopies = max ? num(max[1]) : COPY_LIMITS.defaultCopies;
 
-  const gain = lower.match(/(\d+(?:\.\d+)?)\s?%\s*(?:profit|gain|up)\b/) ?? lower.match(/\b(?:up|profit of|gain of|reaches|hits)\s*\+?(\d+(?:\.\d+)?)\s?%/);
-  const rest = gain ? lower.replace(gain[0], " ") : lower;
-  const tpx = rest.match(/(\d+(?:\.\d+)?)\s?x\b/);
-  const takeProfit = tpx ? num(tpx[1]) : gain ? 1 + num(gain[1]) / 100 : undefined;
-  const sl = rest.match(/\b(?:stop[- ]?loss|sl)\s*(?:at|of)?\s*-?(\d+(?:\.\d+)?)\s?%/) ?? rest.match(/\b(?:drops?|falls?|dips?)\s*(?:by)?\s*(\d+(?:\.\d+)?)\s?%/);
-  // "sell when it sells", "after they sell", "exit with them": on by default unless an exit was named without it.
-  const said = /\b(?:when|after|once|if)\s+(?:it|they|he|she|the wallet|that wallet|this wallet)\s+(?:sells?|dumps?|exits?)\b|\bwith (?:it|them)\b/.test(rest);
-  const followSells = said || (takeProfit === undefined && !sl);
+  const tp = copyTakeProfit(rest0);
+  const rest = tp ? rest0.replace(tp.said, " ") : rest0;
+  const stopLossPct = copyStopLoss(rest);
+  // A take profit or stop loss named but not read is said, never dropped.
+  if (!tp && /\b(?:tp|take[- ]?profits?)\b/.test(rest0)) return { kind: "error", text: "I couldn't read the take profit. Write it like “tp 30%” or “sell at 2x”." };
+  if (stopLossPct === undefined && /\b(?:sl|stop[- ]?loss)\b/.test(rest)) return { kind: "error", text: "I couldn't read the stop loss. Write it like “sl 20%”." };
+  // "sell when he sells", "after they sell", "exit with them": on by default unless an exit was named without it.
+  const said = /\b(?:when|after|once|if|as soon as)\s+(?:it|they|he|she|him|them|the wallet|that wallet|this wallet|the kol|this guy|the dev)\s+(?:sells?|dumps?|exits?|sold|dumped)\b|\bwith (?:it|them|him|her)\b|\bfollow (?:the |its |his |her |their )?sells?\b/.test(rest);
+  const followSells = said || (tp === undefined && stopLossPct === undefined);
   const usd = rest.match(/\$\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s?(?:usd[ct]?|dollars?|bucks)\b/);
 
   if (!usd) {
@@ -418,11 +469,12 @@ export function readCopy(text: string): Reply {
       template: text + ", buy $" + "{}",
     };
   }
-  const rule: CopyRule = { wallet: w[1], usd: num(usd[1] ?? usd[2]), minutes, maxCopies, followSells, takeProfit, stopLossPct: sl ? num(sl[1]) : undefined };
+  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.multiple, stopLossPct };
   if (rule.minutes < SCAN_LIMITS.minMinutes || rule.minutes > SCAN_LIMITS.maxMinutes) return { kind: "error", text: `Copying runs between ${SCAN_LIMITS.minMinutes} minutes and ${SCAN_LIMITS.maxMinutes / 60} hours.` };
-  if (!(rule.maxCopies >= 1 && rule.maxCopies <= COPY_LIMITS.maxCopies)) return { kind: "error", text: `I copy between 1 and ${COPY_LIMITS.maxCopies} coins at a time.` };
+  if (!(rule.maxCopies >= 1 && rule.maxCopies <= COPY_LIMITS.maxCopies)) return { kind: "error", text: `I copy between 1 and ${COPY_LIMITS.maxCopies} coins in all.` };
+  if (!(rule.atOnce >= 1 && rule.atOnce <= rule.maxCopies)) return { kind: "error", text: `I can hold between 1 and ${rule.maxCopies} copied coins at a time.` };
   if (!(rule.usd > 0)) return { kind: "error", text: "Each copy needs an amount above $0." };
-  if (rule.takeProfit !== undefined && !(rule.takeProfit > 1 && rule.takeProfit <= 1000)) return { kind: "error", text: "Take profit is above what you paid, for example 2x or 20% profit." };
+  if (rule.takeProfit !== undefined && !(rule.takeProfit > 1 && rule.takeProfit <= 1000)) return { kind: "error", text: "Take profit is above what you paid, for example 2x or 30% profit." };
   if (rule.stopLossPct !== undefined && !(rule.stopLossPct > 0 && rule.stopLossPct < 100)) return { kind: "error", text: "A stop loss is between 1% and 99%." };
   return { kind: "copy", rule };
 }
@@ -435,9 +487,12 @@ export function describeCopy(r: CopyRule): string[] {
     r.stopLossPct ? `sell it all if it drops ${r.stopLossPct}%` : null,
   ].filter(Boolean);
   return [
-    `Watch wallet ${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)} for ${span(r.minutes)} (keep this page open).`,
-    `Each time it buys a Solana coin that passes the safety checks, buy $${r.usd} of it. At most ${r.maxCopies} coin${r.maxCopies === 1 ? "" : "s"}.`,
+    `Watch wallet ${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)} on ${chainList(r.chains)} for ${span(r.minutes)} (keep this page open).`,
+    `Each time it buys a coin that passes the safety checks, buy $${r.usd} of it.`,
     exits.length ? `Then ${exits.join(", or ")}, whichever comes first.` : "No exit set: you sell them yourself.",
+    r.atOnce === 1
+      ? `One coin at a time: while I hold one, I skip its other buys. Once it's sold, I copy its next buy (at most ${r.maxCopies} coins in all).`
+      : `Up to ${r.atOnce} coins at a time; once one is sold, I copy its next buy (at most ${r.maxCopies} coins in all).`,
   ];
 }
 

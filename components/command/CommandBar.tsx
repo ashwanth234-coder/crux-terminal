@@ -21,10 +21,11 @@ import { useCashMove } from "@/hooks/useCashMove";
 import { useCoinOrders, type PlaceCoinOrder } from "@/hooks/useCoinOrders";
 import { useSolanaTrading } from "@/hooks/useSolanaTrading";
 import { useWalletTrading } from "@/hooks/useBnbTrading";
-import { describeStep, waitText, type CommandStep, type TradeStep } from "@/lib/commandIntent";
+import { describeStep, waitText, type CommandChain, type CommandStep, type TradeStep } from "@/lib/commandIntent";
 import { coinAth } from "@/lib/coinAth";
 import { askForCoin, BUY_SIZES, describeCopy, describeScan, fillTemplate, moneyShort, readMessage, RELAXED_SLIPPAGE_PCT, scanRuleFor, type ChatOption, type CopyRule, type Reply, type ScanRule } from "@/lib/commandChat";
-import { COPY_EVERY_MS, hasSold, holdingsOf, shortWallet, walletChanges, type Holdings } from "@/lib/walletCopy";
+import { bnbCoin } from "@/lib/bnbCoins";
+import { CASH_SYMBOL, COPY_EVERY_MS, copySlotEnd, evmWalletRead, hasSold, holdingsOf, shortWallet, walletChanges, type CopySlot, type EvmCopyChain, type Holdings } from "@/lib/walletCopy";
 import { CHAIN_NAME, findCoins, type FoundCoin, type LaunchLite } from "@/lib/commandCoins";
 import { coinHref } from "@/lib/coinHref";
 import { evmCandidates, evmSafetyRefusal, pickScanCoin, RELAXED_WARNING, scanSolana, SCAN_RELAXED_TEXT, SCAN_SAFETY_TEXT, solanaFacts, solanaWarnings } from "@/lib/coinScan";
@@ -1592,17 +1593,25 @@ const ignoreBusy = () => undefined;
 type CopyEvent = { id: number; text: string; tone: "info" | "skip"; steps?: CommandStep[]; coin?: FoundCoin };
 
 /**
- * Copy-trading a Solana wallet: confirmed once, then the wallet's coins are read every few seconds while this page is
- * open. Each coin it buys that passes the safety checks is bought for the trader (at most maxCopies), with the exits:
- * sold when the wallet sells it, and/or price orders (those keep running with the page closed).
+ * Copy-trading a wallet on any chain: confirmed once, then the wallet is read every few seconds while this page is open
+ * (lib/walletCopy: Solana holdings, or the server's read of a 0x wallet's swaps on Base, BNB Chain and Robinhood Chain).
+ * Each coin it buys that passes the safety checks is bought for the trader, with the exits: sold when the wallet sells
+ * it, and/or price orders (those keep running with the page closed). One copied coin at a time by default: its other
+ * buys are skipped while that coin is held; once it's sold (or its buy didn't go through), the next buy is copied.
  */
 function CopyCard({ rule, onBusy }: { rule: CopyRule; onBusy: (on: boolean) => void }) {
   const crux = useCruxAccount();
+  const pos = usePositions();
   const [phase, setPhase] = useState<"confirm" | "watching" | "done" | "stopped">("confirm");
   const [reads, setReads] = useState(0);
   const [endsAt, setEndsAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
   const [events, setEvents] = useState<CopyEvent[]>([]);
+  // The account's coins, read by the watch loop to tell when a copied coin has been sold (its slot is free again).
+  const account = useRef({ positions: pos.positions, closed: pos.closed });
+  useEffect(() => {
+    account.current = { positions: pos.positions, closed: pos.closed };
+  }, [pos.positions, pos.closed]);
 
   useEffect(() => {
     onBusy(phase === "watching");
@@ -1613,72 +1622,133 @@ function CopyCard({ rule, onBusy }: { rule: CopyRule; onBusy: (on: boolean) => v
     let live = true;
     let id = 0;
     const say = (e: Omit<CopyEvent, "id">) => setEvents((list) => [...list, { ...e, id: id++ }]);
-    // What the wallet held right after each copied buy (a sell is measured against it), and which are already sold.
-    const copied = new Map<string, { peak: bigint; sold: boolean; coin: FoundCoin }>();
+    const keyOf = (chain: CommandChain, coin: string) => `${chain}:${chain === "solana" ? coin : coin.toLowerCase()}`;
+    // Each copied coin: what the wallet held right after its buy (a sell is measured against it), and whether it sold.
+    const copied = new Map<string, { peak: bigint; walletSold: boolean; coin: FoundCoin }>();
+    // The copied coins still held (one at a time by default), until sold.
+    const slots = new Map<string, CopySlot>();
     const tried = new Set<string>();
-    void (async () => {
-      let before: Holdings | null = null;
-      while (live && !before) {
-        before = await holdingsOf(rule.wallet);
-        if (!before) await sleep(COPY_EVERY_MS);
+    let total = 0;
+    let waitingSaid = false;
+
+    // A coin the wallet just bought: checked, then copied when a slot is free.
+    async function onBuy(chain: CommandChain, address: string) {
+      const key = keyOf(chain, address);
+      if (tried.has(key)) return;
+      tried.add(key);
+      if (total >= rule.maxCopies) {
+        say({ text: `It bought another coin, but I've already copied ${rule.maxCopies}, the most you set.`, tone: "skip" });
+        return;
       }
-      setReads(1);
-      let n = 1;
+      let coin: FoundCoin;
+      if (chain === "solana") {
+        const f = await solanaFacts(address);
+        if (!live) return;
+        if (!f || !(f.price && f.price > 0)) return say({ text: "It bought a coin I couldn't read a price for, so I skipped it.", tone: "skip" });
+        const warn = solanaWarnings(f);
+        if (warn.length) return say({ text: `It bought ${f.symbol || "a coin"}, but I skipped it: ${warn[0].toLowerCase()}.`, tone: "skip" });
+        coin = { chain, address, symbol: f.symbol, name: f.name, price: f.price, liquidity: f.liquidity };
+      } else {
+        const network = chain === "bnb" ? "bsc" : chain === "robinhood" ? "robinhood" : "base";
+        const f = await bnbCoin(address, network).catch(() => null);
+        if (!live) return;
+        if (f && CASH_SYMBOL.test(f.symbol)) return;
+        if (!f || !(f.price && f.price > 0)) return say({ text: `It bought a coin on ${CHAIN_NAME[chain]} I couldn't find a market for, so I skipped it.`, tone: "skip" });
+        const cruxLaunch = chain === "base" && (await isCruxV4Coin(address).catch(() => false));
+        const s = cruxLaunch ? null : (await evmSafety(network, [address]).catch(() => ({}) as Record<string, null>))[address.toLowerCase()];
+        const why = evmSafetyRefusal(s, cruxLaunch);
+        if (why) return say({ text: `It bought ${f.symbol} on ${CHAIN_NAME[chain]}, but I skipped it: ${why}.`, tone: "skip" });
+        coin = { chain, address, symbol: f.symbol, name: f.name, price: f.price, liquidity: f.liquidity };
+      }
+      if (slots.size >= rule.atOnce) {
+        const holding = [...slots.values()].map((s) => copied.get(keyOf(s.chain, s.coin))?.coin.symbol ?? "a coin").join(" and ");
+        return say({ text: `It bought ${coin.symbol}, but I'm still holding ${holding} (${rule.atOnce === 1 ? "one coin at a time" : `${rule.atOnce} at a time`}). I'll copy its next buy once that's sold.`, tone: "skip" });
+      }
+      total++;
+      waitingSaid = false;
+      copied.set(key, { peak: BigInt(0), walletSold: false, coin });
+      slots.set(key, { chain, coin: address, startedAt: Date.now(), seen: false });
+      say({
+        text: `It bought ${coin.symbol}${chain === "solana" ? "" : ` on ${CHAIN_NAME[chain]}`}. Copying with $${rule.usd}.`,
+        tone: "info",
+        coin,
+        steps: [
+          { kind: "buy", coin: address, usd: rule.usd },
+          ...(rule.takeProfit ? [{ kind: "takeProfit", coin: address, multiple: rule.takeProfit, pct: 100 } as const] : []),
+          ...(rule.stopLossPct ? [{ kind: "stopLoss", coin: address, dropPct: rule.stopLossPct, pct: 100 } as const] : []),
+        ],
+      });
+    }
+
+    // What the wallet holds now of a copied coin: a sell (half or more gone) sells the trader's too.
+    function onHeld(chain: CommandChain, address: string, amount: bigint) {
+      const c = copied.get(keyOf(chain, address));
+      if (!c || c.walletSold) return;
+      if (amount > c.peak) c.peak = amount;
+      if (!rule.followSells || c.peak === BigInt(0) || !hasSold(c.peak, amount)) return;
+      c.walletSold = true;
+      if (slots.has(keyOf(chain, address))) say({ text: `It sold ${c.coin.symbol}. Selling yours.`, tone: "info", coin: c.coin, steps: [{ kind: "sell", coin: address, pct: 100 }] });
+    }
+
+    // Slots freed: the copied coin was sold (take profit, stop loss, the wallet's sell, or by hand), or never bought.
+    function freeSlots() {
+      for (const [key, s] of slots) {
+        const end = copySlotEnd(s, account.current.positions, account.current.closed, Date.now());
+        if (!end) continue;
+        slots.delete(key);
+        const sym = copied.get(key)?.coin.symbol ?? "That coin";
+        if (total >= rule.maxCopies) say({ text: end === "sold" ? `${sym} is sold. That was the last of the ${rule.maxCopies} coins you set, so I've stopped copying.` : `The ${sym} buy didn't go through. That was the last of the ${rule.maxCopies} coins you set.`, tone: "info" });
+        else if (!waitingSaid) {
+          waitingSaid = true;
+          say({ text: end === "sold" ? `${sym} is sold. Watching for its next buy.` : `The ${sym} buy didn't go through, so I'm watching for its next buy.`, tone: "info" });
+        }
+      }
+    }
+
+    void (async () => {
+      const evm = rule.chains.filter((c): c is EvmCopyChain => c !== "solana");
+      const from = new Map<EvmCopyChain, number>(evm.map((c) => [c, 0]));
+      let before: Holdings | null = null;
+      if (rule.chains.includes("solana")) {
+        while (live && !before) {
+          before = await holdingsOf(rule.wallet);
+          if (!before) await sleep(COPY_EVERY_MS);
+        }
+      }
+      let n = 0;
+      let loops = 0;
       while (live) {
-        if (Date.now() >= endsAt) {
+        if (Date.now() >= endsAt || (total >= rule.maxCopies && slots.size === 0)) {
           setPhase("done");
           return;
         }
-        await sleep(COPY_EVERY_MS);
+        if (loops++ > 0) await sleep(COPY_EVERY_MS);
         if (!live) return;
-        const after = await holdingsOf(rule.wallet);
-        if (!after || !live) continue;
-        setReads(++n);
-        const { bought } = walletChanges(before!, after);
-        for (const mint of bought) {
-          const c = copied.get(mint);
-          if (c) {
-            if (!c.sold && after.get(mint)! > c.peak) c.peak = after.get(mint)!;
-            continue;
-          }
-          if (tried.has(mint)) continue;
-          tried.add(mint);
-          if (copied.size >= rule.maxCopies) {
-            say({ text: `It bought another coin, but I've already copied ${rule.maxCopies}.`, tone: "skip" });
-            continue;
-          }
-          const f = await solanaFacts(mint);
+        freeSlots();
+        let ok = false;
+        if (before) {
+          const after = await holdingsOf(rule.wallet);
           if (!live) return;
-          if (!f || !(f.price && f.price > 0)) {
-            say({ text: "It bought a coin I couldn't read a price for, so I skipped it.", tone: "skip" });
-            continue;
-          }
-          const warn = solanaWarnings(f);
-          if (warn.length) {
-            say({ text: `It bought ${f.symbol || "a coin"}, but I skipped it: ${warn[0].toLowerCase()}.`, tone: "skip" });
-            continue;
-          }
-          const coin: FoundCoin = { chain: "solana", address: mint, symbol: f.symbol, name: f.name, price: f.price, liquidity: f.liquidity };
-          copied.set(mint, { peak: after.get(mint)!, sold: false, coin });
-          say({
-            text: `It bought ${f.symbol}. Copying with $${rule.usd}.`,
-            tone: "info",
-            coin,
-            steps: [
-              { kind: "buy", coin: mint, usd: rule.usd },
-              ...(rule.takeProfit ? [{ kind: "takeProfit", coin: mint, multiple: rule.takeProfit, pct: 100 } as const] : []),
-              ...(rule.stopLossPct ? [{ kind: "stopLoss", coin: mint, dropPct: rule.stopLossPct, pct: 100 } as const] : []),
-            ],
-          });
-        }
-        if (rule.followSells) {
-          for (const [mint, c] of copied) {
-            if (c.sold || !hasSold(c.peak, after.get(mint) ?? BigInt(0))) continue;
-            c.sold = true;
-            say({ text: `It sold ${c.coin.symbol}. Selling yours.`, tone: "info", coin: c.coin, steps: [{ kind: "sell", coin: mint, pct: 100 }] });
+          if (after) {
+            ok = true;
+            for (const mint of walletChanges(before, after).bought) await onBuy("solana", mint);
+            for (const c of copied.values()) if (c.coin.chain === "solana") onHeld("solana", c.coin.address, after.get(c.coin.address) ?? BigInt(0));
+            before = after;
           }
         }
-        before = after;
+        for (const chain of evm) {
+          const following = [...copied.values()].filter((c) => c.coin.chain === chain && !c.walletSold).map((c) => c.coin.address);
+          const r = await evmWalletRead(chain, rule.wallet, from.get(chain)!, following);
+          if (!live) return;
+          if (!r) continue;
+          ok = true;
+          // The first read only finds where the chain is: buys from before Start aren't copied.
+          const first = from.get(chain) === 0;
+          from.set(chain, r.next);
+          for (const c of following) onHeld(chain, c, r.held.get(c.toLowerCase()) ?? BigInt(0));
+          if (!first) for (const b of r.buys) await onBuy(chain, b.coin);
+        }
+        if (ok) setReads(++n);
       }
     })();
     const tick = setInterval(() => setNow(Date.now()), 1000);
