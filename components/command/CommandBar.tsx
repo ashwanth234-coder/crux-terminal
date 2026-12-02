@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
 import { relay } from "@/hooks/useSolanaTrading";
 import { RELAY_URL } from "@/lib/readCache";
@@ -168,7 +168,28 @@ export const DESK_PATH = "/desk";
 /** Crux Desk as its own page (/desk): the same desk as the header's, laid out full width. */
 export function CruxDeskPage() {
   const noop = useCallback(() => {}, []);
-  return <CommandPanel page open onClose={noop} onWorking={noop} />;
+  const router = useRouter();
+  // Closing the desk page goes back to where the trader came from on Crux, else home (founder 2026-12-02: the
+  // popup has an X and closes on a click outside; the page had neither).
+  const leave = useCallback(() => {
+    let fromCrux = false;
+    try {
+      fromCrux = !!document.referrer && new URL(document.referrer).origin === window.location.origin && window.history.length > 1;
+    } catch {
+      // No usable referrer: home.
+    }
+    if (fromCrux) router.back();
+    else router.push("/");
+  }, [router]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // (Not while a popup on the page is open: Esc closes that first.)
+      if (e.key === "Escape" && !document.querySelector("[role=dialog], dialog[open]")) leave();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [leave]);
+  return <CommandPanel page open onClose={leave} onWorking={noop} />;
 }
 
 /** A glow behind the desk page's box: orange when you send, gold when Crux answers (`n` restarts it). */
@@ -179,7 +200,9 @@ type FrameProps = { page: boolean; pulse: Pulse | null; open: boolean; onClose: 
 function DeskFrame({ page, pulse, children, ...modal }: FrameProps) {
   if (!page) return <Modal {...modal}>{children}</Modal>;
   return (
-    <section aria-label={modal.title} className="mx-auto w-full max-w-3xl px-4 pb-16 pt-24 sm:px-8 md:pt-28">
+    // A click on the empty space around the box closes the page, as a click outside the popup does.
+    <div className="min-h-[calc(100svh-80px)]" onClick={(e) => e.target === e.currentTarget && modal.onClose()}>
+    <section aria-label={modal.title} onClick={(e) => e.target === e.currentTarget && modal.onClose()} className="mx-auto w-full max-w-3xl px-4 pb-16 pt-24 sm:px-8 md:pt-28">
       <h1 className="flex items-center gap-3 font-display text-[clamp(2rem,6vw,3rem)] text-bright">
         {modal.titleIcon}
         {modal.title}
@@ -187,9 +210,22 @@ function DeskFrame({ page, pulse, children, ...modal }: FrameProps) {
       <p className="mt-2 text-[15px] text-muted">{modal.subtitle}</p>
       <div className="relative mt-6">
         {pulse && <span key={pulse.n} aria-hidden="true" className={`desk-pulse desk-pulse-${pulse.who}`} />}
-        <div className="relative rounded-2xl border border-line-2 bg-panel p-4 shadow-[0_0_60px_-20px_var(--gold)] md:p-6">{children}</div>
+        <div className="relative rounded-2xl border border-line-2 bg-panel p-4 shadow-[0_0_60px_-20px_var(--gold)] md:p-6">
+          <button
+            type="button"
+            onClick={modal.onClose}
+            aria-label="Close Crux Desk"
+            className="absolute -top-14 right-0 grid h-10 w-10 place-items-center rounded-full border border-line-2 text-muted transition-colors hover:border-chrome/60 hover:text-chrome"
+          >
+            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
+              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            </svg>
+          </button>
+          {children}
+        </div>
       </div>
     </section>
+    </div>
   );
 }
 
