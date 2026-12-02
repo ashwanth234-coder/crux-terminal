@@ -31,7 +31,7 @@ import { coinHref } from "@/lib/coinHref";
 import { evmCandidates, evmSafetyRefusal, pickScanCoin, RELAXED_WARNING, scanSolana, SCAN_RELAXED_TEXT, SCAN_SAFETY_TEXT, solanaFacts, solanaWarnings } from "@/lib/coinScan";
 import { poolStats, scanEvmCoins } from "@/lib/coinMarket";
 import { evmSafety } from "@/lib/tokenSafety";
-import { fmtCompact, fmtPrice } from "@/lib/solanaCoins";
+import { fmtCompact, fmtPrice, solanaCoin } from "@/lib/solanaCoins";
 import { IS_TESTNET } from "@/lib/network";
 import { YourCoins } from "@/components/portfolio/YourCoins";
 import { buyCheckOf, isCruxV4Coin } from "@/hooks/useBuyCheck";
@@ -2072,7 +2072,10 @@ async function placeOrder(
   else if (s.kind === "dip" && s.atMcap !== undefined) {
     // At a market cap: today's price × target ÷ today's market cap (one read, so the two agree). Under it now: a dip
     // order; over it: a buy on the way up (crux-solver coinorders "rise").
-    const stats = await poolStats(chain, c.address).catch(() => null);
+    // The coin page's own numbers first (its market cap ÷ price = the coin count it uses), so the order shows at the
+    // market cap the trader typed (founder 2026-12-02: asked for 30k, the coin page showed 28.1k).
+    const facts = await (chain === "solana" ? solanaCoin(c.address) : bnbCoin(c.address, chain)).catch(() => null);
+    const stats = facts?.price && facts.mcap ? facts : await poolStats(chain, c.address).catch(() => null);
     if (!stats?.price || !stats.mcap) throw new Error(`Couldn't read ${c.symbol}'s market cap, so nothing was placed. Try again in a minute.`);
     const trigger = (stats.price * s.atMcap) / stats.mcap;
     const kind = s.atMcap < stats.mcap ? "dip" : "rise";
