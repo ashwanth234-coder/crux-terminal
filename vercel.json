@@ -1,0 +1,7 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "v4-direct-trade": false
+    }
+  }
+}
