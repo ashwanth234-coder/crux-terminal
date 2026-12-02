@@ -37,7 +37,7 @@ const CASES: [say: string, want: Partial<ScanRule>][] = [
   ["risky play: new coin, 30k vol, $3, no stop loss", { relaxed: true, stopLossPct: undefined }],
   ["buy a base coin launched today with 50k volume $5", { chains: ["base"] }],
   ["bnb new launch 50k vol $5 tp 30%", { chains: ["bnb"], takeProfit: 1.3 }],
-  ["scan all chains for 2 hours, buy $5 of any coin with 100k volume", { chains: ["solana", "base", "bnb"], minutes: 120 }],
+  ["scan all chains for 2 hours, buy $5 of any coin with 100k volume", { chains: ["solana", "base", "bnb", "robinhood"], minutes: 120 }],
   ["keep looking overnight and buy $5 of a new coin with 50k vol, sell at 3x", { minutes: 480, watch: true, takeProfit: 3 }],
   ["buy something that's pumping right now $5", { minUpPct: 20, upWindow: "5m" }],
   ["buy a coin that's up 100% in the last hour with 50k vol $5", { minUpPct: 100, upWindow: "1h", takeProfit: undefined }],
@@ -58,5 +58,5 @@ test("what Crux can't check is said on the card, never dropped quietly", () => {
 
 test("a graduation scan never narrows every later scan to Solana (live bug 2026-12-01)", () => {
   read("buy a coin about to graduate, $5");
-  assert.deepEqual(read("buy a new coin with 50k volume, $5").chains, ["solana", "base", "bnb"]);
+  assert.deepEqual(read("buy a new coin with 50k volume, $5").chains, ["solana", "base", "bnb", "robinhood"]);
 });

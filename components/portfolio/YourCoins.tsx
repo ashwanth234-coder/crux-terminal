@@ -37,13 +37,51 @@ export function useSolanaRows(): { rows: Row[]; reading: boolean } {
   return { rows, reading: (!!solWallet && jup.isLoading) || facts.isLoading };
 }
 
+/** At most this many sells in one confirm card (lib/commandIntent MAX_STEPS). */
+const MAX_SELLS = 6;
+
+/**
+ * "Sell all coins in profit" / "sell everything" (founder 2026-12-02): the coins it means, biggest first, as ONE
+ * command of sells, so a single confirm card shows every coin before anything is sold. Profit is only known for coins
+ * bought through Crux (their buy price is recorded); the rest are left out and the line says so.
+ */
+function SellMany({ rows, offer, on, onCommand }: { rows: Row[]; offer: "profit" | "all"; on: (r: Row) => string; onCommand: (command: string, say?: string) => void }) {
+  const worth = (r: Row) => (r.price !== undefined ? r.held * r.price : 0);
+  const picked = rows
+    .filter((r) => r.price !== undefined && (offer === "all" || (r.entry !== undefined && pnlOf(r.held, r.price, r.entry).usd > 0)))
+    .sort((a, b) => worth(b) - worth(a));
+  const go = picked.slice(0, MAX_SELLS);
+  const unknown = offer === "profit" ? rows.filter((r) => r.entry === undefined).length : 0;
+  if (go.length === 0) {
+    return <p className="mt-2 text-[12.5px] text-muted">{offer === "profit" ? "None of your coins is in profit right now." : "Nothing to sell yet."}{unknown > 0 ? ` (${unknown} coin${unknown === 1 ? "" : "s"} bought outside Crux: no buy price to tell.)` : ""}</p>;
+  }
+  const total = go.reduce((s, r) => s + worth(r), 0);
+  return (
+    <div className="mt-2 rounded-lg border border-line-2 px-3 py-2.5">
+      <button
+        type="button"
+        onClick={() => onCommand(go.map((r) => `sell all ${r.coin}${on(r)}`).join(", "), `Sell all ${go.map((r) => `$${r.symbol}`).join(", ")}`)}
+        className="w-full rounded-lg bg-chrome px-3 py-2 text-[13px] font-semibold text-void hover:opacity-90"
+      >
+        {`Sell ${go.length === 1 ? "it" : `these ${go.length}`} (about ${usd(total)}) → review first`}
+      </button>
+      <p className="mt-1.5 text-[11.5px] text-dim">
+        {offer === "profit" ? `${go.map((r) => `$${r.symbol}`).join(", ")}: in profit now.` : `${go.map((r) => `$${r.symbol}`).join(", ")}.`}
+        {picked.length > MAX_SELLS ? ` The ${MAX_SELLS} biggest first; ask again for the rest.` : ""}
+        {unknown > 0 ? ` ${unknown} coin${unknown === 1 ? "" : "s"} bought outside Crux left out (no buy price).` : ""}
+        {" Nothing sells until you confirm."}
+      </p>
+    </div>
+  );
+}
+
 /**
  * The coins in the one balance's wallets, on every chain: what each is worth now and, for coins bought through Crux, the
  * average price paid and the profit / loss since. Solana from the wallet itself (Jupiter's holdings: every coin, also
  * ones bought elsewhere); BNB Chain and Base from the coins Crux recorded buying (positions), read live per coin.
  */
 /** `compact`: the Ask Crux version (a list, each coin with buttons that send `onCommand`). */
-export function YourCoins({ compact = false, onCommand }: { compact?: boolean; onCommand?: (command: string, say?: string) => void } = {}) {
+export function YourCoins({ compact = false, onCommand, offer }: { compact?: boolean; onCommand?: (command: string, say?: string) => void; /** "sell all coins in profit" / "sell everything": one button for one confirm card. */ offer?: "profit" | "all" } = {}) {
   const pos = usePositions();
   const { rows: solRows, reading: solReading } = useSolanaRows();
   const evm = pos.positions.filter((p) => p.chain !== "solana");
@@ -73,6 +111,7 @@ export function YourCoins({ compact = false, onCommand }: { compact?: boolean; o
               {withEntry.length > 0 && <span className={pnl >= 0 ? "text-up" : "text-down"}>{` · ${pnl >= 0 ? "up" : "down"} ${usd(Math.abs(pnl))} overall`}</span>}
               .
             </p>
+            {offer && onCommand && <SellMany rows={rows} offer={offer} on={on} onCommand={onCommand} />}
             <ul className="mt-2 space-y-2">
               {rows.map((r) => {
                 const p = r.entry !== undefined && r.price !== undefined ? pnlOf(r.held, r.price, r.entry) : null;

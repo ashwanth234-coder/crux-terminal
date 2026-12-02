@@ -11,7 +11,7 @@ import { type ServerScan } from "@/hooks/useServerScans";
 import { IS_TESTNET } from "@/lib/network";
 import { fmtPrice } from "@/lib/solanaCoins";
 
-const WORDS: Record<CoinOrderView["kind"], string> = { dip: "Buy the dip", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
+const WORDS: Record<CoinOrderView["kind"], string> = { dip: "Buy the dip", rise: "Buy on the way up", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
 const SEEN_KEY = "crux-order-activity-seen";
 /** On a first visit, what already happened in the last day is still shown (then only what's new). */
 const FIRST_LOOK_MS = 86_400_000;

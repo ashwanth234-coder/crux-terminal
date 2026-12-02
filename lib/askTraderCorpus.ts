@@ -172,11 +172,11 @@ export const TRADER_CORPUS: TraderCase[] = [
   { say: "sell it in 2 hours", last: B, want: `plan: timed ${B} 7200s 100%` },
 
   // ── Scans: describe the coin, then exits ──
-  { say: "buy $5 of a coin launched in the last 15 mins with 50k volume, sell at 2x, stop loss 30%", want: "scan: solana,base,bnb age<=0.25h vol>=50000 usd=5 tp=2 sl=30" },
+  { say: "buy $5 of a coin launched in the last 15 mins with 50k volume, sell at 2x, stop loss 30%", want: "scan: solana,base,bnb,robinhood age<=0.25h vol>=50000 usd=5 tp=2 sl=30" },
   { say: "find a solana coin under 1 hour old with 100k volume and buy $10, tp 50%", want: "scan: solana age<=1h vol>=100000 usd=10 tp=1.5 sl=30" },
   { say: "scan base for 30 minutes and buy $5 of a coin with 200k volume, sell at 3x", want: "scan: base age<=24h vol>=200000 usd=5 tp=3 sl=30 watch" },
-  { say: "just show me coins launched in the last 30 min with 1m volume", want: "scan: solana,base,bnb age<=0.5h vol>=1000000 usd=0 show" },
-  { say: "buy $5 of a new coin with 1m volume and sell when it doubles, no stop loss", want: "scan: solana,base,bnb age<=24h vol>=1000000 usd=5 tp=2" },
+  { say: "just show me coins launched in the last 30 min with 1m volume", want: "scan: solana,base,bnb,robinhood age<=0.5h vol>=1000000 usd=0 show" },
+  { say: "buy $5 of a new coin with 1m volume and sell when it doubles, no stop loss", want: "scan: solana,base,bnb,robinhood age<=24h vol>=1000000 usd=5 tp=2" },
 
   // ── Not trades: never a plan ──
   { say: "what's the price of bonk", want: "lookup BONK" },

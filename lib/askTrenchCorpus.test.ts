@@ -39,7 +39,10 @@ const CASES: { say: string; last?: string; want: (r: Reply) => boolean }[] = [
   { say: `buy ${CA} when it dips 40% from its all time high`, want: says(/How much .* should I buy when it drops 40% from its all-time high/) },
   { say: `buy 5$ of ${CA} if it dips 40% frm ath`, want: has([{ kind: "dip", coin: CA, usd: 5, dropPct: 40, fromHigh: true }]) },
   { say: "btfd 30% on bonk with $10", want: has([{ kind: "dip", coin: "BONK", usd: 10, dropPct: 30 }]) },
-  { say: `buy $5 of ${CA} at 100k mcap`, want: says(/set market cap isn't ready yet/) },
+  { say: `buy $5 of ${CA} at 100k mcap`, want: has([{ kind: "dip", coin: CA, usd: 5, atMcap: 100_000 }]) },
+  { say: "buy $10 of bonk when its mcap hits 1.5m and sell half at 2x", want: has([{ kind: "dip", coin: "BONK", usd: 10, atMcap: 1_500_000 }, { kind: "takeProfit", multiple: 2, pct: 50 }]) },
+  { say: `buy ${CA} at $100k mcap`, want: says(/How much .* should I buy when its market cap reaches \$100k/) },
+  { say: "sell bonk at 1m mcap", want: says(/Selling at a set market cap isn't ready yet/) },
   { say: "if bonk drops 20% buy 5$", want: has([{ kind: "dip", coin: "BONK", usd: 5, dropPct: 20 }]) },
   // Live scans with exits
   { say: "buy $5 of a coin which was launched in 24 hours and dipped 70% from its ath and sell it when it reaches 40% profit", want: scan({ usd: 5, maxAgeHours: 24, dipPct: 70, takeProfit: 1.4 }) },
@@ -47,7 +50,8 @@ const CASES: { say: string; last?: string; want: (r: Reply) => boolean }[] = [
   { say: "buy $5 coin launched in 15 mins today 50k vol sell 30% prof", want: scan({ usd: 5, maxAgeHours: 0.25, minVolume: 50_000, takeProfit: 1.3 }) },
   { say: "find base coin under 15m with 50k volum buy 5$ tp 2x sl 30%", want: scan({ chains: ["base"], usd: 5, maxAgeHours: 0.25, minVolume: 50_000, takeProfit: 2, stopLossPct: 30 }) },
   { say: "scan solana <1h >100k vol <500k mcap buy 5$ sell at 50% profit", want: scan({ chains: ["solana"], usd: 5, maxAgeHours: 1, minVolume: 100_000, maxMcap: 500_000, takeProfit: 1.5 }) },
-  { say: "buy rh coin launched today 30k vol tp 40% sl 25%", want: says(/Scans don't cover Robinhood Chain yet/) },
+  { say: "buy rh coin launched today 30k vol tp 40% sl 25%", want: says(/How much should I buy/) },
+  { say: "buy $5 rh coin launched today 30k vol tp 40% sl 25%", want: scan({ chains: ["robinhood"], usd: 5, minVolume: 30_000, takeProfit: 1.4, stopLossPct: 25 }) },
   { say: "scan all chains <30m 50k vol just show me dont buy", want: scan({ showOnly: true, maxAgeHours: 0.5, minVolume: 50_000 }) },
   { say: "scan all chains under 30 min 50k vol just show me", want: scan({ showOnly: true, maxAgeHours: 0.5 }) },
   // Several exits, trailing, time
@@ -62,12 +66,22 @@ const CASES: { say: string; last?: string; want: (r: Reply) => boolean }[] = [
   { say: `did dev sell ${CA}?`, want: is("creator", (r) => r.kind === "creator" && r.coin === CA) },
   { say: "did the bonk dev sell", want: is("creator", (r) => r.kind === "creator" && r.coin.toUpperCase() === "BONK") },
   { say: `top holders of ${CA}`, want: is("lookup") },
-  { say: "alert me if creator sells", want: says(/creator sells is on for coins Crux Desk buys/) },
+  { say: "alert me if creator sells", last: "WIF", want: is("creatorAlert", (r) => r.kind === "creatorAlert" && r.coin === "WIF") },
+  { say: "alert me if creator sells", want: says(/Which coin's creator should I watch/) },
+  { say: "ping me when the dev of bonk dumps", want: is("creatorAlert", (r) => r.kind === "creatorAlert" && r.coin === "BONK") },
+  { say: "notify me if bonk's creator sells", want: is("creatorAlert", (r) => r.kind === "creatorAlert" && r.coin === "BONK") },
+  { say: `alert me if the dev sells ${CA}`, want: is("creatorAlert", (r) => r.kind === "creatorAlert" && r.coin === CA) },
+  { say: "tell me if the creator sells $WIF", want: is("creatorAlert", (r) => r.kind === "creatorAlert" && r.coin === "WIF") },
   { say: `copy ${WALLET} $5 per trade`, want: is("copy", (r) => r.kind === "copy" && r.rule.usd === 5) },
   { say: "what am i holding", want: is("portfolio") },
   { say: "show my bags", want: is("portfolio") },
   { say: "cancel all my orders", want: is("orders", (r) => r.kind === "orders" && r.cancel) },
-  { say: "sell all coins in profit", want: says(/several coins in one go isn't ready yet/) },
+  { say: "sell all coins in profit", want: is("portfolio", (r) => r.kind === "portfolio" && r.sell === "profit") },
+  { say: "sell my winners", want: is("portfolio", (r) => r.kind === "portfolio" && r.sell === "profit") },
+  { say: "sell everything", want: is("portfolio", (r) => r.kind === "portfolio" && r.sell === "all") },
+  { say: "sell all my coins", want: is("portfolio", (r) => r.kind === "portfolio" && r.sell === "all") },
+  { say: "sell all bonk", want: has([{ kind: "sell", coin: "BONK", pct: 100 }]) },
+  { say: `sell all ${CA} on base, sell all WIF on solana`, want: has([{ kind: "sell", coin: CA, chain: "base" }, { kind: "sell", coin: "WIF", chain: "solana" }]) },
   // Not yet, said plainly
   { say: "fullport bonk", want: says(/Say a dollar amount/) },
   { say: "move my stop to breakeven on bonk", want: says(/breakeven/) },
@@ -84,8 +98,8 @@ test("trench traders' messy wordings read right, with nothing dropped", () => {
 });
 
 test("a condition the plan can't hold stops the plan instead of vanishing", () => {
-  // "at 100k mcap" has no order yet: said, never a scan for some other coin.
-  assert.equal(readMessage(`buy $5 of ${CA} at 100k mcap`).kind, "error");
+  // "at 100k mcap" is an order on that coin, never a scan for some other coin.
+  assert.equal(readMessage(`buy $5 of ${CA} at 100k mcap`).kind, "plan");
   // A % or multiple no step carries is named back, so the plan stops instead of running without it.
   assert.deepEqual(droppedNumbers("buy $5 of bonk sell at 30% profit", [{ kind: "buy", coin: "BONK", usd: 5 }]), ["30%"]);
   assert.deepEqual(droppedNumbers("buy $5 of bonk sell at 30% profit", [{ kind: "buy", coin: "BONK", usd: 5 }, { kind: "takeProfit", coin: "BONK", multiple: 1.3, pct: 100 }]), []);

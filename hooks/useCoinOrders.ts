@@ -6,7 +6,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { relay } from "@/hooks/useSolanaTrading";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 
-export type CoinOrderKind = "dip" | "takeProfit" | "stopLoss" | "trailing" | "timed";
+export type CoinOrderKind = "dip" | "rise" | "takeProfit" | "stopLoss" | "trailing" | "timed";
 export type CoinOrderView = {
   id: string;
   chain: "solana" | "bsc" | "base" | "robinhood";

@@ -17,7 +17,7 @@ export type TradeStep =
   | { kind: "stopLoss"; coin: string; dropPct: number; pct: number; chain?: CommandChain }
   | { kind: "trailing"; coin: string; trailPct: number; pct: number; chain?: CommandChain }
   /** Buy `usd` once the price falls `dropPct` under today's. */
-  | { kind: "dip"; coin: string; usd: number; dropPct: number; chain?: CommandChain; /** Measured from its all-time high, not today's price. */ fromHigh?: boolean }
+  | { kind: "dip"; coin: string; usd: number; dropPct: number; chain?: CommandChain; /** Measured from its all-time high, not today's price. */ fromHigh?: boolean; /** Buy once its market cap reaches this many dollars (dropPct unused). */ atMcap?: number }
   /** Sell `pct` once `afterSeconds` have passed (an order Crux keeps on its server: the page may close). */
   | { kind: "timedSell"; coin: string; afterSeconds: number; pct: number; chain?: CommandChain };
 
@@ -122,8 +122,20 @@ const withoutChain = (s: string) => s.replace(/\bon\s+(robinhood(?:\s+chain)?|rh
 
 type Partial = { step?: TradeStep; needsCoin?: boolean; needsAmount?: string; amountThen?: string; error?: string };
 
+/** A market-cap target: "at 100k mcap", "when it hits $1m mc", "once market cap reaches 250k". */
+const CAP_WORD = String.raw`(?:mcap|mc|market\s*cap|marketcap)`;
+const CAP_AMT = String.raw`\$?\s?(\d+(?:\.\d+)?)\s*([kmb])?`;
+const AT_MCAP = [
+  new RegExp(String.raw`(?:\bat|@|\b(?:when|once|if)\s+(?:it\s+)?(?:hits|reaches|is\s+at|gets\s+to))\s*${CAP_AMT}\s*(?:usd\s*)?${CAP_WORD}\b`, "i"),
+  new RegExp(String.raw`\b(?:when|once|if)\s+(?:its\s+|the\s+)?${CAP_WORD}\s+(?:hits|reaches|is\s+at|gets\s+to|is)\s*${CAP_AMT}\b`, "i"),
+];
+
 function readClause(raw: string, coin: string | null, chain: CommandChain | undefined): Partial {
-  const s = withoutChain(raw).trim();
+  // A market-cap target is read and taken out first (so its "$100k" isn't the buy's amount).
+  const capM = AT_MCAP.map((re) => raw.match(re)).find((m) => m) ?? null;
+  const unit = capM?.[2]?.toLowerCase();
+  const atMcap = capM ? num(capM[1]) * (unit === "b" ? 1e9 : unit === "m" ? 1e6 : unit === "k" ? 1e3 : 1) : null;
+  const s = withoutChain(atMcap && capM ? raw.replace(capM[0], " ") : raw).trim();
   const lower = s.toLowerCase();
   const named = coinOf(
     s
@@ -134,6 +146,13 @@ function readClause(raw: string, coin: string | null, chain: CommandChain | unde
   const c = named ?? coin;
   const usd = s.match(USD);
   const dollars = usd ? num(usd[1] ?? usd[2]) : null;
+
+  // "buy $5 of X at 100k mcap": a buy order at that market cap (under it now: a dip order; over: one on the way up).
+  if (atMcap !== null) {
+    if (!/\b(buy|ape|get|purchase|grab)\b/.test(lower)) return { error: "Selling at a set market cap isn't ready yet. A multiple works: “sell BONK at 2x”, or “tell me when BONK hits $1m market cap”." };
+    if (dollars === null) return c ? { needsAmount: c, amountThen: ` at ${capM![1]}${capM![2] ?? ""} mcap` } : { needsCoin: true };
+    return c ? { step: { kind: "dip", coin: c, usd: dollars, dropPct: 0, atMcap, chain } } : { needsCoin: true };
+  }
 
   // Trailing stop: "trailing stop 15% on WIF".
   const trail = lower.match(/\btrail(?:ing)?(?:\s+stop)?\s*(?:of|at)?\s*(\d+(?:\.\d+)?)\s?%/);
@@ -278,10 +297,6 @@ export function parseCommand(text: string): ParsedCommand {
   if (NEGATED.test(cleaned)) return { ok: false, error: "Okay, I won't trade anything. Tell me what you'd like to do instead." };
   const slip = slippageOf(cleaned);
   if (slip.pct !== undefined && !(slip.pct >= SLIPPAGE_RANGE.min && slip.pct <= SLIPPAGE_RANGE.max)) return { ok: false, error: `Slippage is between ${SLIPPAGE_RANGE.min}% and ${SLIPPAGE_RANGE.max}%.` };
-  // A trade at a market cap ("buy bonk at 100k mcap", "sell when it hits 1m mc"): no such order yet. Said, never dropped.
-  if (/\b(?:at|@|when\s+(?:it\s+)?(?:hits|reaches|is\s+at|gets\s+to)|once\s+(?:it\s+)?(?:hits|reaches|gets\s+to)|if\s+(?:it\s+)?(?:hits|reaches))\s*\$?\s?\d+(?:\.\d+)?\s*[kmb]?\s*(?:usd\s*)?(?:mcap|mc|market\s*cap|marketcap)\b/i.test(slip.text)) {
-    return { ok: false, error: "Trading at a set market cap isn't ready yet. A % move works: “buy $5 of BONK if it drops 30%” or “sell BONK at 2x”. Or I can tell you when it gets there: “tell me when BONK hits $100k market cap”." };
-  }
   const input = normalizeTrade(slip.text);
   const chainAll = chainOf(input);
   // Steps: split on "and", "then", "or", commas; before "with tp…"; and before a second command run on ("buy $10 of
@@ -370,6 +385,7 @@ function checkStep(s: CommandStep): string | null {
   if ((s.kind === "buy" || s.kind === "dip") && !(s.usd > 0)) return "A buy needs an amount above $0.";
   if ("pct" in s && !(s.pct > 0 && s.pct <= 100)) return "Sell between 1% and 100%.";
   if (s.kind === "takeProfit" && !(s.multiple > 1 && s.multiple <= 1000)) return "Take profit is a multiple above 1x, for example 2x.";
+  if (s.kind === "dip" && s.atMcap !== undefined) return s.atMcap >= 1_000 && s.atMcap <= 1e12 ? null : "A market cap target is between $1k and $1T.";
   if ((s.kind === "stopLoss" || s.kind === "dip") && !(s.dropPct > 0 && s.dropPct < 100)) return "A drop is between 1% and 99%.";
   if (s.kind === "trailing" && !(s.trailPct > 0 && s.trailPct < 100)) return "A trailing stop is between 1% and 99%.";
   if (s.kind === "timedSell" && !(s.afterSeconds >= 60 && s.afterSeconds <= MAX_TIMED_SECONDS)) return "A timed sell is between 1 minute and 30 days away.";
@@ -406,6 +422,7 @@ export function describeStep(s: CommandStep, symbol = s.kind === "wait" ? "" : s
     case "trailing":
       return `Sell ${share(s.pct)} ${symbol} if it falls ${s.trailPct}% from its high`;
     case "dip":
+      if (s.atMcap !== undefined) return `Buy $${s.usd} of ${symbol} when its market cap reaches $${s.atMcap >= 1e9 ? `${+(s.atMcap / 1e9).toFixed(2)}B` : s.atMcap >= 1e6 ? `${+(s.atMcap / 1e6).toFixed(2)}M` : `${+(s.atMcap / 1e3).toFixed(1)}k`}`;
       return s.fromHigh ? `Buy $${s.usd} of ${symbol} once it's ${s.dropPct}% under its all-time high` : `Buy $${s.usd} of ${symbol} if it drops ${s.dropPct}%`;
     case "timedSell":
       return `Sell ${share(s.pct)} ${symbol} in ${spanText(s.afterSeconds)}${after === "dip" ? " after the dip buy" : ""} (Crux does it, even with this page closed)`;

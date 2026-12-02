@@ -61,7 +61,7 @@ export type ScanRule = {
 };
 
 /** Every chain Crux trades, in the order a scan lists them. */
-export const ALL_CHAINS: CommandChain[] = ["solana", "base", "bnb"];
+export const ALL_CHAINS: CommandChain[] = ["solana", "base", "bnb", "robinhood"];
 
 /** Copy a Solana wallet's trades for `minutes`: buy `usd` of each coin it buys (at most `maxCopies`), then the exits. */
 export type CopyRule = {
@@ -83,7 +83,7 @@ export type Reply =
   /** "hi", "help", "what can you do": a friendly menu of what Crux can do. */
   | { kind: "help"; greeting: boolean }
   /** "what do I hold?", "how am I doing?": the coins in the one balance with profit / loss. */
-  | { kind: "portfolio" }
+  | { kind: "portfolio"; /** "sell all coins in profit" / "sell everything": one button for one confirm card of sells. */ sell?: "profit" | "all" }
   /** "what's trending?" (on one chain, or all). */
   | { kind: "trending"; chain?: CommandChain }
   /** "show my orders", "cancel my orders". */
@@ -96,6 +96,8 @@ export type Reply =
   /** A question. `template`: the next message fills its "{}" (e.g. the coin a buy was missing). */
   | { kind: "ask"; text: string; options?: ChatOption[]; template?: string }
   | { kind: "error"; text: string; options?: ChatOption[] }
+  /** "alert me if the creator of BONK sells": a creator-sell alert on that coin (Solana; set with a tap). */
+  | { kind: "creatorAlert"; coin: string; chain?: CommandChain }
   /** "who made BONK", "creator of WIF": the coin's creator (read by Crux's server). */
   | { kind: "creator"; coin: string; chain?: CommandChain }
   /** "his coins that hit 50k": the coins the coin's creator made, at least that big at their peak. */
@@ -181,6 +183,8 @@ const AMOUNT_ONLY = /^\$?\s?\d+(?:\.\d+)?\s*(?:\$|usd[ct]?|dollars?|bucks)?$/i;
 export function readMessage(raw: string, template?: string, last?: string): Reply {
   if (template) {
     const said = raw.trim();
+    // "Which coin's creator should I watch?" → that coin.
+    if (template.startsWith("alert me when the creator of {}") && /^\$?[A-Za-z0-9]{2,44}$/.test(said)) return { kind: "creatorAlert", coin: said.replace(/^\$/, "") };
     if (template.includes("${}")) {
       // "How much?": a dollar amount answers it. For a scan, "just show me" keeps every rule and buys nothing; anything
       // else that isn't a new command asks again (the rules said so far are kept, never overwritten by the reply).
@@ -199,16 +203,16 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
   const said = rephrase(numberWords(normalizeShorthand(fixTypos(raw.trim()))));
   // Not yet, said plainly (never quietly dropped or turned into something else):
   // a creator-sell alert on any coin (it's on for the coins Crux Desk buys and watches for you)…
-  if (/\b(?:alert|tell|notify|ping|warn|let)\b.*\b(?:creator|dev|deployer)\s+(?:sells?|sold|dumps?|dumped|selling|dumping)\b/i.test(said)) {
-    return { kind: "error", text: "An alert when the creator sells is on for coins Crux Desk buys for you (pick a plan or “Just watch”). For any other coin it isn't ready yet; a price alert works: “tell me if BONK drops 20%”." };
+  if (/\b(?:alert|tell|notify|ping|warn|let)\b.*\b(?:creator|dev|deployer)\b.*\b(?:sells?|sold|dumps?|dumped|selling|dumping)\b/i.test(said)) {
+    const coin = creatorAlertCoin(said) ?? last;
+    return coin ? { kind: "creatorAlert", coin } : { kind: "ask", text: "Which coin's creator should I watch? Type its name or paste its address.", template: "alert me when the creator of {} sells" };
   }
-  // …selling every coin in profit at once…
-  if (/\bsell\s+(?:all|every|each)\s+(?:of\s+)?(?:my\s+)?(?:coins?|bags?|tokens?|positions?|winners)\b(?:\s+(?:in|that are in|which are in)\s+(?:profit|the green|green))?/i.test(said) || /\bsell\s+(?:all\s+)?(?:my\s+)?(?:winners|coins in profit|green (?:coins|bags))\b/i.test(said)) {
-    return { kind: "error", text: "Selling several coins in one go isn't ready yet. Open your coins and sell each one, like “sell all BONK”.", options: [{ label: "What do I hold?", command: "what do I hold" }] };
+  // …selling several coins at once: your coins, with one button for one confirm card of sells.
+  if (/\bsell\s+(?:all\s+|every\s+|each\s+)?(?:of\s+)?(?:my\s+)?(?:coins?|bags?|tokens?|positions?)\s+(?:in|that are in|which are in|that are|which are)\s+(?:profit|the green|green|up)\b/i.test(said) || /\bsell\s+(?:all\s+)?(?:of\s+)?(?:my\s+)?(?:winners|green (?:coins|bags))\b/i.test(said) || /\btake profits? on (?:all|every|everything)\b/i.test(said)) {
+    return { kind: "portfolio", sell: "profit" };
   }
-  // …and scans on Robinhood Chain (the server scans Solana, Base and BNB Chain).
-  if (isScan(said) && /\b(?:rh|robinhood)\b/i.test(said) && !/\b(0x[a-fA-F0-9]{40})\b/.test(said)) {
-    return { kind: "error", text: "Scans don't cover Robinhood Chain yet: Solana, Base and BNB Chain only. Say “… on base” instead, or paste an RH coin's address to trade it.", options: [{ label: "What's trending on RH?", command: "what's trending on robinhood" }] };
+  if (/^(?:sell|dump|exit|close)\s+(?:all\s+(?:of\s+)?)?(?:my\s+)?(?:coins|bags|tokens|positions|holdings|everything)(?:\s+i\s+(?:hold|have|own))?$|^(?:sell|dump)\s+everything$|^close\s+all\s+(?:my\s+)?positions$/i.test(said.trim())) {
+    return { kind: "portfolio", sell: "all" };
   }
   // Price alerts read before chat and trades ("tell me when…" isn't a question about a coin).
   if (asksAlertList(raw)) return { kind: "alerts" };
@@ -245,6 +249,17 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
   // Not understood: its best guesses as buttons (a plain "not yet" keeps its own words and no guesses).
   if (first.kind === "error" && !first.options && /^I didn't understand/.test(first.text)) return { ...first, options: suggestionsFor(said) };
   return first;
+}
+
+/** The coin in "alert me if the creator of BONK sells", "ping me when bonk's dev dumps", "<address> notify if dev sells". */
+export function creatorAlertCoin(s: string): string | null {
+  const addr = s.match(/\b(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})\b/);
+  if (addr) return addr[1];
+  const ticker = s.match(/(?:^|\s)\$([A-Za-z][A-Za-z0-9]{0,14})\b/);
+  if (ticker) return ticker[1].toUpperCase();
+  const skip = /^(?:me|the|a|its|it|it's|this|that|his|her|their|coin|token|when|if|once|creator|dev|deployer|sells?|sold|dumps?)$/i;
+  const m = s.match(/\b(?:creator|dev|deployer)\s+(?:of|for|on|behind)\s+([A-Za-z][A-Za-z0-9]{1,14})\b/i) ?? s.match(/\b([A-Za-z][A-Za-z0-9]{1,14})(?:'s|s')?\s+(?:creator|dev|deployer)\b/i) ?? s.match(/\b(?:sells?|sold|dumps?|dumped|selling|dumping)\s+(?:on\s+|of\s+|in\s+)?([A-Za-z][A-Za-z0-9]{1,14})\b/i);
+  return m && !skip.test(m[1]) ? m[1].toUpperCase() : null;
 }
 
 /** A reply that didn't find its coin (it asks which, or took a pronoun for one). */
@@ -320,7 +335,7 @@ function readCommand(raw: string, template?: string): Reply {
     const shown = coin.length > 20 ? `${coin.slice(0, 6)}…${coin.slice(-4)}` : coin;
     return {
       kind: "ask",
-      text: then ? `How much ${shown} should I buy when it drops${then.replace(/^ if it drops/, "").replace(/ from ath$/, " from its all-time high")}?` : `How much ${shown} should I buy?`,
+      text: /mcap$/.test(then) ? `How much ${shown} should I buy when its market cap reaches $${then.replace(/^ at | mcap$/g, "")}?` : then ? `How much ${shown} should I buy when it drops${then.replace(/^ if it drops/, "").replace(/ from ath$/, " from its all-time high")}?` : `How much ${shown} should I buy?`,
       options: BUY_SIZES.map((d) => ({ label: `$${d}`, command: text.replace(r.missing!.clause, `buy $${d} of ${coin}${then}`) })),
       template: text.replace(r.missing.clause, "buy $" + "{} of " + coin + then),
     };
@@ -430,7 +445,7 @@ export function readScan(text: string): Reply {
   let lower = plainSymbols(text).toLowerCase();
 
   // Which chains: the ones named ("scan solana…", "base and bnb"), else every chain Crux trades.
-  const named = ALL_CHAINS.filter((c) => (c === "solana" ? /\b(solana|sol)\b/ : c === "base" ? /\bbase\b/ : /\b(bnb|bsc|binance)\b/).test(lower));
+  const named = ALL_CHAINS.filter((c) => (c === "solana" ? /\b(solana|sol)\b/ : c === "base" ? /\bbase\b/ : c === "robinhood" ? /\b(robinhood|rh)\b/ : /\b(bnb|bsc|binance)\b/).test(lower));
   let chains: CommandChain[] = /\b(all|every|any|each)\s+(?:the\s+)?(?:3\s+|three\s+)?chains?\b|\b(?:3|three)\s+chains\b|\ball of them\b/.test(lower) ? [...ALL_CHAINS] : named.length ? named : [...ALL_CHAINS];
 
   // How old the coin must be at least: "1 hour plus", "older than 2 hours", "at least 30 min old".

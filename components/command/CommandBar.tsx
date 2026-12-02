@@ -15,6 +15,7 @@ import { CruxMark } from "@/components/site/Logo";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useServerScans, useServerScansOn, type ServerScan } from "@/hooks/useServerScans";
 import { readTranscript, replyLine, writeTranscript, type TranscriptLine } from "@/lib/askTranscript";
+import { useCreatorAlert } from "@/hooks/useCreatorAlert";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { useCashMove } from "@/hooks/useCashMove";
 import { useCoinOrders, type PlaceCoinOrder } from "@/hooks/useCoinOrders";
@@ -27,7 +28,7 @@ import { COPY_EVERY_MS, hasSold, holdingsOf, shortWallet, walletChanges, type Ho
 import { CHAIN_NAME, findCoins, type FoundCoin, type LaunchLite } from "@/lib/commandCoins";
 import { coinHref } from "@/lib/coinHref";
 import { evmCandidates, evmSafetyRefusal, pickScanCoin, RELAXED_WARNING, scanSolana, SCAN_RELAXED_TEXT, SCAN_SAFETY_TEXT, solanaFacts, solanaWarnings } from "@/lib/coinScan";
-import { scanEvmCoins } from "@/lib/coinMarket";
+import { poolStats, scanEvmCoins } from "@/lib/coinMarket";
 import { evmSafety } from "@/lib/tokenSafety";
 import { fmtCompact, fmtPrice } from "@/lib/solanaCoins";
 import { IS_TESTNET } from "@/lib/network";
@@ -478,6 +479,8 @@ function CruxReply({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply:
       return <AlertsCard onCommand={onCommand} />;
     case "creator":
       return <CreatorCard coin={reply.coin} chain={reply.chain} onCommand={onCommand} />;
+    case "creatorAlert":
+      return <CreatorAlertCard query={reply.coin} chain={reply.chain} onCommand={onCommand} onMissingCoin={onMissingCoin} />;
     case "creatorCoins":
       return <CreatorCoinsCard coin={reply.coin} chain={reply.chain} minPeakUsd={reply.minPeakUsd} onCommand={onCommand} />;
     case "lookup":
@@ -501,7 +504,7 @@ function CruxReply({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply:
         />
       );
     case "portfolio":
-      return <YourCoins compact onCommand={onCommand} />;
+      return <YourCoins compact onCommand={onCommand} offer={reply.sell} />;
     case "trending":
       return <TrendingCard chain={reply.chain} onCommand={onCommand} />;
     case "orders":
@@ -595,7 +598,7 @@ function TrendingCard({ chain, onCommand }: { chain?: FoundCoin["chain"]; onComm
   );
 }
 
-const ORDER_WORDS: Record<string, string> = { dip: "Buy the dip", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
+const ORDER_WORDS: Record<string, string> = { dip: "Buy the dip", rise: "Buy on the way up", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
 
 /** The login's open price orders, each with Cancel (and Cancel all when asked). */
 function OrdersCard({ cancelAll }: { cancelAll: boolean }) {
@@ -650,6 +653,44 @@ function OrdersCard({ cancelAll }: { cancelAll: boolean }) {
 }
 
 /** A pasted address or a coin's name: its facts and warning signs, then what to do with it. */
+/**
+ * "Alert me if the creator of BONK sells" (founder 2026-12-02): the coin found, then one tap turns on the creator-sell
+ * alert (crux-solver solcreatoralert.ts: a push each time the creator sells 20%+). Solana coins: Crux reads the creator's
+ * wallet live there. Other chains get a price alert instead, said plainly. Crux never trades on it.
+ */
+function CreatorAlertCard({ query, chain, onCommand, onMissingCoin }: { query: string; chain?: FoundCoin["chain"]; onCommand: OnCommand; onMissingCoin: (word: string) => void }) {
+  const launches = useLaunches();
+  const crux = useCruxAccount();
+  const ready = launches.data !== undefined || launches.isError;
+  const found = useQuery({ queryKey: ["cmd-coin", query.toLowerCase(), chain ?? ""], enabled: ready, staleTime: 60_000, queryFn: () => findCoins(query, chain, launches.data ?? []) });
+  const c = found.data?.[0];
+  const alert = useCreatorAlert(c?.chain === "solana" ? c.address : "");
+  if (!ready || found.isLoading) return <p className="text-muted">Looking it up…</p>;
+  if (!c) return <NotFound word={query} onMissingCoin={onMissingCoin} />;
+  if (c.chain !== "solana") {
+    return (
+      <div>
+        <p>{`Creator-sell alerts read the creator's wallet live on Solana; for $${c.symbol} on ${CHAIN_NAME[c.chain]} that isn't ready yet. A price alert catches a dump instead:`}</p>
+        <Choices options={[{ label: `Tell me if ${c.symbol} drops 20%`, command: `tell me if ${c.address} drops 20%`, say: `Tell me if ${c.symbol} drops 20%` }]} onCommand={onCommand} />
+      </div>
+    );
+  }
+  if (!crux.loggedIn) return <p className="text-down">Log in first: the alert goes to your devices.</p>;
+  return (
+    <div>
+      <p>
+        {alert.on
+          ? `On: Crux tells you each time $${c.symbol}'s creator sells 20% or more of what they hold, even with this page closed. Nothing is sold for you.`
+          : `Crux watches $${c.symbol}'s creator and tells you (a notification) each time they sell 20% or more. It never sells for you.`}
+      </p>
+      <button type="button" disabled={alert.busy} onClick={() => void alert.set(!alert.on)} className={buttonClass(alert.on ? "outline" : "primary", "sm", "mt-2")}>
+        {alert.busy ? "Saving…" : alert.on ? "Turn it off" : "Alert me when the creator sells"}
+      </button>
+      {(alert.error || alert.note) && <p className={`mt-2 text-[12.5px] ${alert.error ? "text-down" : "text-muted"}`}>{alert.error ?? alert.note}</p>}
+    </div>
+  );
+}
+
 function CoinCard({ query, chain, onCommand, onMissingCoin }: { query: string; chain?: FoundCoin["chain"]; onCommand: OnCommand; onMissingCoin: (word: string) => void }) {
   const launches = useLaunches();
   const ready = launches.data !== undefined || launches.isError;
@@ -1193,7 +1234,7 @@ function ScanCard({
             const s = pickScanCoin(list, scanRule, t);
             if (s) hit = { chain: "solana", address: s.mint, symbol: s.symbol, name: s.name, price: s.price, liquidity: s.liquidity };
           } else {
-            const network = chain === "bnb" ? "bsc" : "base";
+            const network = chain === "bnb" ? "bsc" : chain === "robinhood" ? "robinhood" : "base";
             const list = await scanEvmCoins(network).catch(() => []);
             list.forEach((c) => seen.add(c.address.toLowerCase()));
             // The most traded first; their code is checked (GoPlus) before one is bought.
@@ -1809,6 +1850,16 @@ async function placeOrder(
   else if (s.kind === "takeProfit") order = { ...base, kind: "takeProfit", amount: String(await sellUnits()), trigger: price * s.multiple };
   else if (s.kind === "stopLoss") order = { ...base, kind: "stopLoss", amount: String(await sellUnits()), trigger: price * (1 - s.dropPct / 100) };
   else if (s.kind === "trailing") order = { ...base, kind: "trailing", amount: String(await sellUnits()), trailPct: s.trailPct };
+  else if (s.kind === "dip" && s.atMcap !== undefined) {
+    // At a market cap: today's price × target ÷ today's market cap (one read, so the two agree). Under it now: a dip
+    // order; over it: a buy on the way up (crux-solver coinorders "rise").
+    const stats = await poolStats(chain, c.address).catch(() => null);
+    if (!stats?.price || !stats.mcap) throw new Error(`Couldn't read ${c.symbol}'s market cap, so nothing was placed. Try again in a minute.`);
+    const trigger = (stats.price * s.atMcap) / stats.mcap;
+    const kind = s.atMcap < stats.mcap ? "dip" : "rise";
+    const [id] = await place([{ ...base, kind, amount: cashUnits(s.usd).toString(), trigger }]);
+    return { ok: true, text: `Order placed: Crux buys when ${c.symbol}'s market cap ${kind === "dip" ? "falls" : "climbs"} to about ${moneyShort(s.atMcap)} (it's about ${moneyShort(stats.mcap)} now), even with this page closed.`, orderId: id };
+  }
   else if (s.kind === "dip") {
     // From its all-time high ("40% from its ATH"): the order waits at that price (fills now if it's already under).
     const high = s.fromHigh ? await coinAth(c.chain, c.address) : price;

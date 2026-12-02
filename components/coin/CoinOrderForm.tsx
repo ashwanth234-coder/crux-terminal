@@ -25,7 +25,7 @@ const capText = (n: number) => Intl.NumberFormat("en-US", { notation: "compact",
 
 export type OrderKind = "market" | CoinOrderKind | "bracket";
 
-const KIND_WORDS: Record<CoinOrderKind, string> = { dip: "Buy the dip", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
+const KIND_WORDS: Record<CoinOrderKind, string> = { dip: "Buy the dip", rise: "Buy on the way up", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
 /**
  * The slider's range, in percent from the price now, and where it starts (founder 2026-12-01: a slider, with the line
  * on the chart, instead of fixed % buttons).
@@ -307,7 +307,7 @@ export function CoinOrderForm({
           onChange={setTrigger}
           price={ref}
           from={dip ? "from the dip price" : undefined}
-          range={RANGE[kind === "bracket" || kind === "timed" ? "takeProfit" : kind]}
+          range={RANGE[kind === "bracket" || kind === "timed" || kind === "rise" ? "takeProfit" : kind]}
           tone={kind === "takeProfit" || kind === "bracket" ? "up" : "down"}
         />
       )}
