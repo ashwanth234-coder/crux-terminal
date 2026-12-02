@@ -510,14 +510,14 @@ export function readCopy(text: string): Reply {
 }
 
 /** The copy's rules in plain words, for its card. */
-export function describeCopy(r: CopyRule): string[] {
+export function describeCopy(r: CopyRule, server = false): string[] {
   const exits = [
     r.followSells ? "sell all of it when that wallet sells (half or more of what it bought)" : null,
     r.takeProfit ? (r.takeProfit < 2 ? `sell it all when it's up ${Math.round((r.takeProfit - 1) * 100)}%` : `sell it all at ${r.takeProfit}× the price I paid`) : null,
     r.stopLossPct ? `sell it all if it drops ${r.stopLossPct}%` : null,
   ].filter(Boolean);
   return [
-    `Watch wallet ${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)} on ${chainList(r.chains)} for ${span(r.minutes)} (keep this page open).`,
+    `Watch wallet ${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)} on ${chainList(r.chains)} for ${span(r.minutes)}${server ? ". Crux does it, even with this page closed" : " (keep this page open)"}.`,
     `Each time it buys a coin that passes the safety checks, buy $${r.usd} of it.`,
     exits.length ? `Then ${exits.join(", or ")}, whichever comes first.` : "No exit set: you sell them yourself.",
     r.atOnce === 1

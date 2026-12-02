@@ -14,6 +14,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { CruxMark } from "@/components/site/Logo";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useServerScans, useServerScansOn, type ServerScan } from "@/hooks/useServerScans";
+import { useServerCopies, useServerCopiesOn, type ServerCopy } from "@/hooks/useServerCopies";
 import { readTranscript, replyLine, writeTranscript, type TranscriptLine } from "@/lib/askTranscript";
 import { useCreatorAlert } from "@/hooks/useCreatorAlert";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
@@ -1664,10 +1665,80 @@ type CopyEvent = { id: number; text: string; tone: "info" | "skip"; steps?: Comm
  * it, and/or price orders (those keep running with the page closed). One copied coin at a time by default: its other
  * buys are skipped while that coin is held; once it's sold (or its buy didn't go through), the next buy is copied.
  */
+/** Copy trading Crux's server runs: what it's done so far (refreshed every 10 s), and stopping it (asked first). */
+function ServerCopyStatus({ copy, onStop }: { copy: ServerCopy | null; onStop: () => void }) {
+  const [now, setNow] = useState(() => Date.now());
+  const [askStop, setAskStop] = useState(false);
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 10_000);
+    return () => clearInterval(t);
+  }, []);
+  if (!copy) return <p className="mt-3 font-mono text-[12.5px] text-signal">Handing it to Crux…</p>;
+  const left = Math.max(0, Math.ceil((copy.endsAt - now) / 60_000));
+  const watching = copy.status === "watching";
+  return (
+    <div className="mt-3">
+      {watching ? (
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-mono text-[12.5px] text-signal">
+            Crux is watching {shortWallet(copy.rule.wallet)} · {copy.reads} checks · {left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min`} left
+          </p>
+          {!askStop && (
+            <button type="button" onClick={() => setAskStop(true)} className={buttonClass("outline", "sm")}>
+              Stop copying
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="text-[13px] text-muted">{copy.status === "stopped" ? "Stopped." : copy.status === "done" ? "Done: it copied every coin you set." : copy.status === "expired" ? "Time's up." : "Stopped."} Coins already bought keep their take profit and stop loss.</p>
+      )}
+      {watching && askStop && (
+        <div className="mt-2 rounded-md border border-line-2 p-3">
+          <p className="text-[12.5px] text-chrome">Stop copying? Crux won&apos;t buy any more of this wallet&apos;s coins. Coins already bought keep their take profit and stop loss. To keep it running, just close this window instead.</p>
+          <div className="mt-2 flex gap-2">
+            <button type="button" onClick={() => { setAskStop(false); onStop(); }} className={buttonClass("outline", "sm", "border-down/60 text-down hover:border-down")}>
+              Yes, stop it
+            </button>
+            <button type="button" onClick={() => setAskStop(false)} className={buttonClass("outline", "sm")}>
+              Keep copying
+            </button>
+          </div>
+        </div>
+      )}
+      {copy.copied.filter((c) => c.status !== "failed").length > 0 && (
+        <ul className="mt-3 space-y-1.5">
+          {copy.copied.filter((c) => c.status !== "failed").map((c) => (
+            <li key={`${c.chain}:${c.address}`} className="flex items-center justify-between gap-3 rounded-lg border border-line-2 px-3 py-2 text-[13px]">
+              <a href={coinHref({ chain: c.chain, address: c.address })} className="font-medium text-chrome underline-offset-2 hover:underline">
+                ${c.symbol}
+              </a>
+              <span className="text-muted">{c.status === "buying" ? "buying…" : c.status === "held" ? "holding" : "sold"}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {copy.events.length > 1 && (
+        <ul className="mt-3 space-y-1 text-[12.5px] text-muted">
+          {copy.events.slice(-6).reverse().map((e) => (
+            <li key={`${e.at}-${e.text}`}>
+              <span className="text-dim">{new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span> {e.text}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function CopyCard({ rule, onBusy }: { rule: CopyRule; onBusy: (on: boolean) => void }) {
   const crux = useCruxAccount();
   const pos = usePositions();
-  const [phase, setPhase] = useState<"confirm" | "watching" | "done" | "stopped">("confirm");
+  const [phase, setPhase] = useState<"confirm" | "watching" | "done" | "stopped" | "server">("confirm");
+  const serverOn = useServerCopiesOn();
+  const server = useServerCopies(phase === "server");
+  const [serverId, setServerId] = useState<string | null>(null);
+  const [handing, setHanding] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
   const [reads, setReads] = useState(0);
   const [endsAt, setEndsAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -1829,7 +1900,7 @@ function CopyCard({ rule, onBusy }: { rule: CopyRule; onBusy: (on: boolean) => v
     <div>
       <p className="text-[12px] uppercase tracking-wide text-dim">Copy trades</p>
       <ul className="mt-2 space-y-1">
-        {describeCopy(rule).map((l) => (
+        {describeCopy(rule, serverOn).map((l) => (
           <li key={l}>{l}</li>
         ))}
       </ul>
@@ -1843,18 +1914,34 @@ function CopyCard({ rule, onBusy }: { rule: CopyRule; onBusy: (on: boolean) => v
           ))}
           <button
             type="button"
-            disabled={problems.length > 0}
+            disabled={problems.length > 0 || handing}
             onClick={() => {
+              // On Crux's server when it copies (the page may close); else this page watches.
+              if (serverOn) {
+                setHanding(true);
+                setStartError(null);
+                server
+                  .start(rule)
+                  .then((c) => {
+                    setServerId(c.id);
+                    setPhase("server");
+                  })
+                  .catch((e: Error) => setStartError(e.message || "Couldn't start copying. Try again in a minute."))
+                  .finally(() => setHanding(false));
+                return;
+              }
               setEndsAt(Date.now() + rule.minutes * 60_000);
               setNow(Date.now());
               setPhase("watching");
             }}
             className={buttonClass("primary", "sm", "mt-3 w-full")}
           >
-            Start copying
+            {handing ? "Starting…" : serverOn ? "Start copying (runs on Crux, even with this page closed)" : "Start copying"}
           </button>
+          {startError && <p className="mt-2 text-[12.5px] text-down">{startError}</p>}
         </>
       )}
+      {phase === "server" && <ServerCopyStatus copy={server.copies?.find((c) => c.id === serverId) ?? null} onStop={() => serverId && void server.stop(serverId)} />}
       {phase === "watching" && (
         <div className="mt-3 flex items-center justify-between gap-3">
           <p className="font-mono text-[12.5px] text-signal">
