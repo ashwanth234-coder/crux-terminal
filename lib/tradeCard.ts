@@ -16,7 +16,7 @@ export type TradeCard = {
   /** When it closed (an open trade: now, when the picture is made). */
   at?: number;
   /** Who traded it: the login's public name and pixel avatar (lib/avatars), when it picked one. */
-  trader?: { name: string; avatar: number };
+  trader?: { name: string; avatar: number; photo?: string };
 };
 
 export const pctText = (pct: number) => `${pct >= 0 ? "+" : "−"}${Math.abs(pct) >= 1000 ? Math.abs(pct).toFixed(0) : Math.abs(pct).toFixed(1)}%`;
@@ -28,7 +28,21 @@ export const usdText = (usd: number) => {
 /** The words posted with the picture. */
 export const tradeCardText = (c: TradeCard) => `${pctText(c.pnl.pct)} on $${c.symbol}, traded on Crux. cruxprotocol.xyz`;
 
+/** The trader's own picture, ready to draw (Crux's image store allows any page to read it), or null to use the pixel avatar. */
+function loadPhoto(url: string | undefined): Promise<HTMLImageElement | null> {
+  if (!url) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    setTimeout(() => resolve(null), 4_000);
+    img.src = url;
+  });
+}
+
 export async function drawTradeCard(c: TradeCard): Promise<Blob> {
+  const photo = await loadPhoto(c.trader?.photo);
   const W = 1200;
   const H = 675;
   const canvas = document.createElement("canvas");
@@ -94,7 +108,8 @@ export async function drawTradeCard(c: TradeCard): Promise<Blob> {
     g.beginPath();
     g.arc(ax + size / 2, ay + size / 2, size / 2, 0, Math.PI * 2);
     g.clip();
-    drawAvatar(g, c.trader.avatar, ax, ay, size);
+    if (photo) g.drawImage(photo, ax, ay, size, size);
+    else drawAvatar(g, c.trader.avatar, ax, ay, size);
     g.restore();
     g.textAlign = "right";
     g.fillStyle = "#f5f3ee";

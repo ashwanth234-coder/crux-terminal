@@ -15,7 +15,7 @@ export function ShareTrade({ card, className = "" }: { card: TradeCard; classNam
     setBusy(true);
     setError(null);
     try {
-      await shareImage(await drawTradeCard(profile?.name ? { ...card, trader: { name: profile.name, avatar: profile.avatar } } : card), `crux-${card.symbol}.png`, tradeCardText(card));
+      await shareImage(await drawTradeCard(profile?.name ? { ...card, trader: { name: profile.name, avatar: profile.avatar, photo: profile.photo } } : card), `crux-${card.symbol}.png`, tradeCardText(card));
     } catch (e) {
       setError((e as Error).message);
     } finally {

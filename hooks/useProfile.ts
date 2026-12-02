@@ -9,7 +9,21 @@ import { testOverride } from "@/lib/testOverrides";
 
 export type Socials = { twitter?: string; discord?: string; telegram?: string };
 /** A login's public profile (Crux's server, crux-solver scripts/profiles.ts). `name` null: skipped for now. */
-export type Profile = { name: string | null; avatar: number; socials: Socials; skipped: boolean; updatedAt: number };
+export type Profile = {
+  name: string | null;
+  avatar: number;
+  /** The login's own picture (a link to Crux's image store), shown instead of the pixel avatar. */
+  photo?: string;
+  /** Linked through Privy (proven). */
+  socials: Socials;
+  /** A line about the trader, up to 160 characters. */
+  bio?: string;
+  /** Handles typed in (not proven: shown as links). */
+  links?: { x?: string; telegram?: string };
+  skipped: boolean;
+  updatedAt: number;
+};
+export const BIO_MAX = 160;
 export type SocialKind = "twitter" | "discord" | "telegram";
 
 /**
@@ -39,10 +53,20 @@ export function useProfile() {
 
   /** Saves a name and / or avatar, or `skip` (no name for now). Throws the server's reason ("That name is taken"). */
   const save = useCallback(
-    async (p: { name?: string; avatar?: number; skip?: boolean }): Promise<Profile> => {
+    async (p: { name?: string; avatar?: number; photo?: string; bio?: string; links?: { x?: string; telegram?: string } | null; skip?: boolean }): Promise<Profile> => {
       if (fake) {
         const cur = qc.getQueryData<Profile | null>(key) ?? null;
-        const next: Profile = { name: p.skip ? null : (p.name ?? cur?.name ?? null), avatar: p.avatar ?? cur?.avatar ?? 0, socials: cur?.socials ?? {}, skipped: Boolean(p.skip), updatedAt: Date.now() };
+        const pick = <T,>(v: T | undefined, was: T | undefined) => (v === undefined ? was : v || undefined);
+        const next: Profile = {
+          name: p.skip ? null : (p.name ?? cur?.name ?? null),
+          avatar: p.avatar ?? cur?.avatar ?? 0,
+          photo: pick(p.photo, cur?.photo),
+          socials: cur?.socials ?? {},
+          bio: pick(p.bio, cur?.bio),
+          links: p.links === undefined ? cur?.links : (p.links ?? undefined),
+          skipped: Boolean(p.skip),
+          updatedAt: Date.now(),
+        };
         if (!p.skip && next.name?.toLowerCase() === "taken_name") throw new Error("That name is taken. Try another.");
         qc.setQueryData(key, next);
         return next;

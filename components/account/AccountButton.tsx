@@ -10,7 +10,7 @@ import { AddMoneyButton } from "@/components/account/AddMoney";
 import { OrderActivity } from "@/components/account/OrderActivity";
 import { fmtUsdc } from "@/lib/launch";
 import { describeOther } from "@/lib/otherMoney";
-import { Avatar } from "@/components/account/Avatar";
+import { ProfilePic } from "@/components/account/Avatar";
 import { FirstLoginProfile } from "@/components/account/ProfileDialog";
 import { useProfile } from "@/hooks/useProfile";
 
@@ -67,7 +67,7 @@ export function AccountButton() {
         {profile && (
           // Off on phone widths, where the header is already full.
           <span className="hidden items-center gap-1.5 font-sans sm:inline-flex" title={profile.name ? `@${profile.name}` : undefined}>
-            <Avatar n={profile.avatar} size={20} />
+            <ProfilePic avatar={profile.avatar} photo={profile.photo} size={20} />
             {profile.name && <span className="hidden max-w-[120px] truncate text-[11.5px] normal-case tracking-normal text-chrome xl:inline">@{profile.name}</span>}
           </span>
         )}

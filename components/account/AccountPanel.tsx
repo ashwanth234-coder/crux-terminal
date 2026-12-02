@@ -26,7 +26,7 @@ import {
 } from "@/lib/account";
 import { ExportWallets } from "@/components/account/ExportWallets";
 import { WithdrawBalance } from "@/components/account/WithdrawBalance";
-import { Avatar } from "@/components/account/Avatar";
+import { ProfilePic } from "@/components/account/Avatar";
 import { ProfileDialog } from "@/components/account/ProfileDialog";
 import { useProfile } from "@/hooks/useProfile";
 import { TESTNET, TESTNET_EXPLORER } from "@/lib/chains";
@@ -724,10 +724,30 @@ function ProfileChip() {
         title="Change your name and avatar"
         className="inline-flex items-center gap-2 rounded-full border border-line-2 py-1 pl-1 pr-3 text-[12.5px] text-chrome hover:border-chrome/50"
       >
-        <Avatar n={profile?.avatar ?? 0} size={26} />
+        <ProfilePic avatar={profile?.avatar ?? 0} photo={profile?.photo} size={26} />
         {profile?.name ? <span className="font-mono">@{profile.name}</span> : <span className="text-muted">Pick your name</span>}
         <span className="text-[11px] text-dim">Edit</span>
       </button>
+      {/* The bio and handles, beside it (wrapping under on phones). */}
+      {(profile?.bio || profile?.links?.x || profile?.links?.telegram) && (
+        <span className="flex max-w-[360px] flex-col gap-0.5 text-[12px]">
+          {profile.bio && <span className="text-muted">{profile.bio}</span>}
+          <span className="flex gap-3">
+            {profile.links?.x && (
+              <a href={`https://x.com/${profile.links.x}`} target="_blank" rel="noopener noreferrer nofollow" className="font-mono text-dim hover:text-chrome">
+                X @{profile.links.x}
+                {profile.socials.twitter?.toLowerCase() === profile.links.x.toLowerCase() && <span className="text-up"> ✓</span>}
+              </a>
+            )}
+            {profile.links?.telegram && (
+              <a href={`https://t.me/${profile.links.telegram}`} target="_blank" rel="noopener noreferrer nofollow" className="font-mono text-dim hover:text-chrome">
+                Telegram @{profile.links.telegram}
+                {profile.socials.telegram?.toLowerCase() === profile.links.telegram.toLowerCase() && <span className="text-up"> ✓</span>}
+              </a>
+            )}
+          </span>
+        </span>
+      )}
       {editing && <ProfileDialog mode="edit" onClose={() => setEditing(false)} />}
     </>
   );
@@ -743,7 +763,7 @@ function Frame({ children, label, onLogout }: { children: ReactNode; label?: str
             <h1 className="mt-2 font-display-md text-[30px] text-chrome">Your Crux account</h1>
           </div>
           {onLogout && (
-            <div className="flex items-center gap-3 text-[12px] text-muted">
+            <div className="flex flex-wrap items-center gap-3 text-[12px] text-muted">
               <ProfileChip />
               {label && <span className="font-mono">{label}</span>}
               <button type="button" onClick={onLogout} className={buttonClass("ghost", "sm")}>
