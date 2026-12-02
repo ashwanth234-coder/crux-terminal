@@ -19,11 +19,20 @@ export type AiAnswer = { text: string; cards: AiCard[]; limited?: boolean };
 /** The most turns the page keeps and sends (the server reads the last 16). */
 export const AI_HISTORY = 16;
 
-/** Whether a message goes to the AI: always once a conversation with it has started, else when the patterns miss. */
-export function goesToAi(reply: Reply, inAiConversation: boolean, answeringQuestion: boolean): boolean {
+/** What the patterns read as a whole command on its own: a trade, the trader's orders, trending, a scan… */
+const CLEAR_KINDS = new Set<Reply["kind"]>(["plan", "orders", "portfolio", "trending", "scan", "alerts", "alert", "copy", "initials", "help"]);
+/** Words that point back at the chat ("buy 20 of it", "his coins", "the second one") or ask something: the AI's to read. */
+const LEANS_ON_CHAT = /\?|\b(?:it|its|that|this|these|those|them|they|he|she|his|her|their|same|first|second|third|last|other|another|above|which|what|why|how|should|would|could)\b/i;
+
+/**
+ * Whether a message goes to the AI: when the patterns miss, and, once a conversation with it has started, anything
+ * that isn't a clear command of its own. "buy $5 BONK" mid-chat still runs at once, free, and works when the day's AI
+ * messages are used up; a bare word ("yes", "the second") stays in the conversation.
+ */
+export function goesToAi(reply: Reply, inAiConversation: boolean, answeringQuestion: boolean, text = ""): boolean {
   if (answeringQuestion) return false; // "How much?" → "$20": the pattern's own question, answered
-  if (inAiConversation) return true;
-  return reply.kind === "error" || reply.kind === "ask";
+  if (reply.kind === "error" || reply.kind === "ask") return true;
+  return inAiConversation && !(CLEAR_KINDS.has(reply.kind) && !LEANS_ON_CHAT.test(text));
 }
 
 /** The AI's cards as the chat's replies (the same cards a typed command gets). */

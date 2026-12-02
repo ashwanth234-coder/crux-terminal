@@ -242,7 +242,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
       const you: Msg = { id: nextId.current++, from: "you", text: say ?? t, at };
       // Typed (a button passes its label as `say` and sends an exact command, which the patterns read).
       const typed = say === undefined;
-      if (typed && aiOn && crux.loggedIn && goesToAi(reply, aiTurns.current.length > 0, template !== undefined)) {
+      if (typed && aiOn && crux.loggedIn && goesToAi(reply, aiTurns.current.length > 0, template !== undefined, t)) {
         const id = nextId.current++;
         setMsgs((m) => [...m, you, { id, from: "crux", reply: { kind: "thinking" }, at }]);
         setBusy((b) => new Set(b).add(id));
@@ -255,7 +255,8 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
             const token = await getAccessToken();
             const a = await relay<AiAnswer>("/v1/ask", { token, messages: turns, context: pageCoin(pathname) ?? undefined });
             aiTurns.current = [...turns, { role: "assistant" as const, text: assistantTurn(a) }].slice(-AI_HISTORY);
-            shown = { kind: "ai", text: a.text, cards: cardsToReplies(a.cards) };
+            // The day's AI messages are used up: what the patterns read still answers (a command still runs).
+            shown = a.limited && reply.kind !== "error" && reply.kind !== "ask" ? reply : { kind: "ai", text: a.text, cards: cardsToReplies(a.cards) };
           } catch (e) {
             // The AI is unreachable: the patterns' own reply (a question or a hint), with what went wrong.
             shown = reply.kind === "ask" ? reply : { kind: "error", text: (e as Error).message || "Crux Desk couldn't answer just now. Try again in a moment." };
@@ -924,6 +925,37 @@ function PlanCard({
     });
   }, [outcomes, steps, coins, pick]);
 
+  // A card left open goes stale fast on a minutes-old coin: Confirm re-runs a check older than 30 s first, and stops if
+  // the coin got worse (blocked, a new warning sign, or a red Desk Check), so the trader reads the card again.
+  const [rechecking, setRechecking] = useState(false);
+  const [recheckNote, setRecheckNote] = useState<string | null>(null);
+  const confirm = async () => {
+    const old = (q: { data?: unknown; dataUpdatedAt: number }) => q.data !== undefined && Date.now() - q.dataUpdatedAt > 30_000;
+    const redoChecks = buying.length > 0 && !auto && old(checks);
+    const redoDesk = planEligible && old(desk);
+    if (redoChecks || redoDesk) {
+      const seen = new Set(warned);
+      setRechecking(true);
+      setRecheckNote(null);
+      const [c, d] = await Promise.all([redoChecks ? checks.refetch() : null, redoDesk ? desk.refetch() : null]);
+      setRechecking(false);
+      if (c?.isError || d?.isError) {
+        setRecheckNote("I couldn't check the coin again just now. Press Confirm to try again.");
+        return;
+      }
+      const fresh = c?.data ?? [];
+      const newWarnings = fresh.flatMap((x) => x.check.warnings.map((w) => `${x.coin.symbol}: ${w}`)).filter((w) => !seen.has(w));
+      if (fresh.some((x) => x.check.blocks.length > 0) || newWarnings.length > 0 || d?.data?.level === "red") {
+        if (newWarnings.length > 0) setAckWarnings(false);
+        setRecheckNote("I checked the coin again and something changed since this card opened. Read it again before you confirm.");
+        return;
+      }
+    }
+    setRecheckNote(null);
+    setOutcomes([]);
+    setRunning(0);
+  };
+
   const onStepDone = useCallback(
     (i: number, o: Outcome) => {
       setOutcomes((prev) => {
@@ -1059,19 +1091,17 @@ function PlanCard({
         <p className="mt-3 text-[12.5px] text-up">✓ No warning signs found. No check can rule out a rug, so size your buy.</p>
       )}
       {!crux.loggedIn && <p className="mt-3 text-[12.5px] text-down">Log in first: I trade from your Crux balance.</p>}
+      {recheckNote && active === null && !done && <p className="mt-3 text-[12.5px] text-signal">{recheckNote}</p>}
       {done && onCommand && outcomes.every((o) => o?.ok) && <Choices options={nextSteps(steps, steps.map((_, i) => chosen(i)))} onCommand={onCommand} />}
       {active === null && !done && !auto && (
         <div className="mt-3 flex gap-2">
           <button
             type="button"
-            disabled={!canRun}
-            onClick={() => {
-              setOutcomes([]);
-              setRunning(0);
-            }}
+            disabled={!canRun || rechecking}
+            onClick={() => void confirm()}
             className={buttonClass("primary", "sm", "flex-1")}
           >
-            Confirm
+            {rechecking ? "Checking again…" : "Confirm"}
           </button>
           <button type="button" onClick={() => setCancelled(true)} className={buttonClass("outline", "sm")}>
             Cancel

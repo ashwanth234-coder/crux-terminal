@@ -12,6 +12,20 @@ test("the AI takes what the patterns miss, and everything once a conversation wi
   assert.equal(goesToAi({ kind: "plan", steps: [] }, true, true), false);
 });
 
+test("mid-conversation, a clear command skips the AI; a follow-up that points back at the chat doesn't", () => {
+  const plan = { kind: "plan" as const, steps: [] };
+  assert.equal(goesToAi(plan, true, false, "buy $5 BONK"), false);
+  assert.equal(goesToAi(plan, true, false, "trim wif"), false);
+  assert.equal(goesToAi({ kind: "orders", cancel: false }, true, false, "my orders"), false);
+  assert.equal(goesToAi({ kind: "trending" }, true, false, "trending on base"), false);
+  assert.equal(goesToAi(plan, true, false, "buy 20 of it"), true);
+  assert.equal(goesToAi(plan, true, false, "buy $5 of the second one"), true);
+  assert.equal(goesToAi(plan, true, false, "should I buy $5 of BONK?"), true);
+  assert.equal(goesToAi({ kind: "lookup", coin: "BONK" }, true, false, "BONK"), true);
+  // Before any AI turn, nothing changes: the patterns answer what they read.
+  assert.equal(goesToAi(plan, false, false, "buy 20 of it"), false);
+});
+
 test("the AI's cards are the chat's own cards; its orders card never cancels", () => {
   assert.deepEqual(cardsToReplies([{ kind: "orders" }, { kind: "portfolio" }]), [{ kind: "orders", cancel: false }, { kind: "portfolio" }]);
 });
