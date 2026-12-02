@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { usePathname } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
@@ -23,6 +25,7 @@ import { coinAth } from "@/lib/coinAth";
 import { askForCoin, BUY_SIZES, describeCopy, describeScan, fillTemplate, moneyShort, readMessage, RELAXED_SLIPPAGE_PCT, scanRuleFor, type ChatOption, type CopyRule, type Reply, type ScanRule } from "@/lib/commandChat";
 import { COPY_EVERY_MS, hasSold, holdingsOf, shortWallet, walletChanges, type Holdings } from "@/lib/walletCopy";
 import { CHAIN_NAME, findCoins, type FoundCoin, type LaunchLite } from "@/lib/commandCoins";
+import { coinHref } from "@/lib/coinHref";
 import { evmCandidates, evmSafetyRefusal, pickScanCoin, RELAXED_WARNING, scanSolana, SCAN_RELAXED_TEXT, SCAN_SAFETY_TEXT, solanaFacts, solanaWarnings } from "@/lib/coinScan";
 import { scanEvmCoins } from "@/lib/coinMarket";
 import { evmSafety } from "@/lib/tokenSafety";
@@ -33,7 +36,7 @@ import { buyCheckOf, isCruxV4Coin } from "@/hooks/useBuyCheck";
 import { trendingSolanaCoins } from "@/lib/solanaCoins";
 import { trendingEvmCoins } from "@/lib/coinMarket";
 import { useAskCruxCoach, useAskCruxPlans, useDeskCheck, usePlacePlan } from "@/hooks/useTradePlans";
-import { OPEN_DESK_EVENT } from "@/lib/cruxDesk";
+import { CLOSE_DESK_EVENT, OPEN_DESK_EVENT } from "@/lib/cruxDesk";
 import { presetPlan, PRESET_NAMES, TEST_FLOOR_NAME, testFloorPlan, watchPlan } from "@/lib/tradePlan";
 import { TradePlanSection, type PlanChoice } from "@/components/command/TradePlanSection";
 import { CoachCards, InitialsCard } from "@/components/command/CoachCards";
@@ -112,10 +115,13 @@ export function CommandButton({ className = "" }: { className?: string }) {
       setOpen(true);
     };
     window.addEventListener(OPEN_DESK_EVENT, show);
+    const hide = () => setOpen(false);
+    window.addEventListener(CLOSE_DESK_EVENT, hide);
     const fromLink = new URLSearchParams(window.location.search).has("desk") ? window.setTimeout(show, 0) : undefined;
     return () => {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener(OPEN_DESK_EVENT, show);
+      window.removeEventListener(CLOSE_DESK_EVENT, hide);
       window.clearTimeout(fromLink);
     };
   }, [onDeskPage]);
@@ -783,6 +789,9 @@ function PlanCard({
   const [running, setRunning] = useState<number | null>(null);
   const [outcomes, setOutcomes] = useState<(Outcome | undefined)[]>([]);
   const [cancelled, setCancelled] = useState(false);
+  // A buy that went through: a popup right there to open the coin and watch it (each buy pops once).
+  const [bought, setBought] = useState<FoundCoin | null>(null);
+  const popped = useRef(new Set<number>());
 
   // The coins each step names, looked up once (Crux launches first).
   const launchList = launches.data;
@@ -906,6 +915,15 @@ function PlanCard({
     );
   }, [planEligible, planChoice, coachOn, firstOutcome, firstCoin, buyUsd, placePlan]);
 
+  useEffect(() => {
+    outcomes.forEach((o, i) => {
+      if (!o?.ok || steps[i]?.kind !== "buy" || popped.current.has(i)) return;
+      popped.current.add(i);
+      const c = coins?.[i]?.[pick[i]];
+      if (c) setBought(c);
+    });
+  }, [outcomes, steps, coins, pick]);
+
   const onStepDone = useCallback(
     (i: number, o: Outcome) => {
       setOutcomes((prev) => {
@@ -926,6 +944,7 @@ function PlanCard({
 
   return (
     <div>
+      {bought && <BoughtPopup coin={bought} onClose={() => setBought(null)} />}
       <p className="text-[12px] uppercase tracking-wide text-dim">{done ? "Done" : active !== null ? "Working…" : "Here's what I'll do"}</p>
       <ol className="mt-2 space-y-3">
         {steps.map((s, i) => {
@@ -968,6 +987,11 @@ function PlanCard({
                     <a href={o.link} target="_blank" rel="noreferrer" className="ml-2 underline">
                       receipt
                     </a>
+                  )}
+                  {o.ok && s.kind === "buy" && c && (
+                    <Link href={coinHref(c)} onClick={() => window.dispatchEvent(new Event(CLOSE_DESK_EVENT))} className="ml-2 font-medium underline">
+                      Open ${c.symbol}
+                    </Link>
                   )}
                 </p>
               )}
@@ -1331,7 +1355,7 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
   }, []);
   if (!scan) return <p className="mt-3 font-mono text-[12.5px] text-signal">Handing the scan to Crux…</p>;
   const chainWord = (c: string) => (c === "solana" ? "Solana" : c === "bnb" ? "BNB Chain" : c === "robinhood" ? "Robinhood Chain" : "Base");
-  const page = scan.coin ? `/${scan.coin.chain === "solana" ? "sol" : scan.coin.chain}/${scan.coin.address}` : null;
+  const page = scan.coin ? coinHref(scan.coin) : null;
   switch (scan.status) {
     case "watching":
     case "buying": {
@@ -1640,6 +1664,45 @@ function voiced(o: Outcome, pnlPct: number | undefined): Outcome {
   const losses = noteSell(pnlPct);
   const m = momentOf({ side: "sell", pnlPct, lossesToday: losses });
   return m ? { ...o, text: `${o.text} ${voice(m, Date.now())}` } : o;
+}
+
+/**
+ * Right after a Desk buy goes through: a popup over the page with the coin and one button to open its page (closing
+ * the Desk window on the way), so the trader sees the coin they just bought. Goes away by itself after 20 s.
+ */
+function BoughtPopup({ coin, onClose }: { coin: FoundCoin; onClose: () => void }) {
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const t = window.setTimeout(() => close.current(), 20_000);
+    return () => window.clearTimeout(t);
+  }, [coin]);
+  if (typeof document === "undefined") return null;
+  return createPortal(
+    <div role="status" aria-live="polite" className="fixed bottom-6 left-1/2 z-[300] w-[min(92vw,380px)] -translate-x-1/2 rounded-xl border border-signal/60 bg-panel p-4 shadow-2xl">
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-[14px] text-chrome">
+          <span className="text-up">Bought</span> <span className="font-medium">${coin.symbol}</span> <span className="text-dim">on {CHAIN_NAME[coin.chain]}</span>
+        </p>
+        <button type="button" aria-label="Close" onClick={onClose} className="-mr-1 -mt-1 h-7 w-7 rounded text-dim hover:text-chrome">
+          ✕
+        </button>
+      </div>
+      <Link
+        href={coinHref(coin)}
+        onClick={() => {
+          window.dispatchEvent(new Event(CLOSE_DESK_EVENT));
+          onClose();
+        }}
+        className={buttonClass("primary", "md", "mt-3 w-full font-semibold")}
+      >
+        Open ${coin.symbol} →
+      </Link>
+    </div>,
+    document.body,
+  );
 }
 
 function Runner(p: RunnerProps) {

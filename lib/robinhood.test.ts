@@ -39,3 +39,12 @@ test("the chart follows Robinhood Chain's Uniswap V4 pools (32-byte ids) as well
   assert.equal(poolIdOk("robinhood", "0x75ae79fd767a7cc410ab4eed13f8d3498e878d6a"), true);
   assert.equal(poolIdOk("bsc", "0x338fce553e60c8b0acccde1956bc378586ef6f2935339ebae5804d429d461e44"), false);
 });
+
+test("after a Desk buy, 'Open' goes to the coin's own page on its chain (a Crux launch to its launch page)", async () => {
+  const { coinHref } = await import("./coinHref.ts");
+  assert.equal(coinHref({ chain: "solana", address: "Ezt" }), "/sol/Ezt");
+  assert.equal(coinHref({ chain: "base", address: "0xa" }), "/base/0xa");
+  assert.equal(coinHref({ chain: "bnb", address: "0xb" }), "/bnb/0xb");
+  assert.equal(coinHref({ chain: "robinhood", address: "0xc" }), "/rh/0xc");
+  assert.equal(coinHref({ chain: "base", address: "0xd", crux: true }), "/terminal/0xd");
+});
