@@ -9,6 +9,7 @@ import { usePositions } from "@/hooks/usePositions";
 import { bnbCoin } from "@/lib/bnbCoins";
 import { entryPrice, pnlOf, pnlText, type Position } from "@/lib/pnl";
 import { fmtPrice, solanaCoins } from "@/lib/solanaCoins";
+import { atPrice } from "@/components/coin/CoinOrderForm";
 import { holdingsOf, NOT_COPIED } from "@/lib/walletCopy";
 
 const CHAIN: Record<Position["chain"], string> = { solana: "Solana", base: "Base", bsc: "BNB Chain", robinhood: "Robinhood Chain" };
@@ -16,7 +17,10 @@ const pageOf = (chain: Position["chain"], coin: string) => (chain === "solana" ?
 const usd = (n: number) => (n >= 1 ? `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : `$${n.toFixed(n >= 0.01 ? 2 : 4)}`);
 
 /** One coin held. `marketCash`: the cash in its market (Solana coins); `boughtAt`: when Crux last recorded a trade in it. */
-export type Row = { chain: Position["chain"]; coin: string; symbol: string; held: number; price?: number; entry?: number; marketCash?: number; boughtAt?: number };
+export type Row = { chain: Position["chain"]; coin: string; symbol: string; held: number; price?: number; entry?: number; marketCash?: number; boughtAt?: number; supply?: number };
+
+/** Whole coins in existence, from a market cap and its price (so a buy price reads as "$30K MC"). Pure. */
+const supplyOf = (mcap?: number, price?: number) => (mcap && price ? mcap / price : undefined);
 
 /** The Solana coins in the login's wallet (Jupiter's holdings: every coin, also ones bought elsewhere), dust left out. */
 export function useSolanaRows(): { rows: Row[]; reading: boolean } {
@@ -32,7 +36,7 @@ export function useSolanaRows(): { rows: Row[]; reading: boolean } {
     const p = pos.positions.find((x) => x.chain === "solana" && x.coin === mint);
     // Dust (worth under a cent) isn't a holding.
     if (f?.price !== undefined && held * f.price < 0.01) return [];
-    return [{ chain: "solana" as const, coin: mint, symbol: f?.symbol || "COIN", held, price: f?.price, entry: p ? entryPrice(p, decimals) : undefined, marketCash: f?.liquidity, boughtAt: p?.updatedAt }];
+    return [{ chain: "solana" as const, coin: mint, symbol: f?.symbol || "COIN", held, price: f?.price, entry: p ? entryPrice(p, decimals) : undefined, marketCash: f?.liquidity, boughtAt: p?.updatedAt, supply: supplyOf(f?.mcap, f?.price) }];
   });
   return { rows, reading: (!!solWallet && jup.isLoading) || facts.isLoading };
 }
@@ -188,7 +192,9 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono text-muted">{r.held.toLocaleString("en-US", { maximumFractionDigits: r.held >= 1 ? 2 : 6 })}</td>
                   <td className="px-4 py-2.5 text-right font-mono text-chrome">{r.price !== undefined ? usd(r.held * r.price) : "…"}</td>
-                  <td className="px-4 py-2.5 text-right font-mono text-muted">{r.entry !== undefined ? fmtPrice(r.entry) : "—"}</td>
+                  <td className="px-4 py-2.5 text-right font-mono text-muted" title={r.entry !== undefined ? `${fmtPrice(r.entry)} per coin` : undefined}>
+                    {r.entry !== undefined ? atPrice(r.entry, r.supply) : "—"}
+                  </td>
                   <td className={`px-4 py-2.5 text-right font-mono ${p ? (p.usd >= 0 ? "text-up" : "text-down") : "text-dim"}`}>{p ? pnlText(p) : "—"}</td>
                 </tr>
               );
@@ -218,8 +224,9 @@ export function EvmBag({ p, onRow }: { p: Position; onRow: (k: string, r: Row | 
   const held = t.holdings?.coin ? Number(t.holdings.coin.amount) / 10 ** decimals : null;
   const price = facts.data?.price;
   const symbol = facts.data?.symbol ?? "COIN";
+  const supply = supplyOf(facts.data?.mcap, price);
   useEffect(() => {
-    onRow(k, held === null || held <= 0 ? null : { chain: p.chain, coin: p.coin, symbol, held, price, entry: entryPrice(p, decimals), boughtAt: p.updatedAt });
-  }, [k, held, price, symbol, decimals, p, onRow]);
+    onRow(k, held === null || held <= 0 ? null : { chain: p.chain, coin: p.coin, symbol, held, price, entry: entryPrice(p, decimals), boughtAt: p.updatedAt, supply });
+  }, [k, held, price, symbol, decimals, p, onRow, supply]);
   return null;
 }
