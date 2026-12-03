@@ -1149,7 +1149,8 @@ function PlanCard({
   if (cancelled) return <p className="text-muted">Cancelled. Nothing was traded.</p>;
 
   return (
-    <div>
+    // A plan that went through glows emerald once (the fill receipt); the popup says what was bought.
+    <div className={done && outcomes.every((o) => o?.ok) ? "fill-pulse rounded-lg" : undefined}>
       {bought && <BoughtPopup coin={bought} onClose={() => setBought(null)} />}
       <p className="text-[12px] uppercase tracking-wide text-dim">{done ? "Done" : active !== null ? "Working…" : "Here's what I'll do"}</p>
       <ol className="mt-2 space-y-3">
@@ -1229,7 +1230,7 @@ function PlanCard({
           );
         })}
       </ol>
-      {slippagePct !== undefined && <p className="mt-2 text-[12.5px] text-muted">{`Slippage: up to ${slippagePct}% on every trade in this plan.`}</p>}
+      {slippagePct !== undefined && <p className="mt-2 text-[12.5px] text-muted">{`The price can move up to ${slippagePct}% on each trade in this plan while it fills.`}</p>}
       {planEligible && (
         <TradePlanSection
           choice={planChoice}
@@ -1259,11 +1260,14 @@ function PlanCard({
       )}
       {checking && <p className="mt-3 text-[12.5px] text-dim">{"Checking the coin's safety…"}</p>}
       {!auto && warned.length > 0 && active === null && !done && (
-        <div className="mt-3 rounded-lg border border-signal/60 px-3 py-2 text-[12.5px]">
-          <p className="font-medium text-signal">Warning signs:</p>
-          <ul className="mt-1 space-y-0.5">
+        <div className="mt-3 rounded-lg border border-signal/50 bg-signal/[0.04] px-3 py-2.5 text-[12.5px]">
+          <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-signal">Safety check · {warned.length} warning sign{warned.length === 1 ? "" : "s"}</p>
+          <ul className="mt-2 flex flex-wrap gap-1.5">
             {warned.map((w) => (
-              <li key={w}>⚠ {w}</li>
+              <li key={w} className="rounded-md border border-signal/40 bg-signal/10 px-2 py-1 text-[12px] leading-snug text-chrome">
+                <span className="text-signal" aria-hidden="true">⚠ </span>
+                {w}
+              </li>
             ))}
           </ul>
           <label className="mt-2 flex items-center gap-2 text-muted">
@@ -1273,7 +1277,10 @@ function PlanCard({
         </div>
       )}
       {!auto && !checking && buying.length > 0 && warned.length === 0 && blocked.length === 0 && active === null && !done && (
-        <p className="mt-3 text-[12.5px] text-up">✓ No warning signs found. No check can rule out a rug, so size your buy.</p>
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted">
+          <span className="rounded-md border border-up/40 bg-up/10 px-2 py-1 font-medium text-up">✓ Safety check: no warning signs</span>
+          No check can rule out a rug, so size your buy.
+        </p>
       )}
       {!crux.loggedIn && <p className="mt-3 text-[12.5px] text-down">Log in first: I trade from your Crux balance.</p>}
       {recheckNote && active === null && !done && <p className="mt-3 text-[12.5px] text-signal">{recheckNote}</p>}
@@ -1284,7 +1291,7 @@ function PlanCard({
             type="button"
             disabled={!canRun || rechecking}
             onClick={() => void confirm()}
-            className={buttonClass("primary", "sm", "flex-1")}
+            className={buttonClass("primary", "sm", "flex-1 glow-signal transition-transform duration-150 enabled:active:scale-[0.99]")}
           >
             {rechecking ? "Checking again…" : "Confirm"}
           </button>

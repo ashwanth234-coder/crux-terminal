@@ -137,7 +137,7 @@ function Ticket(props: Venue) {
             });
           }}
           // Neutral (the picked side brighter), green / red under the pointer.
-          className={`h-8 flex-1 rounded-[4px] border text-[13px] font-semibold transition-colors ${shownSide === s ? "border-line-2 bg-panel-2 text-chrome" : "border-line text-muted"} ${s === "buy" ? "hover:border-up hover:bg-up/15 hover:text-up" : "hover:border-down hover:bg-down/15 hover:text-down"}`}
+          className={`relative h-8 flex-1 rounded-[4px] border text-[13px] font-semibold transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] ${shownSide === s ? `border-line-2 bg-panel-2 text-chrome after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full ${s === "buy" ? "after:bg-up" : "after:bg-down"}` : "border-line text-muted"} ${s === "buy" ? "hover:border-up hover:bg-up/15 hover:text-up" : "hover:border-down hover:bg-down/15 hover:text-down"}`}
         >
           {s === "buy" ? "Buy" : "Sell"}
         </button>
@@ -200,7 +200,7 @@ function Ticket(props: Venue) {
                   disabled={v.busy || earlyBlocked || (v.cash !== null && v.cash < d)}
                   onPointerEnter={() => v.prepare("buy", BigInt(Math.round(d * 1e6)), bps)}
                   onClick={() => (instant ? safeBuy(d, bps) : setAmount(String(d)))}
-                  className="h-9 rounded-lg border border-line-2 font-mono text-[12.5px] font-semibold text-chrome transition-colors enabled:hover:border-up enabled:hover:bg-up/15 enabled:hover:text-up disabled:opacity-35"
+                  className="h-9 rounded-lg border border-line-2 font-mono text-[12.5px] font-semibold text-chrome transition-[color,background-color,border-color,box-shadow,transform] duration-150 enabled:hover:border-up enabled:hover:bg-up/15 enabled:hover:text-up enabled:hover:shadow-[0_0_14px_rgba(0,230,118,0.18)] enabled:active:scale-[0.97] disabled:opacity-35"
                 >
                   ${d}
                 </button>
@@ -213,7 +213,7 @@ function Ticket(props: Venue) {
                   onPointerEnter={() => v.held > BigInt(0) && v.prepare("sell", pct(p), bps)}
                   onClick={() => (instant ? v.sell(pct(p), bps) : setAmount(String(p >= 100 ? heldCoins : (heldCoins * p) / 100)))}
                   title={heldUsd !== null && heldUsd > 0 ? `Sell ${p >= 100 ? "all" : `${p}%`}: about ${usdShort((heldUsd * Math.min(p, 100)) / 100)} before fees` : undefined}
-                  className="flex h-11 flex-col items-center justify-center rounded-lg border border-line-2 font-mono text-[12.5px] font-semibold leading-tight text-chrome transition-colors enabled:hover:border-down enabled:hover:bg-down/15 enabled:hover:text-down disabled:opacity-35"
+                  className="flex h-11 flex-col items-center justify-center rounded-lg border border-line-2 font-mono text-[12.5px] font-semibold leading-tight text-chrome transition-[color,background-color,border-color,box-shadow,transform] duration-150 enabled:hover:border-down enabled:hover:bg-down/15 enabled:hover:text-down enabled:hover:shadow-[0_0_14px_rgba(255,59,92,0.18)] enabled:active:scale-[0.97] disabled:opacity-35"
                 >
                   {p >= 100 ? "All" : `${p}%`}
                   {/* What it brings in at today's price, before fees and price impact. */}
@@ -257,7 +257,7 @@ function Ticket(props: Venue) {
 
       {estimate && (
         <p className="mt-2 text-[12px] leading-snug text-muted">
-          {estimate} ({(bps / 100).toFixed(bps % 100 === 0 ? 0 : 1)}% slippage)
+          {estimate} (the price can move up to {(bps / 100).toFixed(bps % 100 === 0 ? 0 : 1)}% while it fills)
         </p>
       )}
 
@@ -274,7 +274,7 @@ function Ticket(props: Venue) {
           else if (sellUnits !== null) v.sell(sellUnits, bps);
         }}
         // Neutral until the pointer is on it: green to buy, red to sell (founder 2026-12-03).
-        className={`mt-3 h-11 w-full rounded-lg border border-line-2 bg-panel-2 text-[14px] font-semibold text-chrome transition-colors disabled:opacity-40 ${side === "sell" ? "enabled:hover:border-down enabled:hover:bg-down enabled:hover:text-void" : "enabled:hover:border-up enabled:hover:bg-up enabled:hover:text-void"}`}
+        className={`mt-3 h-11 w-full rounded-lg border border-line-2 bg-panel-2 text-[14px] font-semibold text-chrome transition-[color,background-color,border-color,box-shadow,transform] duration-150 enabled:active:scale-[0.99] disabled:opacity-40 ${side === "sell" ? "enabled:hover:border-down enabled:hover:bg-down enabled:hover:text-void enabled:hover:shadow-[0_0_20px_rgba(255,59,92,0.28)]" : "enabled:hover:border-up enabled:hover:bg-up enabled:hover:text-void enabled:hover:shadow-[0_0_20px_rgba(0,230,118,0.28)]"}`}
       >
         {side === "buy" ? `Buy $${v.symbol}` : `Sell $${v.symbol}`}
       </button>

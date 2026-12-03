@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSolanaTrading } from "@/hooks/useSolanaTrading";
 import { useWalletTrading } from "@/hooks/useBnbTrading";
@@ -10,6 +10,8 @@ import { bnbCoin } from "@/lib/bnbCoins";
 import { entryPrice, pnlOf, pnlText, type Position } from "@/lib/pnl";
 import { fmtPrice, solanaCoins } from "@/lib/solanaCoins";
 import { atPrice } from "@/components/coin/CoinOrderForm";
+import { useCoinOrders } from "@/hooks/useCoinOrders";
+import { ExitTrackBar, exitsOf } from "@/components/portfolio/ExitTrackBar";
 import { holdingsOf, NOT_COPIED } from "@/lib/walletCopy";
 
 const CHAIN: Record<Position["chain"], string> = { solana: "Solana", base: "Base", bsc: "BNB Chain", robinhood: "Robinhood Chain" };
@@ -87,6 +89,8 @@ function SellMany({ rows, offer, on, onCommand }: { rows: Row[]; offer: "profit"
 /** `compact`: the Ask Crux version (a list, each coin with buttons that send `onCommand`). */
 export function YourCoins({ compact = false, onCommand, offer }: { compact?: boolean; onCommand?: (command: string, say?: string) => void; /** "sell all coins in profit" / "sell everything": one button for one confirm card. */ offer?: "profit" | "all" } = {}) {
   const pos = usePositions();
+  // The take profit / stop loss each coin is waiting on, for its live track.
+  const { orders } = useCoinOrders();
   const { rows: solRows, reading: solReading } = useSolanaRows();
   const evm = pos.positions.filter((p) => p.chain !== "solana");
 
@@ -182,8 +186,13 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
           <tbody>
             {rows.map((r) => {
               const p = r.entry !== undefined && r.price !== undefined ? pnlOf(r.held, r.price, r.entry) : null;
+              const exits = exitsOf(orders ?? undefined, r.chain, r.coin);
+              const tracked = (exits.takeProfit !== undefined || exits.stopLoss !== undefined) && r.entry !== undefined && r.price !== undefined;
+              // A winning row gets an emerald left edge, gold at +50% or more.
+              const edge = p && p.usd > 0 ? (p.pct >= 50 ? "shadow-[inset_2px_0_0_var(--gold)]" : "shadow-[inset_2px_0_0_var(--up)]") : "";
               return (
-                <tr key={`${r.chain}:${r.coin}`} className="border-b border-line/60 text-[13px] last:border-0">
+                <Fragment key={`${r.chain}:${r.coin}`}>
+                <tr className={`text-[13px] ${tracked ? "" : "border-b border-line/60 last:border-0"} ${edge}`}>
                   <td className="px-4 py-2.5">
                     <Link href={pageOf(r.chain, r.coin)} className="font-medium text-chrome hover:underline">
                       ${r.symbol}
@@ -195,8 +204,16 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
                   <td className="px-4 py-2.5 text-right font-mono text-muted" title={r.entry !== undefined ? `${fmtPrice(r.entry)} per coin` : undefined}>
                     {r.entry !== undefined ? atPrice(r.entry, r.supply) : "—"}
                   </td>
-                  <td className={`px-4 py-2.5 text-right font-mono ${p ? (p.usd >= 0 ? "text-up" : "text-down") : "text-dim"}`}>{p ? pnlText(p) : "—"}</td>
+                  <td className={`px-4 py-2.5 text-right font-mono ${p ? (p.usd >= 0 ? (p.pct >= 50 ? "text-gold" : "text-up") : "text-down") : "text-dim"}`}>{p ? pnlText(p) : "—"}</td>
                 </tr>
+                {tracked && (
+                  <tr className={`border-b border-line/60 last:border-0 ${edge}`}>
+                    <td colSpan={5} className="px-4 pb-3 pt-0">
+                      <ExitTrackBar entry={r.entry} price={r.price} {...exits} />
+                    </td>
+                  </tr>
+                )}
+                </Fragment>
               );
             })}
             {rows.length === 0 && (

@@ -7,7 +7,9 @@ import { buttonClass } from "@/components/ui/Button";
 import { useCoinOrders, type CoinOrderKind, type CoinOrderView } from "@/hooks/useCoinOrders";
 import { useTradeSettings } from "@/hooks/useTradeSettings";
 import { fmtCompact, fmtPrice } from "@/lib/solanaCoins";
-import { useCoinSupply } from "@/components/coin/livePriceContext";
+import { useCoinSupply, useLivePrice } from "@/components/coin/livePriceContext";
+import { usePositions } from "@/hooks/usePositions";
+import { ExitTrackBar, exitsOf } from "@/components/portfolio/ExitTrackBar";
 
 /**
  * A price as the chart shows it: the coin's market cap at that price ("$87.4K MC") when its supply is known, else the
@@ -361,8 +363,14 @@ export function CoinOrderForm({
 export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; decimals: number; cashDecimals: number }) {
   const { orders, cancel } = useCoinOrders();
   const supply = useCoinSupply();
+  const price = useLivePrice();
+  const { entryOf } = usePositions();
   const mine = (orders ?? []).filter((o) => o.coin.toLowerCase() === coin.toLowerCase());
   if (mine.length === 0) return null;
+  // The live take profit / stop loss track, from what the login paid (when Crux recorded the buy).
+  const chain = mine[0].chain;
+  const exits = exitsOf(orders ?? undefined, chain, mine[0].coin);
+  const entry = entryOf(chain, mine[0].coin, decimals);
   const live = (o: CoinOrderView) => o.status === "open" || o.status === "firing" || o.status === "waiting";
   const open = mine.filter(live);
   const done = mine.filter((o) => !live(o)).slice(0, 4);
@@ -383,6 +391,7 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
   return (
     <section className="mt-3 rounded-xl border border-line bg-panel p-4">
       <p className="text-[11px] uppercase tracking-[0.14em] text-dim">Your orders</p>
+      <ExitTrackBar className="mt-3" entry={entry} price={price} {...exits} />
       <ul className="mt-2 flex flex-col gap-2">
         {open.map((o) => (
           <li key={o.id} className="flex items-start justify-between gap-2 text-[12px]">

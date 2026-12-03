@@ -433,7 +433,7 @@ function Desk({
             </thead>
             <tbody className="font-mono">
               {shown.map((t) => (
-                <tr key={t.id} className={`border-b border-line/60 ${t.side === "buy" ? "hover:bg-up/[0.04]" : "hover:bg-down/[0.04]"}`}>
+                <tr key={t.id} className={`border-b border-line/60 ${t.side === "buy" ? "hover:bg-up/[0.04]" : "hover:bg-down/[0.04]"} ${now !== null && now - t.time < 8 ? (t.side === "buy" ? "trade-flash-buy" : "trade-flash-sell") : ""}`}>
                   <td className={`${td} pr-0`}>
                     {t.trader ? <SaveStar chain={wchain} address={t.trader} saved={savedOf(t.trader)} loggedIn={savedWallets.loggedIn} login={savedWallets.login} /> : null}
                   </td>

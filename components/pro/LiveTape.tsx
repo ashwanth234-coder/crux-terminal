@@ -324,7 +324,7 @@ export function LiveTape({
                   ...tradeRows.slice(0, shown).map((t) => {
                   const route = t.viaIntent ? "intent" : t.venue === "batch-pool" ? "batch" : null;
                   return (
-                    <tr key={`${t.txHash}-${t.logIndex}-${t.usdc}`} className={`hover:bg-tint/[0.02] ${t.side === "buy" ? "bg-up/[0.025]" : "bg-down/[0.025]"}`}>
+                    <tr key={`${t.txHash}-${t.logIndex}-${t.usdc}`} className={`hover:bg-tint/[0.02] ${t.side === "buy" ? "bg-up/[0.025]" : "bg-down/[0.025]"} ${now !== null && now - t.time < 8 ? (t.side === "buy" ? "trade-flash-buy" : "trade-flash-sell") : ""}`}>
                       <td className={`${td} font-mono text-dim`}>
                         <a href={`${TESTNET_EXPLORER}/tx/${t.txHash}`} target="_blank" rel="noopener noreferrer" className="hover:text-chrome" title={exactTime(t)}>
                           {ago(now, t.time, t.timeMs)}
