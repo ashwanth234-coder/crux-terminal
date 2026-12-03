@@ -15,6 +15,7 @@ import {
   accountFactoryAbi,
   cruxAccountAbi,
   mineAccountV3,
+  predictAccountV3,
   rememberV3,
   type AccountSigner,
   type V3Account,
@@ -84,12 +85,24 @@ export type LegacyAccount = { account: Address; label: "V1" | "V2" | "previous";
 // The current factory's account is remembered under v5 (FactoryV5, 2026-11-18); v4 holds the previous one's (FactoryV4).
 const v3Key = (owner: Address) => `crux.account.v5.${owner.toLowerCase()}`;
 const previousKey = (owner: Address) => `crux.account.v4.${owner.toLowerCase()}`;
+/** Saved accounts already checked against this network's factory (loadV3 runs every render). */
+const checkedV3 = new Map<string, V3Account | null>();
 function loadV3(owner: Address, key = v3Key): V3Account | null {
   try {
     const raw = localStorage.getItem(key(owner));
     if (!raw) return null;
+    const known = checkedV3.get(`${key(owner)}|${raw}`);
+    if (known !== undefined) return known;
     const j = JSON.parse(raw) as { account: Address; withdrawalAddress: Address; nonce: string };
-    return { account: getAddress(j.account), withdrawalAddress: getAddress(j.withdrawalAddress), nonce: BigInt(j.nonce) };
+    const v3: V3Account = { account: getAddress(j.account), withdrawalAddress: getAddress(j.withdrawalAddress), nonce: BigInt(j.nonce) };
+    // Only an account this network's factory makes counts. A browser that used Crux on the test network kept that
+    // network's account under the same key, and the real site then showed it as the Savings Vault: real money sent
+    // there couldn't be paid out (founder 2026-12-03, $1.88). Such a record is dropped; the account is set up afresh.
+    const factory = key === previousKey ? ACCOUNT_FACTORY_V3_PREVIOUS : ACCOUNT_FACTORY_V3;
+    const ok = factory !== null && predictAccountV3(factory, owner, v3.withdrawalAddress, v3.nonce) === v3.account;
+    checkedV3.set(`${key(owner)}|${raw}`, ok ? v3 : null);
+    if (!ok) localStorage.removeItem(key(owner));
+    return ok ? v3 : null;
   } catch {
     return null;
   }

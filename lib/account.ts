@@ -85,6 +85,9 @@ async function findAccountIn(client: PublicClient, factory: Address, from: bigin
 
 /** The CruxAccountV2 every V3 account clones: the factory's first contract creation. */
 export const ACCOUNT_IMPLEMENTATION_V3 = getContractAddress({ from: ACCOUNT_FACTORY_V3, nonce: BigInt(1) });
+
+export { predictAccountV3 } from "./accountV3Address.ts";
+
 /** How long a change of withdrawal address waits (CruxAccount.WITHDRAWAL_CHANGE_DELAY). */
 export const WITHDRAWAL_CHANGE_DELAY = 48 * 3600;
 /** A trade's fill deadline is at most this far out (CruxAccount.MAX_FILL_WINDOW); the terminal uses 10 minutes less. */
