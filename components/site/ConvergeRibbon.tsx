@@ -25,6 +25,10 @@ const N = ROUTES.length;
 const POINTS = 72;
 const PULSE_MS = 1000;
 const PULSE = 0.18; // the pulse's length, in path lengths
+/** The beam out of the core to Create your account: its length, travel time, and how often the whole story replays. */
+const BEAM = 0.3;
+const BEAM_MS = 420;
+const AUTO_MS = 5200;
 /** Lights flowing along each strand: their length and speed (path lengths per ms). */
 const DOT = 0.05;
 const SPEEDS = [0.00021, 0.00017, 0.00024, 0.00013];
@@ -53,6 +57,15 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
     const ring = s.querySelector<SVGCircleElement>("[data-ring]")!;
     const core = s.querySelector<SVGGElement>("[data-core]")!;
     const tail = s.querySelector<SVGLineElement>("[data-tail]")!;
+    const beam = s.querySelector<SVGLineElement>("[data-beam]")!;
+    // The button the beam lands on (FinalCta marks it): it lights up as the beam arrives.
+    const hitTarget = () => {
+      const target = el.closest("section")?.querySelector<HTMLElement>("[data-beam-target]");
+      if (!target) return;
+      target.classList.remove("beam-hit");
+      void target.offsetWidth; // restart the CSS animation
+      target.classList.add("beam-hit");
+    };
     const tailGrad = s.querySelector<SVGLinearGradientElement>("#cr-tail")!;
     const label = s.querySelector<SVGTextElement>("[data-label]")!;
 
@@ -62,6 +75,9 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
     let pull = 0;
     let py = 0;
     let kick = 0;
+    let beamAt = -Infinity;
+    let beamFor = -Infinity;
+    let hit = true;
     let raf = 0;
     let visible = true;
     const lane = (i: number) => h / 2 + (i - (N - 1) / 2) * h * 0.2;
@@ -104,6 +120,19 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
         pulses[i].style.opacity = live ? "1" : "0";
       }
       if (p > 0.9 && p < 1.05) kick = 1;
+      // The pulse lands, the core flares, and one beam leaves it for the button.
+      if (p >= 0.92 && beamFor !== pulseAt.current) {
+        beamFor = pulseAt.current;
+        beamAt = t;
+        hit = false;
+      }
+      const b = (t - beamAt) / BEAM_MS;
+      beam.setAttribute("stroke-dashoffset", (BEAM - Math.min(1, Math.max(0, b)) * (1 + BEAM)).toFixed(4));
+      beam.style.opacity = b >= 0 && b <= 1 ? "1" : "0";
+      if (!hit && b >= 0.85) {
+        hit = true;
+        hitTarget();
+      }
       kick *= 0.92;
       halo.setAttribute("r", (h * (0.36 + kick * 0.16)).toFixed(1));
       halo.style.opacity = (0.75 + kick * 0.25).toFixed(3);
@@ -133,6 +162,10 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
       tail.setAttribute("x2", String(w));
       tail.setAttribute("y1", String(h / 2));
       tail.setAttribute("y2", String(h / 2));
+      beam.setAttribute("x1", String(x1));
+      beam.setAttribute("x2", String(w));
+      beam.setAttribute("y1", String(h / 2));
+      beam.setAttribute("y2", String(h / 2));
       tailGrad.setAttribute("x1", String(x1));
       tailGrad.setAttribute("x2", String(w));
       const size = markSize();
@@ -154,6 +187,8 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
       ptr.near = x > -60 && x < r.width + 60 && ptr.y > -100 && ptr.y < r.height + 100;
     };
     const tick = (t: number) => {
+      // The story plays on its own too (on screen only), not just on hover.
+      if (t - pulseAt.current > AUTO_MS) pulseAt.current = t;
       pull += ((ptr.near ? 1 : 0) - pull) * 0.05;
       if (ptr.near) py += (Math.min(h, Math.max(0, ptr.y)) - py) * 0.08;
       draw(t);
@@ -245,6 +280,8 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
 
         {/* What comes out: one clean execution, fading away */}
         <line data-tail stroke="url(#cr-tail)" strokeWidth="1.2" />
+        {/* ...and the beam that runs it out to Create your account */}
+        <line data-beam pathLength={1} stroke="#ffb089" strokeWidth="2.4" strokeLinecap="round" strokeDasharray={`${BEAM} 2`} filter="url(#cr-dot)" opacity="0" />
 
         {chains.map((c, i) => (
           <g key={c.key} opacity={c.live ? 1 : 0.38}>
@@ -268,12 +305,12 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
 
         <circle data-halo fill="url(#cr-core)" />
         <circle data-ring fill="none" stroke="#ffb089" strokeWidth="0.8" />
-        {/* Where it all meets: the CRUX mark, your one account */}
+        {/* Where it all meets: the CRUX mark, your Crux account */}
         <g data-core>
           <path d={CRUX_MARK_PATH} fill="#ff6a1a" fillRule="evenodd" filter="url(#cr-mark)" />
         </g>
-        <text data-label textAnchor="middle" fill="#ffffff" fillOpacity="0.7" fontSize="9" letterSpacing="1.6" className="font-mono uppercase">
-          One account
+        <text data-label textAnchor="middle" fill="#ffffff" fillOpacity="0.75" fontSize="11" fontWeight="500">
+          Crux account
         </text>
       </svg>
     </div>
