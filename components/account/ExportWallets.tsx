@@ -32,15 +32,23 @@ export function ExportWallets() {
     void f().catch((e: Error) => setError(e.message.includes("not have") ? "This login has no wallet there yet." : "The export window couldn't open. Reload and try again."));
   };
   return (
-    <details className="rounded-xl border border-line p-4 text-[13px]">
-      <summary className="cursor-pointer text-chrome">Export your wallet keys</summary>
-      <p className="mt-2 text-[12px] leading-relaxed text-muted">
-        Your cash and coins live in your login&apos;s own wallets: one 0x wallet for Base, BNB Chain and Robinhood Chain, and one Solana wallet. The
-        Withdraw box above is the easy way out. To hold the keys yourself, export a wallet: a secure Privy window shows its private key (Crux never sees
+    <details className="group rounded-2xl border border-line bg-panel px-5 py-4 text-[13px] sm:px-6">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className="block text-[14px] text-chrome">Export your wallet keys</span>
+          <span className="mt-0.5 block text-[12px] text-dim">Hold them yourself in MetaMask or Phantom</span>
+        </span>
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 shrink-0 text-dim transition-transform group-open:rotate-180">
+          <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </summary>
+      <p className="mt-4 text-[12px] leading-relaxed text-muted">
+        Your cash and coins live in your login&apos;s own wallets: one 0x wallet for Base, BNB Chain and Robinhood Chain, and one Solana wallet. Withdraw
+        is the easy way out. To hold the keys yourself, export a wallet: a secure Privy window shows its private key (Crux never sees
         it). Import it into MetaMask (Base, BNB Chain, Robinhood Chain) or Phantom (Solana).
       </p>
       <p className="mt-2 text-[12px] leading-relaxed text-signal">Anyone with this key controls that wallet&apos;s money. Never paste it into a website or share it with anyone, including Crux.</p>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+      <div className="mt-3 grid gap-2">
         <div className="rounded-lg border border-line-2 p-3">
           <p className="text-chrome">Base · BNB Chain · Robinhood Chain wallet</p>
           <p className="mt-0.5 font-mono text-[11.5px] text-dim">{bnbWallet ? short(bnbWallet) : "…"} · BNB Chain cash {bnbCash !== null ? `$${bnbCash.toFixed(2)}` : "…"}</p>

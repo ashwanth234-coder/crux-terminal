@@ -92,15 +92,15 @@ export function WithdrawBalance() {
     });
 
   return (
-    <section className="rounded-xl border border-line px-5 py-4">
+    <section className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[15px] text-chrome">Withdraw</h2>
-        <span className="font-mono text-[13px] text-chrome">{one.total !== null ? `$${dollars(movable)}` : "…"}</span>
+        <h2 className="text-[15px] font-medium text-chrome">Withdraw</h2>
+        <span className="font-mono text-[15px] text-chrome">{one.total !== null ? `$${dollars(movable)}` : "…"}</span>
       </div>
       <p className="mt-1 text-[12px] text-dim">From your whole balance, every chain together, to your own wallet.</p>
       {one.other.length > 0 && (
         <p className="mt-2 rounded-md border border-signal/30 bg-signal/5 px-3 py-2 text-[12px] leading-relaxed text-muted">
-          You also sent {describeOther(one.other)}. It's safe in your Crux wallet, but Crux trades with cash (USDC), so it isn't in your balance yet. Next time, send USDC.
+          You also sent {describeOther(one.other)}. It&apos;s safe in your Crux wallet, but Crux trades with cash (USDC), so it isn&apos;t in your balance yet. Next time, send USDC.
         </p>
       )}
 

@@ -45,15 +45,36 @@ import { IS_TESTNET } from "@/lib/network";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
-function Card({ title, children, aside }: { title: string; children: ReactNode; aside?: ReactNode }) {
+function Card({ title, sub, children, aside, id }: { title: string; sub?: string; children: ReactNode; aside?: ReactNode; id?: string }) {
   return (
-    <section className="rounded-xl border border-line p-5 sm:p-6">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-[12px] font-medium uppercase tracking-[0.18em] text-dim">{title}</h2>
+    <section id={id} className="scroll-mt-24 rounded-2xl border border-line bg-panel p-5 sm:p-6">
+      <div className="mb-4 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[15px] font-medium text-chrome">{title}</h2>
+          {sub && <p className="mt-0.5 text-[12px] text-dim">{sub}</p>}
+        </div>
         {aside}
       </div>
       {children}
     </section>
+  );
+}
+
+/** A card that opens on a click: for the things most visits never need. */
+function Fold({ title, hint, open, children, danger }: { title: string; hint?: string; open?: boolean; children: ReactNode; danger?: boolean }) {
+  return (
+    <details open={open} className="group rounded-2xl border border-line bg-panel px-5 py-4 sm:px-6">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0">
+          <span className={`block text-[14px] ${danger ? "text-down" : "text-chrome"}`}>{title}</span>
+          {hint && <span className="mt-0.5 block text-[12px] text-dim">{hint}</span>}
+        </span>
+        <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 shrink-0 text-dim transition-transform group-open:rotate-180">
+          <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </summary>
+      <div className="mt-4">{children}</div>
+    </details>
   );
 }
 
@@ -74,7 +95,6 @@ export function AccountPanel() {
   const [to, setTo] = useState("");
   const [changing, setChanging] = useState(false);
   // The Manage card: withdraw, the withdrawal address, creator rewards.
-  const [tab, setTab] = useState<"withdraw" | "address" | "creator">("withdraw");
   // V9 tokens in the account: the emergency sweep takes them out too.
   const v9 = useV9Holdings(a.account);
   const [amount, setAmount] = useState("");
@@ -298,33 +318,30 @@ export function AccountPanel() {
       "Swept: everything in the account went to your bound wallet, and any pending change is cancelled.",
     );
 
-  return (
-    <Frame label={a.label} onLogout={() => void a.logout()}>
-      <div className="flex flex-wrap items-center gap-2">
-        {bound ? (
-          <span className="inline-flex items-center gap-1.5 rounded-[3px] border border-up/40 px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-up">
-            <span className="h-1.5 w-1.5 rounded-full bg-up" aria-hidden="true" />
-            {t("vault.protected", { address: short(bound) })}
-          </span>
-        ) : (
-          <span className="inline-flex items-center gap-1.5 rounded-[3px] border border-down/60 bg-down/[0.06] px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-down">
-            <span className="h-1.5 w-1.5 rounded-full bg-down" aria-hidden="true" />
-            {t("vault.notProtected")}
-          </span>
-        )}
-        {pending && (
-          <span className="inline-flex items-center gap-1.5 rounded-[3px] border border-signal/60 px-2 py-1 font-mono text-[10.5px] uppercase tracking-[0.14em] text-signal">
-            Change pending → {short(pending)}
-          </span>
-        )}
-      </div>
-      {bound && (
-        // The promise, in one line: a stolen login can trade, but can't take the money anywhere else.
-        <p className="-mt-1 text-[12.5px] text-muted">
-          Withdrawals only go to your wallet <span className="font-mono text-chrome">{short(bound)}</span>; changing it takes 48 hours.
-        </p>
+  // Protection, said once at the top: green while withdrawals are locked to one wallet, red until then.
+  const status = (
+    <div className="flex flex-wrap items-center gap-2">
+      {bound ? (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-up/40 bg-up/[0.06] px-3 py-1 text-[12px] text-up">
+          <span className="h-1.5 w-1.5 rounded-full bg-up" aria-hidden="true" />
+          {t("vault.protected", { address: short(bound) })}
+        </span>
+      ) : (
+        <a href="#withdrawal-wallet" className="inline-flex items-center gap-1.5 rounded-full border border-down/60 bg-down/[0.06] px-3 py-1 text-[12px] text-down hover:border-down">
+          <span className="h-1.5 w-1.5 rounded-full bg-down" aria-hidden="true" />
+          {t("vault.notProtected")}
+        </a>
       )}
+      {pending && (
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/60 bg-gold/[0.06] px-3 py-1 text-[12px] text-gold">
+          Change pending → {short(pending)}
+        </span>
+      )}
+    </div>
+  );
 
+  return (
+    <Frame label={a.label} onLogout={() => void a.logout()} status={status}>
       {legacyHeld.map((l) => (
         <section key={l.account} className="rounded-xl border border-signal/50 bg-signal/[0.04] p-4 text-[13px]">
           <h2 className="font-medium text-chrome">Move what&rsquo;s left in your {l.label === "previous" ? "previous" : l.label} account</h2>
@@ -373,271 +390,270 @@ export function AccountPanel() {
         </section>
       ))}
 
-      {/* Mainnet: withdraw from the one balance (every chain) to the bound wallet; the Vault's own withdraw is below. */}
-      {!IS_TESTNET && <WithdrawBalance />}
-
       {(error || notice) && (
         <p role="status" className={`rounded-lg border px-4 py-3 text-[13px] ${error ? "border-down/50 text-down" : "border-up/40 text-up"}`}>
           {error ?? notice}
         </p>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card title={IS_TESTNET ? "Deposit" : "Savings Vault"} aside={<span className="font-mono text-[13px] text-chrome">{a.usdc !== null ? `$${fmtUsdc(a.usdc)}` : "…"} {USDC_WORD}</span>}>
-          {IS_TESTNET ? (
-            // One box for every chain: Base Sepolia (a transfer, or the address to send to) and the cross-chain ones.
-            <CrossChainDeposit account={account} onOpened={a.refresh} base={{ balance: walletUsdc.data, busy: busy === "deposit", deposit }} />
-          ) : (
-            // Mainnet: cash to trade with goes in through Add money (the login's wallets on every chain). The vault keeps
-            // money apart: it isn't spent on trades, and it only leaves to the bound wallet (founder 2026-12-02: a user
-            // sent $4.98 to the vault's address here and saw $0 at the top).
-            <>
-              <p className="text-[13px] text-muted">
-                {sweepsToTrading(a.owner, a.withdrawalAddress)
-                  ? "Money that lands here moves into your trading cash by itself (free), so you can trade with it. To add cash, use Add money."
-                  : a.withdrawalAddress
-                    ? `Money here can only go to your withdrawal wallet ${short(a.withdrawalAddress)}, so Crux can't trade with it. To trade with it, withdraw it there and send it back with Add money. To add cash, use Add money.`
-                    : "To add cash you can trade with, use Add money."}
-              </p>
-              {!sweepsToTrading(a.owner, a.withdrawalAddress) && bound && ((a.usdc ?? BigInt(0)) > BigInt(0) || (wallet?.toLowerCase() === bound.toLowerCase() && (walletUsdc.data ?? BigInt(0)) > BigInt(0))) && (
-                <div className="mt-3">
-                  {wallet?.toLowerCase() === bound.toLowerCase() ? (
-                    <button type="button" disabled={busy !== null} onClick={() => moveToTrading(a.usdc ?? BigInt(0))} className={buttonClass("primary", "sm")}>
-                      {busy === "totrade" ? "Moving…" : `Move $${fmtUsdc((a.usdc ?? BigInt(0)) + (walletUsdc.data ?? BigInt(0)))} to trading cash`}
-                    </button>
-                  ) : (
-                    <button type="button" onClick={openConnect} className={buttonClass("primary", "sm")}>
-                      Connect {short(bound)} to move it to trading cash
-                    </button>
-                  )}
-                  <p className="mt-1.5 text-[11.5px] text-dim">The vault pays your wallet (free), then your wallet asks you once to send it on. Sending on Base needs a little ETH there for gas.</p>
-                </div>
-              )}
-              <AddMoneyButton className="mt-3" />
-              {/* No other way in: money goes in only through Add money, into trading cash (founder 2026-12-02). */}
-            </>
-          )}
-          <div>
-            {wallet && (
-              <>
-                {walletTokens.length > 0 && (
-                  <details className="mt-4 border-t border-line pt-4">
-                    <summary className="cursor-pointer text-[12px] text-muted hover:text-chrome">Move tokens from your wallet to this account ({walletTokens.length})</summary>
-                    <div className="mt-3 flex flex-wrap gap-2">
-                    {walletTokens.map((h) => (
-                      <button
-                        key={h.launch.v2!.token}
-                        type="button"
-                        disabled={busy !== null}
-                        onClick={() =>
-                          run(
-                            "send",
-                            async () => {
-                              if (chainId !== TESTNET.id) await switchChain({ chainId: TESTNET.id });
-                              const hash = await simulateThenWrite(config, wallet, { address: h.launch.v2!.token, abi: erc20Abi, functionName: "transfer", args: [account, h.balance], chainId: TESTNET.id });
-                              await waitForTransactionReceipt(config, { hash, chainId: TESTNET.id });
-                            },
-                            `Sent ${fmtTokens(h.balance)} $${h.launch.symbol ?? "token"} to your Crux account.`,
-                          )
-                        }
-                        className={buttonClass("outline", "sm")}
-                      >
-                        Send {fmtTokens(h.balance)} ${h.launch.symbol ?? "token"} to your account
-                      </button>
-                    ))}
-                    </div>
-                  </details>
-                )}
-              </>
-            )}
-          </div>
-          {!a.deployed && (
-            <p className="mt-3 text-[11.5px] leading-relaxed text-dim">
-              {a.v3
-                ? "The account contract is deployed for you, free, with your first trade, standing order or launch, already bound to your withdrawal wallet."
-                : "The account contract is deployed for you, free, with your first trade or when you bind a withdrawal address."}{" "}
-              Deposits sent before then are already yours.
-            </p>
-          )}
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px]">
-            <Link href="/portfolio" className="text-chrome underline decoration-line-2 hover:text-signal">
-              Your holdings are in Portfolio →
-            </Link>
-            <a href={`${TESTNET_EXPLORER}/address/${account}`} target="_blank" rel="noopener noreferrer" className="text-dim underline decoration-line-2 hover:text-chrome">
-              View on Basescan
-            </a>
-          </div>
-        </Card>
+      {/* Money on the left (what most visits are for), security on the right (set once, rarely touched). */}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
+        <div className="flex min-w-0 flex-col gap-6">
+          {/* Mainnet: withdraw from the one balance (every chain) to the bound wallet; the Vault's own withdraw is below. */}
+          {!IS_TESTNET && <WithdrawBalance />}
 
-        <Card title="Manage">
-          <div className="-mt-1 mb-4 flex gap-1 rounded-lg border border-line p-1 text-[12px]" role="tablist">
-            {([["withdraw", "Withdraw"], ["address", "Withdrawal address"], ...(V9_ON ? [["creator", "Creator rewards"]] : [])] as [typeof tab, string][]).map(([k, label]) => (
-              <button
-                key={k}
-                type="button"
-                role="tab"
-                aria-selected={tab === k}
-                onClick={() => setTab(k)}
-                className={`h-8 flex-1 rounded-[5px] px-2 transition-colors ${tab === k ? "bg-tint/[0.08] text-chrome" : "text-muted hover:text-chrome"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          {tab === "withdraw" && (
-            <>
-          {bound && WITHDRAW_NETWORKS.length > 0 && (
-            <div className="mb-3">
-              <p className="text-[12px] text-dim">Where should it arrive?</p>
-              <div className="mt-1.5 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Network it arrives on">
-                {[null, ...WITHDRAW_NETWORKS].map((n) => (
-                  <button
-                    key={n?.chainId ?? "base"}
-                    type="button"
-                    role="radio"
-                    aria-checked={withdrawNet?.chainId === n?.chainId}
-                    onClick={() => setWithdrawNet(n)}
-                    className={`rounded-lg border px-3 py-2 text-left ${withdrawNet?.chainId === n?.chainId ? "border-chrome/60 bg-tint/[0.05]" : "border-line hover:border-line-2"}`}
-                  >
-                    <span className="block text-[13.5px] text-chrome">{n ? n.label : "Base"}</span>
-                    <span className="block text-[11px] text-dim">{n ? `As ${n.coin} · fee $0.20 + 0.1%` : `As ${USDC_WORD} · free`}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          <p className="text-[12.5px] text-muted">{bound ? (withdrawNet ? (
-            <>
-              To your wallet <span className="font-mono text-chrome">{short(bound)}</span> on {withdrawNet.label}, the same address there. It arrives in seconds as {withdrawNet.coin}
-              {units ? <>: you get <span className="font-mono text-chrome">${fmtUsdc(units > withdrawNetworkFee(units) ? units - withdrawNetworkFee(units) : BigInt(0))}</span></> : null}.
-            </>
-          ) : <>{USDC_WORD_CAP} to <span className="font-mono text-chrome">{short(bound)}</span>, the only place it can go. Free: Crux pays the gas.</>) : (
-            <>
-              Set where withdrawals go first:{" "}
-              <button type="button" onClick={() => setTab("address")} className="text-chrome underline decoration-line-2 hover:text-signal">
-                add your withdrawal address
-              </button>
-              .
-            </>
-          )}</p>
-          <div className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-void/60 px-3 py-2.5 focus-within:border-line-2">
-            <span className="font-mono text-dim">$</span>
-            <label htmlFor="withdraw-amount" className="sr-only">USDC to withdraw</label>
-            <input
-              id="withdraw-amount"
-              inputMode="decimal"
-              autoComplete="off"
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
-              className="w-full min-w-0 bg-transparent font-mono text-[18px] text-chrome outline-none placeholder:text-dim"
-            />
-            <button type="button" disabled={!a.usdc} onClick={() => a.usdc && setAmount(formatUnits(a.usdc, 6))} className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-muted hover:text-chrome disabled:opacity-40">
-              Max
-            </button>
-          </div>
-          <button
-            type="button"
-            disabled={!bound || !units || overBalance || busy !== null}
-            onClick={() => run("withdraw", async () => {
-              if (withdrawNet) await withdrawToNetwork(sign, owner, account, units!, withdrawNet);
-              else await withdrawFromAccount(sign, owner, account, TESTNET_USDC, units!);
-              setAmount("");
-            }, withdrawNet ? `Sent $${fmtUsdc(units!)}. It arrives at ${short(bound!)} on ${withdrawNet.label} in a few seconds.` : `Withdrew $${fmtUsdc(units!)} to ${short(bound!)}.`)}
-            className={buttonClass("primary", "md", "mt-3 w-full font-semibold")}
+          <Card
+            title={IS_TESTNET ? "Deposit" : "Savings Vault"}
+            sub={IS_TESTNET ? undefined : "Money kept apart from trading, paid out only to your wallet."}
+            aside={<span className="shrink-0 font-mono text-[15px] text-chrome">{a.usdc !== null ? `$${fmtUsdc(a.usdc)}` : "…"} <span className="text-[12px] text-dim">{USDC_WORD}</span></span>}
           >
-            {busy === "withdraw" ? "Withdrawing…" : overBalance ? "More than the account holds" : "Withdraw"}
-          </button>
-            </>
-          )}
-          {tab === "address" && (
-            <>
-          {!bound ? (
-            <>
-              <p className="text-[12.5px] leading-relaxed text-muted">
-                {t("vault.bindRule")}
-              </p>
-              <AddressField value={to} onChange={setTo} invalid={invalidTarget} wallet={wallet} onConnect={openConnect} />
-              <button
-                type="button"
-                disabled={!target || invalidTarget || busy !== null}
-                onClick={() => run("bind", () => setWithdrawalAddress(sign, owner, account, target!), `Bound: withdrawals now go only to ${short(target!)}.`)}
-                className={buttonClass("primary", "md", "mt-3 w-full font-semibold")}
-              >
-                {busy === "bind" ? "Binding…" : "Bind withdrawal address"}
-              </button>
-            </>
-          ) : (
-            <>
-              <code className="block break-all rounded-lg border border-line bg-void/60 px-3 py-2.5 font-mono text-[12.5px] text-chrome">{bound}</code>
-              {pending ? (
-                <div className="mt-4 rounded-lg border border-signal/50 px-4 py-3">
-                  <p className="text-[12.5px] text-chrome">
-                    Change requested to <span className="font-mono">{short(pending)}</span>
-                  </p>
-                  <p className="mt-1 text-[12px] text-muted">
-                    {eta !== null && (now === null || eta > now) ? (now === null ? "Takes effect 48 hours after the request." : `Takes effect in ${formatRemaining(eta - now)}.`) : "The 48 hours have passed: finalize it to apply."} Didn&apos;t
-                    request this? Cancel it now, or sweep everything to {short(bound)} from that wallet.
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" disabled={busy !== null} onClick={() => run("cancel", () => cancelWithdrawalChange(sign, owner, account), "Change cancelled.")} className={buttonClass("outline", "sm")}>
-                      {busy === "cancel" ? "Cancelling…" : "Cancel change"}
-                    </button>
-                    {eta !== null && now !== null && eta <= now && (
-                      <button type="button" disabled={busy !== null} onClick={() => run("finalize", () => finalizeWithdrawalChange(owner, account), `Withdrawals now go only to ${short(pending)}.`)} className={buttonClass("primary", "sm")}>
-                        {busy === "finalize" ? "Applying…" : "Finalize change"}
+            {IS_TESTNET ? (
+              // One box for every chain: Base Sepolia (a transfer, or the address to send to) and the cross-chain ones.
+              <CrossChainDeposit account={account} onOpened={a.refresh} base={{ balance: walletUsdc.data, busy: busy === "deposit", deposit }} />
+            ) : (
+              // Mainnet: cash to trade with goes in through Add money (the login's wallets on every chain). The vault keeps
+              // money apart: it isn't spent on trades, and it only leaves to the bound wallet (founder 2026-12-02: a user
+              // sent $4.98 to the vault's address here and saw $0 at the top).
+              <>
+                <p className="text-[13px] text-muted">
+                  {sweepsToTrading(a.owner, a.withdrawalAddress)
+                    ? "Money that lands here moves into your trading cash by itself (free), so you can trade with it. To add cash, use Add money."
+                    : a.withdrawalAddress
+                      ? `Money here can only go to your withdrawal wallet ${short(a.withdrawalAddress)}, so Crux can't trade with it. To trade with it, withdraw it there and send it back with Add money. To add cash, use Add money.`
+                      : "To add cash you can trade with, use Add money."}
+                </p>
+                {!sweepsToTrading(a.owner, a.withdrawalAddress) && bound && ((a.usdc ?? BigInt(0)) > BigInt(0) || (wallet?.toLowerCase() === bound.toLowerCase() && (walletUsdc.data ?? BigInt(0)) > BigInt(0))) && (
+                  <div className="mt-3">
+                    {wallet?.toLowerCase() === bound.toLowerCase() ? (
+                      <button type="button" disabled={busy !== null} onClick={() => moveToTrading(a.usdc ?? BigInt(0))} className={buttonClass("primary", "sm")}>
+                        {busy === "totrade" ? "Moving…" : `Move $${fmtUsdc((a.usdc ?? BigInt(0)) + (walletUsdc.data ?? BigInt(0)))} to trading cash`}
+                      </button>
+                    ) : (
+                      <button type="button" onClick={openConnect} className={buttonClass("primary", "sm")}>
+                        Connect {short(bound)} to move it to trading cash
                       </button>
                     )}
+                    <p className="mt-1.5 text-[11.5px] text-dim">The vault pays your wallet (free), then your wallet asks you once to send it on. Sending on Base needs a little ETH there for gas.</p>
+                  </div>
+                )}
+                <AddMoneyButton className="mt-3" />
+                {/* No other way in: money goes in only through Add money, into trading cash (founder 2026-12-02). */}
+              </>
+            )}
+            <div>
+              {wallet && (
+                <>
+                  {walletTokens.length > 0 && (
+                    <details className="mt-4 border-t border-line pt-4">
+                      <summary className="cursor-pointer text-[12px] text-muted hover:text-chrome">Move tokens from your wallet to this account ({walletTokens.length})</summary>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                      {walletTokens.map((h) => (
+                        <button
+                          key={h.launch.v2!.token}
+                          type="button"
+                          disabled={busy !== null}
+                          onClick={() =>
+                            run(
+                              "send",
+                              async () => {
+                                if (chainId !== TESTNET.id) await switchChain({ chainId: TESTNET.id });
+                                const hash = await simulateThenWrite(config, wallet, { address: h.launch.v2!.token, abi: erc20Abi, functionName: "transfer", args: [account, h.balance], chainId: TESTNET.id });
+                                await waitForTransactionReceipt(config, { hash, chainId: TESTNET.id });
+                              },
+                              `Sent ${fmtTokens(h.balance)} $${h.launch.symbol ?? "token"} to your Crux account.`,
+                            )
+                          }
+                          className={buttonClass("outline", "sm")}
+                        >
+                          Send {fmtTokens(h.balance)} ${h.launch.symbol ?? "token"} to your account
+                        </button>
+                      ))}
+                      </div>
+                    </details>
+                  )}
+                </>
+              )}
+            </div>
+            {!a.deployed && (
+              <p className="mt-3 text-[11.5px] leading-relaxed text-dim">
+                {a.v3
+                  ? "The account contract is deployed for you, free, with your first trade, standing order or launch, already bound to your withdrawal wallet."
+                  : "The account contract is deployed for you, free, with your first trade or when you bind a withdrawal address."}{" "}
+                Deposits sent before then are already yours.
+              </p>
+            )}
+              <details open={IS_TESTNET} className="group mt-5 border-t border-line pt-4">
+              <summary className="flex cursor-pointer list-none items-center justify-between text-[13px] text-chrome [&::-webkit-details-marker]:hidden">
+                Withdraw from the vault
+                <svg viewBox="0 0 16 16" aria-hidden="true" className="h-4 w-4 text-dim transition-transform group-open:rotate-180">
+                  <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+              </summary>
+              <div className="mt-3">
+              {bound && WITHDRAW_NETWORKS.length > 0 && (
+                <div className="mb-3">
+                  <p className="text-[12px] text-dim">Where should it arrive?</p>
+                  <div className="mt-1.5 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Network it arrives on">
+                    {[null, ...WITHDRAW_NETWORKS].map((n) => (
+                      <button
+                        key={n?.chainId ?? "base"}
+                        type="button"
+                        role="radio"
+                        aria-checked={withdrawNet?.chainId === n?.chainId}
+                        onClick={() => setWithdrawNet(n)}
+                        className={`rounded-lg border px-3 py-2 text-left ${withdrawNet?.chainId === n?.chainId ? "border-chrome/60 bg-tint/[0.05]" : "border-line hover:border-line-2"}`}
+                      >
+                        <span className="block text-[13.5px] text-chrome">{n ? n.label : "Base"}</span>
+                        <span className="block text-[11px] text-dim">{n ? `As ${n.coin} · fee $0.20 + 0.1%` : `As ${USDC_WORD} · free`}</span>
+                      </button>
+                    ))}
                   </div>
                 </div>
-              ) : changing ? (
+              )}
+              <p className="text-[12.5px] text-muted">{bound ? (withdrawNet ? (
                 <>
-                  <p className="mt-4 text-[12.5px] text-muted">The new address takes over after {WITHDRAWAL_CHANGE_DELAY / 3600} hours. Until then withdrawals still go to the current one.</p>
-                  <AddressField value={to} onChange={setTo} invalid={invalidTarget || target === bound} wallet={wallet} onConnect={openConnect} />
-                  <div className="mt-3 flex gap-2">
-                    <button
-                      type="button"
-                      disabled={!target || invalidTarget || target === bound || busy !== null}
-                      onClick={() =>
-                        run(
-                          "change",
-                          async () => {
-                            await setWithdrawalAddress(sign, owner, account, target!);
-                            setChanging(false);
-                            setTo("");
-                          },
-                          `Change requested: ${short(target!)} takes over in 48 hours.`,
-                        )
-                      }
-                      className={buttonClass("primary", "sm", "font-semibold")}
-                    >
-                      {busy === "change" ? "Requesting…" : "Request change"}
-                    </button>
-                    <button type="button" onClick={() => setChanging(false)} className={buttonClass("ghost", "sm")}>
-                      Keep current
-                    </button>
-                  </div>
+                  To your wallet <span className="font-mono text-chrome">{short(bound)}</span> on {withdrawNet.label}, the same address there. It arrives in seconds as {withdrawNet.coin}
+                  {units ? <>: you get <span className="font-mono text-chrome">${fmtUsdc(units > withdrawNetworkFee(units) ? units - withdrawNetworkFee(units) : BigInt(0))}</span></> : null}.
+                </>
+              ) : <>{USDC_WORD_CAP} to <span className="font-mono text-chrome">{short(bound)}</span>, the only place it can go. Free: Crux pays the gas.</>) : (
+                <>
+                  Set where withdrawals go first:{" "}
+                  <a href="#withdrawal-wallet" className="text-chrome underline decoration-line-2 hover:text-signal">
+                    add your withdrawal wallet
+                  </a>
+                  .
+                </>
+              )}</p>
+              <div className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-void/60 px-3 py-2.5 focus-within:border-line-2">
+                <span className="font-mono text-dim">$</span>
+                <label htmlFor="withdraw-amount" className="sr-only">USDC to withdraw</label>
+                <input
+                  id="withdraw-amount"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  placeholder="0.00"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
+                  className="w-full min-w-0 bg-transparent font-mono text-[18px] text-chrome outline-none placeholder:text-dim"
+                />
+                <button type="button" disabled={!a.usdc} onClick={() => a.usdc && setAmount(formatUnits(a.usdc, 6))} className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-muted hover:text-chrome disabled:opacity-40">
+                  Max
+                </button>
+              </div>
+              <button
+                type="button"
+                disabled={!bound || !units || overBalance || busy !== null}
+                onClick={() => run("withdraw", async () => {
+                  if (withdrawNet) await withdrawToNetwork(sign, owner, account, units!, withdrawNet);
+                  else await withdrawFromAccount(sign, owner, account, TESTNET_USDC, units!);
+                  setAmount("");
+                }, withdrawNet ? `Sent $${fmtUsdc(units!)}. It arrives at ${short(bound!)} on ${withdrawNet.label} in a few seconds.` : `Withdrew $${fmtUsdc(units!)} to ${short(bound!)}.`)}
+                className={buttonClass("primary", "md", "mt-3 w-full font-semibold")}
+              >
+                {busy === "withdraw" ? "Withdrawing…" : overBalance ? "More than the account holds" : "Withdraw"}
+              </button>
+              </div>
+            </details>
+            <div className="mt-5 flex flex-wrap border-t border-line pt-4 gap-x-4 gap-y-1 text-[11.5px]">
+              <Link href="/portfolio" className="text-chrome underline decoration-line-2 hover:text-signal">
+                Your holdings are in Portfolio →
+              </Link>
+              <a href={`${TESTNET_EXPLORER}/address/${account}`} target="_blank" rel="noopener noreferrer" className="text-dim underline decoration-line-2 hover:text-chrome">
+                View on Basescan
+              </a>
+            </div>
+          </Card>
+
+          {V9_ON && (
+            <Card title="Creator rewards" sub="Fees from the coins you launched.">
+              <CreatorRewards bare />
+            </Card>
+          )}
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-6" aria-label="Security">
+          <Card id="withdrawal-wallet" title={IS_TESTNET ? "Withdrawal wallet" : "Vault withdrawal wallet"} sub="The only wallet the vault can pay out to.">
+              {!bound ? (
+                <>
+                  <p className="text-[12.5px] leading-relaxed text-muted">
+                    {t("vault.bindRule")}
+                  </p>
+                  <AddressField value={to} onChange={setTo} invalid={invalidTarget} wallet={wallet} onConnect={openConnect} />
+                  <button
+                    type="button"
+                    disabled={!target || invalidTarget || busy !== null}
+                    onClick={() => run("bind", () => setWithdrawalAddress(sign, owner, account, target!), `Bound: withdrawals now go only to ${short(target!)}.`)}
+                    className={buttonClass("primary", "md", "mt-3 w-full font-semibold")}
+                  >
+                    {busy === "bind" ? "Binding…" : "Bind withdrawal address"}
+                  </button>
                 </>
               ) : (
-                <button type="button" onClick={() => setChanging(true)} className={buttonClass("outline", "sm", "mt-3")}>
-                  Change address (48-hour wait)
-                </button>
+                <>
+                  <code className="block break-all rounded-lg border border-line bg-void/60 px-3 py-2.5 font-mono text-[12.5px] text-chrome">{bound}</code>
+                  {pending ? (
+                    <div className="mt-4 rounded-lg border border-signal/50 px-4 py-3">
+                      <p className="text-[12.5px] text-chrome">
+                        Change requested to <span className="font-mono">{short(pending)}</span>
+                      </p>
+                      <p className="mt-1 text-[12px] text-muted">
+                        {eta !== null && (now === null || eta > now) ? (now === null ? "Takes effect 48 hours after the request." : `Takes effect in ${formatRemaining(eta - now)}.`) : "The 48 hours have passed: finalize it to apply."} Didn&apos;t
+                        request this? Cancel it now, or sweep everything to {short(bound)} from that wallet.
+                      </p>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button type="button" disabled={busy !== null} onClick={() => run("cancel", () => cancelWithdrawalChange(sign, owner, account), "Change cancelled.")} className={buttonClass("outline", "sm")}>
+                          {busy === "cancel" ? "Cancelling…" : "Cancel change"}
+                        </button>
+                        {eta !== null && now !== null && eta <= now && (
+                          <button type="button" disabled={busy !== null} onClick={() => run("finalize", () => finalizeWithdrawalChange(owner, account), `Withdrawals now go only to ${short(pending)}.`)} className={buttonClass("primary", "sm")}>
+                            {busy === "finalize" ? "Applying…" : "Finalize change"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ) : changing ? (
+                    <>
+                      <p className="mt-4 text-[12.5px] text-muted">The new address takes over after {WITHDRAWAL_CHANGE_DELAY / 3600} hours. Until then withdrawals still go to the current one.</p>
+                      <AddressField value={to} onChange={setTo} invalid={invalidTarget || target === bound} wallet={wallet} onConnect={openConnect} />
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          type="button"
+                          disabled={!target || invalidTarget || target === bound || busy !== null}
+                          onClick={() =>
+                            run(
+                              "change",
+                              async () => {
+                                await setWithdrawalAddress(sign, owner, account, target!);
+                                setChanging(false);
+                                setTo("");
+                              },
+                              `Change requested: ${short(target!)} takes over in 48 hours.`,
+                            )
+                          }
+                          className={buttonClass("primary", "sm", "font-semibold")}
+                        >
+                          {busy === "change" ? "Requesting…" : "Request change"}
+                        </button>
+                        <button type="button" onClick={() => setChanging(false)} className={buttonClass("ghost", "sm")}>
+                          Keep current
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <button type="button" onClick={() => setChanging(true)} className={buttonClass("outline", "sm", "mt-3")}>
+                      Change address (48-hour wait)
+                    </button>
+                  )}
+                </>
               )}
-            </>
-          )}
-            </>
-          )}
-          {tab === "creator" && V9_ON && <CreatorRewards bare />}
-        </Card>
-      </div>
+            {bound && <p className="mt-3 text-[12px] text-dim">Changing it takes 48 hours, so a stolen login can&apos;t send your money away.</p>}
+          </Card>
 
-      {bound && (
-        // The emergency exit, out of the way until it's needed: open on its own while an address change is pending.
-        <details open={Boolean(pending)} className="rounded-xl border border-line px-5 py-4">
-          <summary className="cursor-pointer text-[12px] font-medium uppercase tracking-[0.18em] text-dim hover:text-chrome">Emergency</summary>
-          <div className="mt-3">
+          {bound && (
+            // The emergency exit, out of the way until it's needed: open on its own while an address change is pending.
+            <Fold title="Emergency exit" hint="Pull everything out in one go" open={Boolean(pending)} danger>
                 <p className="text-[12px] leading-relaxed text-dim">
-                  Emergency exit: connected as {short(bound)}, you can cancel any pending change and pull everything out of the account to that
+                  Connected as {short(bound)}, you can cancel any pending change and pull everything out of the account to that
                   wallet in one transaction (you pay its gas).
                 </p>
                 {isBoundWallet ? (
@@ -649,35 +665,37 @@ export function AccountPanel() {
                     Connect {short(bound)} to use it
                   </button>
                 )}
+            </Fold>
+          )}
+
+          <ExportWallets />
+
+          <Fold title="How your account works" hint="Balance, speed and the vault">
+            {IS_TESTNET ? (
+              <p className="text-[11.5px] leading-relaxed text-dim">
+                How it&apos;s protected: your login signs every trade and withdrawal, and Crux pays the gas. Your money can only be traded on Crux, with
+                every trade and refund coming back to this account, or sent to your own wallet. Someone who stole your login could trade but never take
+                funds out: changing the withdrawal wallet waits 48 hours, and you can cancel it. Testnet only.
+              </p>
+            ) : (
+              <div className="space-y-2 text-[11.5px] leading-relaxed text-dim">
+                <p>
+                  Your balance: cash and coins sit in your own wallets on Base, Solana, BNB Chain and Robinhood Chain (you can export their keys). Crux&apos;s server
+                  signs trades for them within fixed rules: swaps that pay your own wallet, and moves between your own wallets. Crux pays the gas.
+                </p>
+                <p>
+                  Speed: a buy is instant when your cash is already on that coin&apos;s chain. Otherwise your cash moves there first, a few seconds and
+                  about $0.02–0.08, and opening a coin moves your first quick-buy size ahead of time.
+                </p>
+                <p>
+                  Protected Savings Vault (this Crux account on Base): stricter. Money in it can only be traded on Crux or sent to your bound wallet, and
+                  changing that wallet waits 48 hours. Launches are on Base for now.
+                </p>
               </div>
-        </details>
-      )}
-
-
-      <ExportWallets />
-
-      {IS_TESTNET ? (
-        <p className="text-[11.5px] leading-relaxed text-dim">
-          How it&apos;s protected: your login signs every trade and withdrawal, and Crux pays the gas. Your money can only be traded on Crux, with
-          every trade and refund coming back to this account, or sent to your own wallet. Someone who stole your login could trade but never take
-          funds out: changing the withdrawal wallet waits 48 hours, and you can cancel it. Testnet only.
-        </p>
-      ) : (
-        <div className="space-y-2 text-[11.5px] leading-relaxed text-dim">
-          <p>
-            Your balance: cash and coins sit in your own wallets on Base, Solana, BNB Chain and Robinhood Chain (you can export their keys above). Crux&apos;s server
-            signs trades for them within fixed rules: swaps that pay your own wallet, and moves between your own wallets. Crux pays the gas.
-          </p>
-          <p>
-            Speed: a buy is instant when your cash is already on that coin&apos;s chain. Otherwise your cash moves there first, a few seconds and
-            about $0.02–0.08, and opening a coin moves your first quick-buy size ahead of time.
-          </p>
-          <p>
-            Protected Savings Vault (this Crux account on Base): stricter. Money in it can only be traded on Crux or sent to your bound wallet, and
-            changing that wallet waits 48 hours. Launches are on Base for now.
-          </p>
-        </div>
-      )}
+            )}
+          </Fold>
+        </aside>
+      </div>
     </Frame>
   );
 }
@@ -753,25 +771,26 @@ function ProfileChip() {
   );
 }
 
-function Frame({ children, label, onLogout }: { children: ReactNode; label?: string | null; onLogout?: () => void }) {
+function Frame({ children, label, onLogout, status }: { children: ReactNode; label?: string | null; onLogout?: () => void; status?: ReactNode }) {
   return (
     <Shell mode="live">
       <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-line pb-6">
           <div>
-            <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Crux account · {NETWORK_LONG}</p>
-            <h1 className="mt-2 font-display-md text-[30px] text-chrome">Your Crux account</h1>
+            <p className="text-[12px] text-dim">Crux account · {NETWORK_LONG}</p>
+            <h1 className="mt-1.5 font-display-md text-[30px] text-chrome">Your Crux account</h1>
+            {status && <div className="mt-3">{status}</div>}
           </div>
           {onLogout && (
             <div className="flex flex-wrap items-center gap-3 text-[12px] text-muted">
               <ProfileChip />
-              {label && <span className="font-mono">{label}</span>}
-              <button type="button" onClick={onLogout} className={buttonClass("ghost", "sm")}>
+              {label && <span className="font-mono text-dim">{label}</span>}
+              <button type="button" onClick={onLogout} className={buttonClass("outline", "sm")}>
                 Log out
               </button>
             </div>
           )}
-        </div>
+        </header>
         {children}
       </div>
     </Shell>
