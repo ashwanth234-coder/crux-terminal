@@ -62,3 +62,14 @@ export function todayResult(list: ClosedTrade[], now = Date.now()): { usd: numbe
   const today = list.filter((c) => c.at >= midnight.getTime() && c.at <= now);
   return today.length ? { usd: today.reduce((s, c) => s + c.pnl.usd, 0), count: today.length } : null;
 }
+
+export type Timeframe = "24h" | "7d" | "all";
+const SPAN: Record<Timeframe, number> = { "24h": 86_400_000, "7d": 7 * 86_400_000, all: Infinity };
+
+/** The portfolio strip: closed trades in a timeframe, their net result, win rate and best trade. Pure. */
+export function closedStats(list: ClosedTrade[], tf: Timeframe, now = Date.now()) {
+  const trades = list.filter((c) => now - c.at <= SPAN[tf]);
+  const totals = closedTotals(trades);
+  const best = trades.reduce<ClosedTrade | null>((b, c) => (c.pnl.usd > 0 && (!b || c.pnl.usd > b.pnl.usd) ? c : b), null);
+  return { trades, totals, winRate: trades.length ? totals.won / trades.length : null, best };
+}

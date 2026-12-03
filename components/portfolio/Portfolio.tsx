@@ -153,10 +153,10 @@ export function Portfolio() {
       <div className="flex flex-col gap-8">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Portfolio · {NETWORK_LONG}</p>
-          <h1 className="mt-2 font-display-md text-[30px] text-chrome">Your Crux positions</h1>
+          <h1 className="mt-2 font-display-md text-[30px] text-chrome">Your coins and trades</h1>
           <p className="mt-2 max-w-[640px] text-[13.5px] leading-relaxed text-muted">
-            Every launch token held, valued at its pool&apos;s price. Entry and PnL are rebuilt from the chain&apos;s own transfers and
-            fills, so they cover the last three days.{IS_TESTNET && <> Test tokens and {USDC_WORD} only.</>}
+            Every coin you hold, at today&apos;s price, with what you paid and your profit or loss. Crux launch coins show what
+            you paid for the last three days of trades.{IS_TESTNET && <> Test tokens and {USDC_WORD} only.</>}
           </p>
         </div>
 
@@ -186,7 +186,7 @@ export function Portfolio() {
         {!isConnected ? (
           <div className="rounded-xl border border-line px-6 py-12 text-center">
             <p className="text-[14px] text-muted">
-              {crux.loggedIn ? "Connect a wallet to see its holdings, PnL and anything waiting to be claimed." : "Log in for your Crux account's positions, or connect a wallet to see its holdings, PnL and claims."}
+              {crux.loggedIn ? "Connect a wallet to see its coins, profit or loss, and anything waiting to be claimed." : "Log in to see your coins and trades, or connect a wallet to see its coins, profit or loss, and claims."}
             </p>
             <div className="mt-5 flex flex-col justify-center gap-2 sm:flex-row">
               {!crux.loggedIn && (
@@ -204,7 +204,7 @@ export function Portfolio() {
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
               <Stat label="Holdings value" value={holdings.length === 0 ? usd(0) : live.length < holdings.length ? "…" : usd(totalValue)} />
               <Stat
-                label="Unrealized PnL"
+                label="Profit / loss now"
                 value={totalPnl === null ? "—" : signedUsd(totalPnl)}
                 tone={totalPnl === null ? undefined : totalPnl >= 0 ? "up" : "down"}
                 hint="Across the holdings with a known entry price"
@@ -225,8 +225,8 @@ export function Portfolio() {
                       <th className="px-4 py-2.5 text-right font-normal">Balance</th>
                       <th className="px-4 py-2.5 text-right font-normal">Price</th>
                       <th className="px-4 py-2.5 text-right font-normal">Value</th>
-                      <th className="px-4 py-2.5 text-right font-normal">Avg entry</th>
-                      <th className="px-4 py-2.5 text-right font-normal">Unrealized</th>
+                      <th className="px-4 py-2.5 text-right font-normal">You paid (avg)</th>
+                      <th className="px-4 py-2.5 text-right font-normal">Profit / loss</th>
                       <th className="px-4 py-2.5 text-right font-normal">Sell</th>
                     </tr>
                   </thead>

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { closedTotals, closedTrades, entryPrice, pnlOf, pnlText, todayResult, type Position } from "./pnl.ts";
+import { closedStats, closedTotals, closedTrades, entryPrice, pnlOf, pnlText, todayResult, type Position } from "./pnl.ts";
 
 const pos = (usd6: number, units: string): Position => ({ chain: "solana", coin: "M", boughtUsd6: String(usd6), boughtUnits: units, soldUsd6: "0", soldUnits: "0", updatedAt: 0 });
 
@@ -55,4 +55,19 @@ test("todayResult: only trades closed since midnight, losses counted like wins",
   assert.equal(t.count, 2);
   assert.equal(+t.usd.toFixed(2), -1.8);
   assert.equal(todayResult(c.slice(2), now), null);
+});
+
+test("closedStats: the timeframe picks the trades; win rate and best trade from them", () => {
+  const now = Date.UTC(2026, 11, 3, 12);
+  const c = closedTrades([], [
+    { chain: "solana", coin: "A", boughtUsd6: "5000000", soldUsd6: "9000000", closedAt: now - 3_600_000 },
+    { chain: "base", coin: "B", boughtUsd6: "10000000", soldUsd6: "4000000", closedAt: now - 2 * 86_400_000 },
+    { chain: "solana", coin: "C", boughtUsd6: "1000000", soldUsd6: "9000000", closedAt: now - 30 * 86_400_000 },
+  ]);
+  const day = closedStats(c, "24h", now);
+  assert.deepEqual([day.trades.length, day.winRate, day.best?.coin], [1, 1, "A"]);
+  const week = closedStats(c, "7d", now);
+  assert.deepEqual([week.trades.length, week.winRate, +week.totals.pnl.usd.toFixed(2)], [2, 0.5, -2]);
+  assert.equal(closedStats(c, "all", now).best?.coin, "C");
+  assert.equal(closedStats([], "all", now).winRate, null);
 });

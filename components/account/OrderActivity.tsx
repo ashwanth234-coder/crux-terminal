@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePrivy } from "@privy-io/react-auth";
 import { useQuery } from "@tanstack/react-query";
@@ -10,6 +10,7 @@ import { type CoinOrderView } from "@/hooks/useCoinOrders";
 import { type ServerScan } from "@/hooks/useServerScans";
 import { IS_TESTNET } from "@/lib/network";
 import { fmtPrice } from "@/lib/solanaCoins";
+import { play } from "@/lib/sound";
 
 const WORDS: Record<CoinOrderView["kind"], string> = { dip: "Buy the dip", rise: "Buy on the way up", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
 const SEEN_KEY = "crux-order-activity-seen";
@@ -78,6 +79,21 @@ export function OrderActivity() {
       return (await relay<{ scans: ServerScan[] }>("/v1/scans/list", { token }).catch(() => ({ scans: [] as ServerScan[] }))).scans;
     },
   });
+  // Sound (only when the user turned it on): a chime for a take profit that sells, a tick for a buy that fills, for
+  // orders that fill while the page is open (not ones already done when it loaded). A loss makes no sound.
+  const heard = useRef<number | null>(null);
+  useEffect(() => {
+    if (!q.data) return;
+    const newest = Math.max(0, ...q.data.filter((o) => o.status === "filled").map((o) => o.firedAt ?? 0));
+    if (heard.current === null) {
+      heard.current = newest;
+      return;
+    }
+    const landed = q.data.filter((o) => o.status === "filled" && (o.firedAt ?? 0) > heard.current!);
+    heard.current = Math.max(heard.current, newest);
+    if (landed.some((o) => o.kind === "takeProfit")) play("chime");
+    else if (landed.some((o) => o.kind === "dip" || o.kind === "rise")) play("tick");
+  }, [q.data]);
   const fresh = (q.data ?? []).filter((o) => (o.status === "filled" || o.status === "failed") && (o.firedAt ?? 0) > seenAt).slice(0, 4);
   const scans = (scansQ.data ?? []).filter((s) => (s.status === "bought" || s.status === "expired" || s.status === "failed") && (s.endedAt ?? 0) > seenAt).slice(0, 3);
   if (fresh.length + scans.length === 0) return null;

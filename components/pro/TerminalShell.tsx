@@ -11,6 +11,7 @@ import { WalletChip } from "@/components/terminal/WalletChip";
 import { AccountButton } from "@/components/account/AccountButton";
 import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
+import { SoundToggle } from "@/components/site/SoundToggle";
 import { SmartAccountHint } from "@/components/ui/SmartAccountNote";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { IS_TESTNET } from "@/lib/network";
@@ -41,6 +42,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
           <CommandButton className="hidden sm:inline-flex" />
           <LanguageSwitcher compact className="hidden md:flex" />
           <ThemeToggle />
+          <SoundToggle className="hidden md:grid" />
           <AccountButton />
           <span className="flex items-center gap-1">
             <WalletChip variant="header" />

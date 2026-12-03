@@ -49,6 +49,7 @@ import { lossLimitBlock, usePositions } from "@/hooks/usePositions";
 import { entryPrice } from "@/lib/pnl";
 import { noteBuy, noteSell } from "@/lib/coachSession";
 import { momentOf, voice } from "@/lib/coachVoice";
+import { play } from "@/lib/sound";
 
 /** During the beta one buy is capped by the server (BETA_MAX_BUY_USDC); cards say so before anything is sent. */
 const BETA_MAX_BUY = 25;
@@ -2107,6 +2108,8 @@ function BoughtPopup({ coin, onClose }: { coin: FoundCoin; onClose: () => void }
     close.current = onClose;
   });
   useEffect(() => {
+    // The fill tick (only with sound on).
+    play("tick");
     const t = window.setTimeout(() => close.current(), 20_000);
     return () => window.clearTimeout(t);
   }, [coin]);

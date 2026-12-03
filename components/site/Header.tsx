@@ -8,6 +8,7 @@ import { MobileSearch, TokenSearch } from "@/components/site/TokenSearch";
 import { CommandButton } from "@/components/command/CommandBar";
 import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
+import { SoundToggle } from "@/components/site/SoundToggle";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { Logo } from "./Logo";
 import { SiteNav } from "./SiteNav";
@@ -55,6 +56,7 @@ export function Header() {
         <div className="flex min-w-0 items-center justify-end gap-2">
           <LanguageSwitcher compact className="hidden md:flex" />
           <ThemeToggle className="hidden md:grid" />
+          <SoundToggle className="hidden md:grid" />
           <TokenSearch className="hidden w-[220px] min-w-[140px] shrink md:block" />
           <MobileSearch className="md:hidden" />
           <CommandButton className="hidden sm:inline-flex" />
