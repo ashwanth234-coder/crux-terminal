@@ -217,13 +217,14 @@ a {
   }
   /* The Crux Desk button: the lit centre of the header (an orange hairline and a low glow, brighter on hover). */
   .desk-trigger {
-    border-color: color-mix(in srgb, var(--color-signal) 45%, transparent);
-    background: color-mix(in srgb, var(--color-signal) 6%, var(--color-panel));
+    /* !important: the shared outline button's border and fill utilities would win over this layer otherwise. */
+    border-color: color-mix(in srgb, var(--color-signal) 45%, transparent) !important;
+    background: color-mix(in srgb, var(--color-signal) 6%, var(--color-panel)) !important;
     box-shadow: 0 0 16px rgba(255, 85, 0, 0.14);
     transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
   }
   .desk-trigger:hover {
-    border-color: var(--color-signal);
+    border-color: var(--color-signal) !important;
     box-shadow: 0 0 20px rgba(255, 85, 0, 0.26);
   }
   .glow-focus:focus-within {
