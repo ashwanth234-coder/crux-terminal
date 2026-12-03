@@ -236,7 +236,7 @@ export function TrenchesTable() {
                   <span className="text-dim"> / </span>
                   <span className="text-down">{c.sells5m ?? 0}</span>
                 </td>
-                <td className="px-4 py-2.5 text-[11.5px]">{w === null ? <span className="text-dim">Not checked yet</span> : w.length ? <span className="text-signal">{w.join(" · ")}</span> : <span className="text-up">No warning signs</span>}</td>
+                <td className="px-4 py-2.5 text-[11.5px]">{w === null ? <span className="text-dim">Not checked yet</span> : w.length ? <span className="text-gold">{w.join(" · ")}</span> : <span className="text-up">No warning signs</span>}</td>
               </tr>
             );
           })}

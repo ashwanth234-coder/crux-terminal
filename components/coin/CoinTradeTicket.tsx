@@ -362,21 +362,21 @@ function SafetyPanel({ check, symbol, asking, note, onAccept, onCancel }: { chec
   if (check.warnings.length === 0) return <p className="mt-2 text-[12px] text-up">✓ No warning signs found. No check can rule out a rug, so size your buy.</p>;
   if (!asking) {
     return (
-      <p className="mt-2 text-[12px] text-signal">
+      <p className="mt-2 text-[12px] text-gold">
         {`⚠ ${check.warnings.length} warning sign${check.warnings.length === 1 ? "" : "s"}: ${check.warnings[0]}${check.warnings.length > 1 ? `, and ${check.warnings.length - 1} more` : ""}. You'll be asked before buying.`}
       </p>
     );
   }
   return (
-    <div className="mt-3 rounded-lg border border-signal/60 px-3 py-2 text-[12.5px]">
-      <p className="font-medium text-signal">{`Before you buy $${symbol}, look at these warning signs:`}</p>
+    <div className="mt-3 rounded-lg border border-gold/60 px-3 py-2 text-[12.5px]">
+      <p className="font-medium text-gold">{`Before you buy $${symbol}, look at these warning signs:`}</p>
       <ul className="mt-1 space-y-0.5 text-chrome">
         {check.warnings.map((w) => (
           <li key={w}>⚠ {w}</li>
         ))}
       </ul>
       <div className="mt-2 flex gap-2">
-        <button type="button" onClick={onAccept} className={buttonClass("outline", "sm", "flex-1 !border-signal/60")}>
+        <button type="button" onClick={onAccept} className={buttonClass("outline", "sm", "flex-1 !border-gold/60")}>
           Buy anyway
         </button>
         <button type="button" onClick={onCancel} className={buttonClass("ghost", "sm")}>

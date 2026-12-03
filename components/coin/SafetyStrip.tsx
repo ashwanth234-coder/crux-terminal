@@ -71,10 +71,10 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
   const liq = s.liquidity;
   return (
     <dl aria-label="Who holds this coin" className="flex flex-wrap gap-x-5 gap-y-1 border-b border-line px-4 py-2 font-mono text-[12.5px] sm:px-5">
-      <Item label="Top 10" title="How much the 10 biggest wallets hold (pools left out)" value={s.top10 !== undefined ? p(s.top10) : "—"} risky={(s.top10 ?? 0) >= RISKY.top10} />
-      <Item label="Dev" title="How much the coin's creator still holds" value={s.dev !== undefined ? p(s.dev) : "—"} risky={(s.dev ?? 0) >= RISKY.dev} />
+      <Item label="Top 10 hold" title="How much the 10 biggest wallets hold (pools left out)" value={s.top10 !== undefined ? p(s.top10) : "—"} risky={(s.top10 ?? 0) >= RISKY.top10} />
+      <Item label="Creator holds" title="How much the coin's creator still holds" value={s.dev !== undefined ? p(s.dev) : "—"} risky={(s.dev ?? 0) >= RISKY.dev} />
       <Item
-        label="Snipers"
+        label="Early bots"
         title={
           !sn
             ? "Wallets that bought in the first 15 seconds of trading: not known for this coin"
@@ -88,13 +88,13 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
         risky={(sn?.pct ?? 0) >= RISKY.snipers}
       />
       <Item
-        label="Bundled"
+        label="Bought together"
         title="Many wallets holding almost the same amount: likely one buyer split across wallets"
         value={s.bundle ? (s.bundle.wallets ? `${p(s.bundle.pct)} · ${s.bundle.wallets}` : "none") : "—"}
         risky={!!s.bundle?.wallets}
       />
       <Item
-        label="Liquidity"
+        label="Pool money"
         title={liq?.kind === "locked" ? liq.why : liq ? "Share of the pool's money that can't be pulled out" : "Not known for this coin's pool"}
         value={!liq ? "—" : liq.kind === "locked" ? "Locked" : liq.pct >= 99.5 ? "Locked" : liq.pct < 0.5 ? "Not locked" : `${p(liq.pct)} locked`}
         risky={liq?.kind === "pct" && liq.pct < RISKY.liquidityPct}
@@ -106,8 +106,8 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
 function Item({ label, value, title, risky }: { label: string; value: string; title: string; risky: boolean }) {
   return (
     <div className="flex items-baseline gap-1.5" title={title}>
-      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</dt>
-      <dd className={`font-semibold ${risky ? "text-signal" : "text-chrome"}`}>{value}</dd>
+      <dt className="font-sans text-[12px] text-muted">{label}</dt>
+      <dd className={`font-semibold ${risky ? "text-gold" : "text-chrome"}`}>{value}</dd>
     </div>
   );
 }

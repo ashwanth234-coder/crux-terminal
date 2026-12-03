@@ -57,7 +57,7 @@ export function TradeSettingsButton({ side: ticketSide = "buy" }: { side?: "buy"
           setOpen((o) => !o);
           pickSide(ticketSide);
         }}
-        title="Slippage, quick sizes and one-click trading"
+        title="How far the price may move while a trade fills, quick sizes and one-click trading"
         className={`inline-flex h-6 items-center gap-1.5 rounded-[4px] border px-2 text-[11px] transition-colors ${
           shown > 2_000 ? "border-down/50 text-down" : "border-line-2 text-muted hover:border-chrome/50 hover:text-chrome"
         }`}
@@ -71,7 +71,7 @@ export function TradeSettingsButton({ side: ticketSide = "buy" }: { side?: "buy"
             strokeLinejoin="round"
           />
         </svg>
-        Slippage <span className="font-mono">{pctOf(shown)}</span>
+        Price can move <span className="font-mono">{pctOf(shown)}</span>
       </button>
 
       {open && (
