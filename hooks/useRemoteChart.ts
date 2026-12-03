@@ -149,6 +149,16 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     refetchInterval: 30_000,
     staleTime: 15_000,
   });
+  // Under a minute the candles come from trades, and only the latest few hundred are loaded: the stretch between the
+  // launch phase and them is drawn from the market's one-minute candles, so the chart runs unbroken from the first
+  // trade (founder 2026-12-03: "the chart looks starting in the middle"). The same query the 1m chart uses.
+  const bridge = useQuery({
+    queryKey: serverPool ? ["coin-ohlcv", coin?.network, coin?.token, 60] : ["coin-ohlcv", coin?.network, addr, 60],
+    queryFn: () => remoteCandles(coin!.network, (serverPool ? qc.getQueryData<string | null>(["coin-pool-addr", coin!.network, coin!.token]) : addr) ?? null, coin!.token, 60),
+    enabled: coin !== null && fine && (serverPool || addr !== null),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
+  });
 
   const swapData = useMemo(() => {
     if (!trades.data && !launchTrades) return undefined;
@@ -176,7 +186,13 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     if (fine || (candles.data && candles.data.length === 0)) {
       if (!swapData) return undefined;
       const fills = [...swapData.trades].reverse().map((t) => ({ time: t.time, price: t.price, usdc: t.usdc }));
-      return saneCandles(toCandles(fills, interval));
+      const fromTrades = toCandles(fills, interval);
+      // The gap: minutes after the launch phase's last trade and before the oldest market trade loaded.
+      const market = trades.data ?? [];
+      const firstMarket = market.length ? Math.floor(market[market.length - 1].time / 1000) : Infinity;
+      const launchEnd = launchTrades?.length ? Math.max(...launchTrades.map((t) => Math.floor(t.time / 1000))) : -Infinity;
+      const gap = fine && bridge.data ? bridge.data.filter((c) => c.time > launchEnd && c.time + 60 <= firstMarket) : [];
+      return saneCandles(gap.length ? [...fromTrades, ...gap.map((c) => ({ ...c }))].sort((a, b) => a.time - b.time) : fromTrades);
     }
     if (!candles.data) return undefined;
     // Trades that landed after GeckoTerminal last counted its candles move the newest one, and open the next ones.
@@ -198,7 +214,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     }
     // A pool-opening minute can carry an absurd wick: pulled in so it never flattens the chart.
     return saneCandles(out);
-  }, [fine, swapData, candles.data, interval, launchTrades]);
+  }, [fine, swapData, candles.data, interval, launchTrades, trades.data, bridge.data]);
 
   // Only trades draw candles: a quoted price (Jupiter, DexScreener) trails the coin's own trades and isn't a trade.
   const busy = trades.isError || (!fine && candles.isError);
