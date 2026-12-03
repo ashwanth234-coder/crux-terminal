@@ -454,7 +454,7 @@ function Desk({
                 <th scope="col" className={th}>Side</th>
                 <th scope="col" className={`${th} text-right`}>USD</th>
                 <th scope="col" className={`${th} text-right`}>${symbol}</th>
-                <th scope="col" className={`${th} text-right`}>{supply ? "MC" : "Price"}</th>
+                <th scope="col" className={`${th} text-right`}>{supply ? "Market cap" : "Price"}</th>
                 <th scope="col" className={th}>Trader</th>
               </tr>
             </thead>
