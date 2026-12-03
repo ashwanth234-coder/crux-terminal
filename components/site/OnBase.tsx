@@ -108,7 +108,7 @@ export function OnBase() {
         {FACTS.map((f) => (
           <div key={f.label} className="border-b border-line py-6 pr-4 md:border-b-0">
             <dt className="sr-only">{f.label}</dt>
-            <dd className="font-display text-[clamp(2rem,3.4vw,2.8rem)] text-bright">{f.value}</dd>
+            <dd className="text-ember font-display text-[clamp(2.2rem,3.8vw,3.2rem)]">{f.value}</dd>
             <dd className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.16em] text-dim">{f.label}</dd>
           </div>
         ))}
