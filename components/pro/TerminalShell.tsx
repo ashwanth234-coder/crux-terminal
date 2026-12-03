@@ -15,13 +15,13 @@ import { SmartAccountHint } from "@/components/ui/SmartAccountNote";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { IS_TESTNET } from "@/lib/network";
 
-/** Full-bleed app chrome for the pro terminal: a compact 56px bar, then the terminal fills the viewport. */
+/** Full-bleed app chrome for the pro terminal: a compact bar (48px on desktop, so the chart owns the screen), then the terminal fills the viewport. */
 export function TerminalShell({ children }: { children: ReactNode }) {
   const { address } = useConnection();
   return (
     // Desktop: exactly one screen tall, so the panels scroll inside themselves like a trading terminal.
     <div className="flex min-h-svh flex-col bg-void lg:h-svh lg:overflow-hidden">
-      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line px-4 sm:px-5">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line bg-void-2 px-4 sm:px-5 lg:h-12">
         {/* The logo and menu never shrink (the menu slid under the search box when logged in, 2026-12-03): the
             search box on the right gives way instead. */}
         <div className="flex shrink-0 items-center gap-6">
@@ -48,7 +48,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
           </span>
         </div>
       </header>
-      <p role="note" className="shrink-0 border-b border-signal/30 bg-signal/[0.06] px-4 py-1 text-center text-[11.5px] text-chrome sm:px-5">
+      <p role="note" className="shrink-0 border-b border-signal/30 bg-signal/[0.06] px-4 py-0.5 text-center text-[11px] text-muted sm:px-5">
         The terminal is still being built. Some features may be missing or slow.
       </p>
       <main className="flex min-h-0 flex-1 flex-col lg:overflow-hidden">{children}</main>

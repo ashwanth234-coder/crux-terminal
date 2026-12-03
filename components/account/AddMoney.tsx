@@ -23,7 +23,7 @@ export function AddMoneyButton({ className = "" }: { className?: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-signal/60 px-3 text-[11px] font-medium uppercase tracking-[0.14em] text-signal transition-colors hover:bg-signal/10 ${className}`}
+        className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-signal bg-signal px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-on-signal glow-signal transition-[background-color,transform] duration-150 hover:bg-signal-lift active:scale-[0.98] ${className}`}
         title="Add money to your Crux account"
       >
         <span aria-hidden="true">+</span>

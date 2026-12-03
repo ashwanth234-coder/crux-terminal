@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { closedTotals, closedTrades, entryPrice, pnlOf, pnlText, type Position } from "./pnl.ts";
+import { closedTotals, closedTrades, entryPrice, pnlOf, pnlText, todayResult, type Position } from "./pnl.ts";
 
 const pos = (usd6: number, units: string): Position => ({ chain: "solana", coin: "M", boughtUsd6: String(usd6), boughtUnits: units, soldUsd6: "0", soldUnits: "0", updatedAt: 0 });
 
@@ -41,4 +41,18 @@ test("every closed trade the server kept is listed, with older lingering records
   const t = closedTotals(c.slice(0, 3));
   assert.deepEqual([t.count, t.won], [3, 1]);
   assert.equal(pnlText(t.pnl), "−$0.19 (−6.2%)");
+});
+
+test("todayResult: only trades closed since midnight, losses counted like wins", () => {
+  const now = new Date(2026, 11, 3, 15, 0).getTime();
+  const at = (h: number, d = 3) => new Date(2026, 11, d, h).getTime();
+  const c = closedTrades([], [
+    { chain: "solana", coin: "A", boughtUsd6: "5000000", soldUsd6: "9200000", closedAt: at(10) },
+    { chain: "base", coin: "B", boughtUsd6: "10000000", soldUsd6: "4000000", closedAt: at(12) },
+    { chain: "solana", coin: "C", boughtUsd6: "1000000", soldUsd6: "9000000", closedAt: at(22, 2) },
+  ]);
+  const t = todayResult(c, now)!;
+  assert.equal(t.count, 2);
+  assert.equal(+t.usd.toFixed(2), -1.8);
+  assert.equal(todayResult(c.slice(2), now), null);
 });

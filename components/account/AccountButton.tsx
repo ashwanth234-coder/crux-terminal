@@ -13,8 +13,33 @@ import { describeOther } from "@/lib/otherMoney";
 import { ProfilePic } from "@/components/account/Avatar";
 import { FirstLoginProfile } from "@/components/account/ProfileDialog";
 import { useProfile } from "@/hooks/useProfile";
+import { usePositions } from "@/hooks/usePositions";
+import { closedTrades, todayResult } from "@/lib/pnl";
 
 const noopSubscribe = () => () => {};
+
+/**
+ * Today's score beside the balance: what the trades closed since midnight made or lost together. Green up, red down,
+ * neutral at $0; a loss reads as plainly as a win. Hidden until a trade closes today.
+ */
+function TodayPill() {
+  const { positions, closed } = usePositions();
+  const t = todayResult(closedTrades(positions, closed));
+  if (!t) return null;
+  const cents = Math.round(t.usd * 100);
+  const tone = cents > 0 ? "border-up/40 bg-up/[0.07] text-up" : cents < 0 ? "border-down/40 bg-down/[0.07] text-down" : "border-line-2 text-muted";
+  const money = `${cents > 0 ? "+" : cents < 0 ? "−" : ""}$${(Math.abs(cents) / 100).toFixed(2)}`;
+  return (
+    <Link
+      href="/portfolio"
+      className={`hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 text-[11px] transition-colors duration-150 hover:border-chrome/40 lg:inline-flex ${tone}`}
+      title={`Today: ${t.count} trade${t.count === 1 ? "" : "s"} closed, ${money} in all. Open your portfolio for each one.`}
+    >
+      <span className="font-sans text-[10px] uppercase tracking-[0.14em] opacity-80">Today</span>
+      <span className="font-mono font-medium">{money}</span>
+    </Link>
+  );
+}
 
 /**
  * The header's Crux account control: "Log in" (email or Google, through Privy) when logged out; once in, the account's
@@ -51,6 +76,7 @@ export function AccountButton() {
       <OrderActivity />
       {/* Add money sits beside the balance, wherever the balance is shown. */}
       <AddMoneyButton />
+      <TodayPill />
       <Link
         href="/account"
         className={`${base} border-line-2 font-mono text-chrome hover:border-chrome/50`}

@@ -137,13 +137,18 @@ export function CommandButton({ className = "" }: { className?: string }) {
           setMounted(true);
           setOpen(true);
         }}
-        className={`group ${buttonClass("outline", "sm", "gap-2 px-3")} ${className}`}
+        className={`group desk-trigger ${buttonClass("outline", "sm", "gap-2 px-3")} ${className}`}
         aria-label="Open Crux Desk: tell Crux what to trade"
       >
         {/* The Crux X: turns and glows on hover, and keeps turning while Crux works. */}
         <CruxMark className={`h-3.5 w-3.5 text-signal ${working ? "crux-thinking" : "crux-hover-turn"}`} />
         <span>Crux Desk</span>
-        <kbd className="hidden rounded border border-line-2 px-1 font-mono text-[10.5px] text-dim lg:inline">Ctrl K</kbd>
+        {/* Live: Crux is listening (it pulses; still with "reduce motion"). */}
+        <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+          <span className="absolute inset-0 animate-ping rounded-full bg-up opacity-60" />
+          <span className="relative h-1.5 w-1.5 rounded-full bg-up" />
+        </span>
+        <kbd className="hidden rounded-[3px] border border-line-2 bg-void px-1.5 py-px font-mono text-[10px] text-muted lg:inline">Ctrl K</kbd>
       </button>
       {mounted && <CommandPanel open={open} onClose={() => setOpen(false)} onWorking={setWorking} />}
     </>

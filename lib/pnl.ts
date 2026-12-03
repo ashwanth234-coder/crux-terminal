@@ -51,3 +51,14 @@ export function closedTotals(list: ClosedTrade[]) {
   const got = list.reduce((s, c) => s + c.gotUsd, 0);
   return { count: list.length, won: list.filter((c) => c.pnl.usd > 0).length, paid, got, pnl: { usd: got - paid, pct: paid > 0 ? (got / paid - 1) * 100 : 0 } };
 }
+
+/**
+ * Today's result (the header's "Today" pill): what the trades closed since local midnight made or lost, together.
+ * Losses count exactly like wins, so a red day reads red. Null when nothing closed today. Pure.
+ */
+export function todayResult(list: ClosedTrade[], now = Date.now()): { usd: number; count: number } | null {
+  const midnight = new Date(now);
+  midnight.setHours(0, 0, 0, 0);
+  const today = list.filter((c) => c.at >= midnight.getTime() && c.at <= now);
+  return today.length ? { usd: today.reduce((s, c) => s + c.pnl.usd, 0), count: today.length } : null;
+}
