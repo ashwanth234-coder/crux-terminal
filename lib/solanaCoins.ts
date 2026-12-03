@@ -3,6 +3,7 @@
  * free token API, candles from GeckoTerminal's free API. Read straight from the browser; both allow it.
  */
 import { RELAY_URL } from "./readCache.ts";
+import { bySearchRank, searchWorthy } from "./searchRank.ts";
 
 export type SolanaCoin = {
   mint: string;
@@ -27,7 +28,7 @@ type JupToken = {
   mcap?: number;
   liquidity?: number;
   isVerified?: boolean;
-  stats24h?: { priceChange?: number };
+  stats24h?: { priceChange?: number; buyVolume?: number; sellVolume?: number };
   stats1h?: { priceChange?: number };
 };
 
@@ -164,11 +165,12 @@ export async function searchSolanaCoins(q: string, limit = 5): Promise<SolanaCoi
   if (s.length < 2) return [];
   const r = await fetch(`https://lite-api.jup.ag/tokens/v2/search?query=${encodeURIComponent(s)}`);
   if (!r.ok) return [];
-  const list = ((await r.json()) as JupToken[]).map(toCoin);
+  // With the day's trading (lib/searchRank): a real coin with a modest pool is listed, above its dust-pool copies.
+  const list = ((await r.json()) as JupToken[]).map((t) => ({ ...toCoin(t), volume24h: (t.stats24h?.buyVolume ?? 0) + (t.stats24h?.sellVolume ?? 0) }));
   const exact = isSolanaAddress(s);
   return list
-    .filter((c) => exact || c.verified || (c.liquidity ?? 0) >= 50_000)
-    .sort((a, b) => Number(b.verified) - Number(a.verified) || (b.liquidity ?? 0) - (a.liquidity ?? 0))
+    .filter((c) => exact || searchWorthy(c))
+    .sort(bySearchRank)
     .slice(0, limit);
 }
 

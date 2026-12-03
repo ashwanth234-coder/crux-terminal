@@ -2,6 +2,8 @@
  * BNB Chain coins for the terminal (docs: crux-solver docs/bnb-chain.md): search and coin facts from DexScreener's free
  * API (a coin appears once per pair; its deepest pair stands for it), candles from GeckoTerminal ("bsc").
  */
+import { bySearchRank, searchWorthy } from "./searchRank.ts";
+
 export type BnbCoin = {
   address: string;
   name: string;
@@ -11,6 +13,8 @@ export type BnbCoin = {
   change24h?: number;
   mcap?: number;
   liquidity?: number;
+  /** Traded in the last day (USD), for ranking a name search. */
+  volume24h?: number;
 };
 
 type Pair = {
@@ -21,6 +25,7 @@ type Pair = {
   marketCap?: number;
   fdv?: number;
   priceChange?: { h24?: number };
+  volume?: { h24?: number };
   info?: { imageUrl?: string };
 };
 
@@ -44,10 +49,11 @@ function coinsOf(pairs: Pair[], chainId: DexChain = "bsc"): BnbCoin[] {
     change24h: p.priceChange?.h24,
     mcap: p.marketCap ?? p.fdv,
     liquidity: p.liquidity?.usd,
+    volume24h: p.volume?.h24,
   }));
 }
 
-/** BNB Chain coins matching a ticker, name or address, with real liquidity, deepest first. */
+/** BNB Chain coins matching a ticker, name or address: a deep pool, or a real pool and real trading; the most traded first (lib/searchRank). */
 export async function searchBnbCoins(q: string, limit = 4, chainId: DexChain = "bsc"): Promise<BnbCoin[]> {
   const s = q.trim().replace(/^\$/, "");
   if (s.length < 2) return [];
@@ -55,8 +61,8 @@ export async function searchBnbCoins(q: string, limit = 4, chainId: DexChain = "
   if (!r.ok) return [];
   const pairs = ((await r.json()) as { pairs?: Pair[] }).pairs ?? [];
   return coinsOf(pairs, chainId)
-    .filter((c) => (c.liquidity ?? 0) >= 50_000)
-    .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))
+    .filter(searchWorthy)
+    .sort(bySearchRank)
     .slice(0, limit);
 }
 
