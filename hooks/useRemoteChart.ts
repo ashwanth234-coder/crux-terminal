@@ -51,12 +51,13 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     staleTime: 5_000,
   });
 
-  // The coin's launch phase, before any market data site saw it (crux-solver launchhistory.ts: a Solana coin's
+  // The coin's launch phase, before any market data site saw it (crux-solver launchhistory.ts / bnblaunch.ts: a Solana coin's
   // pump.fun curve trades): the chart and the creator's DB / DS badges start at its first trade. A first read can
   // take minutes on the server: asked again every 10 s until it's ready; a coin still on its curve every 30 s.
   const launch = useQuery({
     queryKey: ["launch-history", coin?.network, coin?.token],
-    enabled: coin?.network === "solana",
+    // Solana (pump.fun) and BNB Chain (four.meme, flap.sh) coins: their launch curves, before the market data sites saw them.
+    enabled: coin?.network === "solana" || coin?.network === "bsc",
     staleTime: 10_000,
     queryFn: () => relay<LaunchHistory>("/v1/launch-history", { chain: coin!.network, coin: coin!.token }),
     refetchInterval: (q) => {
