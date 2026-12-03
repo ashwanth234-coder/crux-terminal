@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, JetBrains_Mono } from "next/font/google";
 import { Providers } from "./providers";
+import { Analytics } from "@vercel/analytics/next";
 import { SITE_URL, miniAppEmbed } from "@/lib/site";
 import "./globals.css";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -64,6 +65,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-svh">
         <div hidden dangerouslySetInnerHTML={{ __html: DIRECTION_CONTRACT }} />
         <Providers>{children}</Providers>
+        {/* Visitors, pages, countries and where they came from (Vercel Web Analytics: no cookies, founder 2026-12-03). */}
+        <Analytics />
       </body>
     </html>
   );
