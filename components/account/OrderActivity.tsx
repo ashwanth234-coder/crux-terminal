@@ -11,8 +11,12 @@ import { type ServerScan } from "@/hooks/useServerScans";
 import { IS_TESTNET } from "@/lib/network";
 import { fmtPrice } from "@/lib/solanaCoins";
 import { play } from "@/lib/sound";
+import { usePositions } from "@/hooks/usePositions";
+import { closedTrades, pnlText, type ClosedTrade } from "@/lib/pnl";
+import { ShareTrade } from "@/components/coin/ShareTrade";
 
 const WORDS: Record<CoinOrderView["kind"], string> = { dip: "Buy the dip", rise: "Buy on the way up", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
+const CHAIN_NAME: Record<CoinOrderView["chain"], string> = { solana: "Solana", bsc: "BNB Chain", base: "Base", robinhood: "Robinhood Chain" };
 const SEEN_KEY = "crux-order-activity-seen";
 /** On a first visit, what already happened in the last day is still shown (then only what's new). */
 const FIRST_LOOK_MS = 86_400_000;
@@ -94,6 +98,14 @@ export function OrderActivity() {
     if (landed.some((o) => o.kind === "takeProfit")) play("chime");
     else if (landed.some((o) => o.kind === "dip" || o.kind === "rise")) play("tick");
   }, [q.data]);
+  // A take profit that sold: its result, from the closed trade it ended (sold within 10 minutes of the order), so the
+  // message shows the win and can be shared.
+  const { positions, closed } = usePositions();
+  const roundTrips = closedTrades(positions, closed);
+  const resultOf = (o: CoinOrderView): ClosedTrade | undefined =>
+    o.kind === "takeProfit" && o.status === "filled" && o.firedAt
+      ? roundTrips.find((c) => c.chain === o.chain && c.coin.toLowerCase() === o.coin.toLowerCase() && Math.abs(c.at - o.firedAt!) < 600_000 && c.pnl.usd > 0)
+      : undefined;
   const fresh = (q.data ?? []).filter((o) => (o.status === "filled" || o.status === "failed") && (o.firedAt ?? 0) > seenAt).slice(0, 4);
   const scans = (scansQ.data ?? []).filter((s) => (s.status === "bought" || s.status === "expired" || s.status === "failed") && (s.endedAt ?? 0) > seenAt).slice(0, 3);
   if (fresh.length + scans.length === 0) return null;
@@ -108,7 +120,12 @@ export function OrderActivity() {
     setSeenAt(at);
   };
   return (
-    <div role="status" aria-live="polite" className="fixed bottom-4 left-4 z-50 w-[min(380px,calc(100vw-32px))] rounded-xl border border-line-2 bg-panel p-4 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)]">
+    <div
+      role="status"
+      aria-live="polite"
+      // Gold-edged when a take profit sold at +50% or more.
+      className={`fixed bottom-4 left-4 z-50 w-[min(380px,calc(100vw-32px))] rounded-xl border bg-panel p-4 ${fresh.some((o) => (resultOf(o)?.pnl.pct ?? 0) >= 50) ? "border-gold/60 shadow-[0_0_24px_rgba(255,184,0,0.15)]" : "border-line-2 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)]"}`}
+    >
       <p className="text-[10.5px] uppercase tracking-[0.14em] text-dim">{fresh.length + scans.length === 1 ? "While you were away" : `${fresh.length + scans.length} things Crux did for you`}</p>
       <ul className="mt-2 space-y-2 text-[13px] text-chrome">
         {scans.map((s) => (
@@ -120,11 +137,18 @@ export function OrderActivity() {
         {fresh.map((o) => (
           <li key={o.id}>
             <span className={o.status === "failed" ? "text-down" : o.kind === "dip" ? "text-up" : ""}>{activityLine(o)}</span>
+            {resultOf(o) && <span className={`ml-1.5 font-mono ${resultOf(o)!.pnl.pct >= 50 ? "text-gold" : "text-up"}`}>{pnlText(resultOf(o)!.pnl)}</span>}
             {o.firedAt && <span className="text-dim"> · {new Date(o.firedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>}
             {explorer(o) && (
               <a href={explorer(o)} target="_blank" rel="noreferrer" className="ml-1.5 text-[12px] text-muted underline">
                 receipt
               </a>
+            )}
+            {resultOf(o) && (
+              <ShareTrade
+                className="ml-2 inline-flex align-middle"
+                card={{ symbol: o.symbol, chain: CHAIN_NAME[o.chain], title: "Take profit hit", pnl: resultOf(o)!.pnl, facts: [["Paid", `$${resultOf(o)!.paidUsd.toFixed(2)}`], ["Got back", `$${resultOf(o)!.gotUsd.toFixed(2)}`]], at: resultOf(o)!.at }}
+              />
             )}
           </li>
         ))}

@@ -50,6 +50,7 @@ import { entryPrice } from "@/lib/pnl";
 import { noteBuy, noteSell } from "@/lib/coachSession";
 import { momentOf, voice } from "@/lib/coachVoice";
 import { play } from "@/lib/sound";
+import { planSummary } from "@/lib/planSummary";
 
 /** During the beta one buy is capped by the server (BETA_MAX_BUY_USDC); cards say so before anything is sent. */
 const BETA_MAX_BUY = 25;
@@ -987,6 +988,9 @@ function PlanCard({
   }, [coins, launchesReady, launchList, steps]);
 
   const chosen = (i: number): FoundCoin | undefined => coins?.[i]?.[pick[i]];
+  // The summary grid on top of a one-coin buy plan.
+  const summary = planSummary(steps);
+  const summaryCoin = summary ? chosen(steps.findIndex((s) => s.kind === "buy" || s.kind === "dip")) : undefined;
   // An exit after a dip buy in this plan (same coin) waits on that dip's order and counts from its fill.
   const dipBefore = (i: number): number => {
     const s = steps[i];
@@ -1153,6 +1157,32 @@ function PlanCard({
     // A plan that went through glows emerald once (the fill receipt); the popup says what was bought.
     <div className={done && outcomes.every((o) => o?.ok) ? "fill-pulse rounded-lg" : undefined}>
       {bought && <BoughtPopup coin={bought} onClose={() => setBought(null)} />}
+      {summary && summaryCoin && (
+        // One coin's buy plan at a glance: the coin, its chain and price, then size / take profit / stop.
+        <div className="mb-3 overflow-hidden rounded-lg border border-line-2 bg-void-2">
+          <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate font-medium text-chrome">${summaryCoin.symbol}</span>
+              <span className="shrink-0 rounded-full border border-line-2 px-2 py-0.5 text-[10.5px] text-muted">{summaryCoin.crux ? "Crux launch" : CHAIN_NAME[summaryCoin.chain]}</span>
+            </span>
+            {summaryCoin.price !== undefined && <span className="shrink-0 font-mono text-[12.5px] text-chrome">{fmtPrice(summaryCoin.price)}</span>}
+          </div>
+          <dl className="grid grid-cols-3 gap-px bg-line">
+            <div className="bg-void-2 px-3 py-2">
+              <dt className="text-[10px] uppercase tracking-[0.14em] text-dim">Buy</dt>
+              <dd className="mt-0.5 font-mono text-[12.5px] text-chrome">{summary.size}</dd>
+            </div>
+            <div className="bg-void-2 px-3 py-2">
+              <dt className="text-[10px] uppercase tracking-[0.14em] text-dim">Take profit</dt>
+              <dd className={`mt-0.5 font-mono text-[12.5px] ${summary.take === "Not set" ? "text-dim" : summary.bigTake ? "text-gold" : "text-up"}`}>{summary.take}</dd>
+            </div>
+            <div className="bg-void-2 px-3 py-2">
+              <dt className="text-[10px] uppercase tracking-[0.14em] text-dim">Stop loss</dt>
+              <dd className={`mt-0.5 font-mono text-[12.5px] ${summary.stopSet ? "text-down" : "text-signal"}`}>{summary.stop}</dd>
+            </div>
+          </dl>
+        </div>
+      )}
       <p className="text-[12px] uppercase tracking-wide text-dim">{done ? "Done" : active !== null ? "Working…" : "Here's what I'll do"}</p>
       <ol className="mt-2 space-y-3">
         {steps.map((s, i) => {
