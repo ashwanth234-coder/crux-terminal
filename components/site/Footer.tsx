@@ -12,7 +12,7 @@ const LINKS = [
   { label: "Discover", href: "/discover" },
   { label: "Crux Desk", href: "/desk" },
   { label: "Rewards", href: "/rewards" },
-  { label: "How launches work", href: "/#protocol" },
+  { label: "How launches work", href: "/launch/new#how-it-works" },
   ...(IS_TESTNET ? [{ label: "Docs", href: "/alpha-guide" }] : []),
   { label: "API", href: "/developers" },
   { label: "Settler on Basescan", href: `${TESTNET_EXPLORER}/address/${SETTLER}` },

@@ -2,8 +2,6 @@ import { Header } from "@/components/site/Header";
 import { Hero } from "@/components/site/Hero";
 import { Pillars } from "@/components/site/Pillars";
 import { OnBase } from "@/components/site/OnBase";
-import { Discover } from "@/components/site/Discover";
-import { HowItWorks } from "@/components/site/HowItWorks";
 import { FinalCta } from "@/components/site/FinalCta";
 import { Footer } from "@/components/site/Footer";
 
@@ -15,8 +13,8 @@ export default function Home() {
         <Hero />
         <Pillars />
         <OnBase />
-        <Discover />
-        <HowItWorks />
+        {/* Live launches and "How a launch works" left the landing page (founder 2026-12-03): the launch list is on
+            Discover, the steps sit beside the launch form. */}
         <FinalCta />
       </main>
       <Footer />

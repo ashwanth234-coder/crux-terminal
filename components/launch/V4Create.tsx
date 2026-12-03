@@ -18,6 +18,7 @@ import { BASE_RPCS, NETWORK } from "@/lib/network";
 import { RELAY_URL, postRelay } from "@/lib/session";
 import { BASE_USDC, dollarCoins } from "@/lib/dollarCoins";
 import { rulesText } from "@/lib/v4launch";
+import { LaunchGuide, LaunchPromises } from "@/components/launch/LaunchGuide";
 import { DEFAULT_MIX, DEFAULT_WINDOW, DESCRIPTION_MAX_CHARS, ETH_USD_FEED, ethUsdFeedAbi, firstBuyFunds, MAX_FIRST_BUY_USD, NAME_MAX_BYTES, TICKER_MAX_BYTES, V4_FACTORY, V4_WINDOWS, fitBytes, makeSaltKeeper, mixBps, mixProblem, previewLaunch, v4FactoryAbi, type Mix } from "@/lib/v4create";
 
 const client = createPublicClient({ chain: base, transport: fallback(BASE_RPCS.map((u) => http(u, { timeout: 8_000 }))) });
@@ -201,11 +202,14 @@ export function V4Create() {
   return (
     <>
       <Header />
-      <main className="mx-auto max-w-xl px-4 pb-16 pt-24">
+      {/* The form, with how a launch works beside it (a fold-out above it on phones). */}
+      <main className="mx-auto max-w-5xl px-4 pb-16 pt-24 lg:grid lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:gap-10">
+        <div className="mx-auto w-full max-w-xl lg:mx-0">
         <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.4rem)] text-bright">Launch a coin</h1>
         <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
           From your Crux wallet on Base. Free to launch: Crux pays the network fee. Its liquidity is locked forever.
         </p>
+        <LaunchGuide variant="fold" />
 
         <div className="mt-6 space-y-4 text-[13px]">
           <label className="block text-muted">
@@ -330,6 +334,7 @@ export function V4Create() {
             <p className="mt-1 text-[12px] text-dim">These are set at launch and can never change.</p>
           </div>
 
+          <LaunchPromises />
           <button type="button" disabled={!ready || busy !== null} onClick={() => void launch()} className={`${buttonClass("primary", "md", "rounded-lg")} w-full`}>
             {busy ?? (crux.loggedIn ? "Launch" : "Log in to launch")}
           </button>
@@ -350,6 +355,8 @@ export function V4Create() {
             </p>
           )}
         </div>
+        </div>
+        <LaunchGuide variant="aside" />
       </main>
     </>
   );

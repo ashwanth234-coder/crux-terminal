@@ -325,6 +325,63 @@ a {
   animation: crux-think 1.3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
+/* The landing page's Launch and Terminal doors, like the Desk door's X: a soft glow at rest; hovering the card lifts
+   the launch arrow off its line and makes the candles tick. */
+.door-glow-signal {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--signal) 45%, transparent));
+  transition: filter 200ms ease;
+}
+.door-glow-up {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--up) 45%, transparent));
+  transition: filter 200ms ease;
+}
+.group:hover .door-glow-signal,
+.group:focus-visible .door-glow-signal {
+  filter: drop-shadow(0 0 6px var(--signal)) drop-shadow(0 0 14px color-mix(in srgb, var(--signal) 55%, transparent));
+}
+.group:hover .door-glow-up,
+.group:focus-visible .door-glow-up {
+  filter: drop-shadow(0 0 6px var(--up)) drop-shadow(0 0 14px color-mix(in srgb, var(--up) 55%, transparent));
+}
+.door-candle {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+}
+.group:hover .door-launch,
+.group:focus-visible .door-launch {
+  animation: door-launch 1.3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+.group:hover .door-candle,
+.group:focus-visible .door-candle {
+  animation: door-candle 0.9s ease-in-out infinite;
+}
+@keyframes door-launch {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  45% {
+    transform: translateY(-5px);
+    opacity: 0;
+  }
+  46% {
+    transform: translateY(5px);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes door-candle {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.45);
+  }
+}
 /* Crux Desk page: a soft glow behind the box when you send (orange) and when Crux answers (gold). */
 .desk-pulse {
   position: absolute;

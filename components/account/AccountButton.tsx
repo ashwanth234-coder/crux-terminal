@@ -45,7 +45,7 @@ function TodayPill() {
  * The header's Crux account control: "Log in" (email or Google, through Privy) when logged out; once in, the account's
  * test USDC, linking to /account, with a red dot until a withdrawal address protects it.
  */
-export function AccountButton() {
+export function AccountButton({ today = false }: { /** The "Today" score pill: on the trading pages only (TerminalShell), not the landing or portfolio. */ today?: boolean } = {}) {
   const a = useCruxAccount();
   // USDC landing on the login's Solana address moves into the account by itself (mounted here: the header is on every page).
   const moving = useSolanaAutoDeposit();
@@ -76,7 +76,7 @@ export function AccountButton() {
       <OrderActivity />
       {/* Add money sits beside the balance, wherever the balance is shown. */}
       <AddMoneyButton />
-      <TodayPill />
+      {today && <TodayPill />}
       <Link
         href="/account"
         className={`${base} border-line-2 font-mono text-chrome hover:border-chrome/50`}

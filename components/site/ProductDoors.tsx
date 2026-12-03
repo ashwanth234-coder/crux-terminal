@@ -23,8 +23,9 @@ const DOORS: Door[] = [
     ring: "hover:border-signal/70 hover:shadow-[0_0_40px_-8px_var(--signal)]",
     mark: (
       // A coin going up off its launch line.
-      <svg viewBox="0 0 24 24" className="h-6 w-6 text-signal" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 15V3M7 8l5-5 5 5" />
+      // Hovering the card lifts the arrow off its line, again and again (like the Crux X turning on the Desk card).
+      <svg viewBox="0 0 24 24" className="door-glow-signal h-6 w-6 overflow-visible text-signal" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path className="door-launch" d="M12 15V3M7 8l5-5 5 5" />
         <path d="M4 21h16" />
         <circle cx="12" cy="18" r="0.5" fill="currentColor" />
       </svg>
@@ -40,11 +41,12 @@ const DOORS: Door[] = [
     ring: "hover:border-up/70 hover:shadow-[0_0_40px_-8px_var(--up)]",
     mark: (
       // Three candles.
-      <svg viewBox="0 0 24 24" className="h-6 w-6 text-up" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+      // Hovering the card makes the candles tick one after another, like a live chart.
+      <svg viewBox="0 0 24 24" className="door-glow-up h-6 w-6 text-up" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
         <path d="M5 4v16M12 2v20M19 6v12" />
-        <rect x="3.5" y="9" width="3" height="6" rx="0.5" fill="currentColor" />
-        <rect x="10.5" y="5" width="3" height="8" rx="0.5" fill="currentColor" />
-        <rect x="17.5" y="8" width="3" height="6" rx="0.5" fill="currentColor" />
+        <rect className="door-candle" x="3.5" y="9" width="3" height="6" rx="0.5" fill="currentColor" />
+        <rect className="door-candle [animation-delay:160ms]" x="10.5" y="5" width="3" height="8" rx="0.5" fill="currentColor" />
+        <rect className="door-candle [animation-delay:320ms]" x="17.5" y="8" width="3" height="6" rx="0.5" fill="currentColor" />
       </svg>
     ),
   },

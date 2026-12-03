@@ -30,7 +30,7 @@ export const TERMINAL_HREF = "/terminal";
 export const LAUNCH_HREF = IS_TESTNET ? "/launch/v9/new" : "/launch/new";
 
 /**
- * Primary navigation: Discover | Launch | Terminal | Portfolio | Protocol | Docs. Launch opens the
+ * Primary navigation: Discover | Launch | Terminal | Portfolio | Rewards | Docs (how a launch works sits beside the launch form). Launch opens the
  * token launch modal; the rest are routes, absolute so they work on every page.
  */
 export const NAV_LINKS = [
@@ -39,6 +39,5 @@ export const NAV_LINKS = [
   { label: "Terminal", href: TERMINAL_HREF },
   { label: "Portfolio", href: "/portfolio" },
   { label: "Rewards", href: "/rewards" },
-  { label: "Protocol", href: "/#protocol" },
   ...(IS_TESTNET ? ([{ label: "Docs", href: "/alpha-guide" }] as const) : []),
 ] as const;

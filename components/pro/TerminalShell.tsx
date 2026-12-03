@@ -33,7 +33,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
             <StatusTag status={IS_TESTNET ? "testnet" : "live"} className="hidden sm:inline-flex" />
           </span>
           <nav aria-label="Primary" className="hidden min-[1440px]:block">
-            <SiteNav variant="inline" hide={["Docs", "Protocol"]} />
+            <SiteNav variant="inline" hide={["Docs"]} />
           </nav>
         </div>
         <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
@@ -43,7 +43,7 @@ export function TerminalShell({ children }: { children: ReactNode }) {
           <LanguageSwitcher compact className="hidden md:flex" />
           <ThemeToggle />
           <SoundToggle className="hidden md:grid" />
-          <AccountButton />
+          <AccountButton today />
           <span className="flex items-center gap-1">
             <WalletChip variant="header" />
             <SmartAccountHint address={address} />

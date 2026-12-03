@@ -116,7 +116,7 @@ export function Shell({ mode, children }: { mode: LaunchModel["mode"] | null; ch
               {mode && <StatusTag status={mode === "simulated" ? "demo" : IS_TESTNET ? "testnet" : "live"} className="hidden sm:inline-flex" />}
             </span>
             <nav aria-label="Primary" className="hidden min-[1440px]:block">
-              <SiteNav variant="inline" hide={["Docs", "Protocol"]} />
+              <SiteNav variant="inline" hide={["Docs"]} />
             </nav>
           </div>
           <div className="flex min-w-0 items-center gap-3">
