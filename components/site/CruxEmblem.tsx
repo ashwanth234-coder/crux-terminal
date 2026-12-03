@@ -119,7 +119,11 @@ export function CruxEmblem({ className = "" }: { className?: string }) {
 
   const onDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (still()) return;
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // No capture (an unusual pointer): the drag still works while it stays on the emblem.
+    }
     const s = spin.current;
     s.dragging = true;
     s.last = angleAt(e);
@@ -162,7 +166,12 @@ export function CruxEmblem({ className = "" }: { className?: string }) {
     <div
       ref={root}
       aria-hidden="true"
-      className={`relative select-none [perspective:1100px] [--glow:0.2] [--speed:0] [--rx:0deg] [--ry:0deg] [--spin:0deg] [--trail:0deg] ${className}`}
+      // The grab is on the whole emblem: the 3D stage would otherwise take the pointer before the mark does.
+      onPointerDown={onDown}
+      onPointerMove={onDrag}
+      onPointerUp={onUp}
+      onPointerCancel={onUp}
+      className={`relative cursor-grab touch-none select-none active:cursor-grabbing [perspective:1100px] [--glow:0.2] [--speed:0] [--rx:0deg] [--ry:0deg] [--spin:0deg] [--trail:0deg] ${className}`}
     >
       {/* The bloom behind the mark: wider and brighter as it spins. */}
       <div
@@ -202,13 +211,9 @@ export function CruxEmblem({ className = "" }: { className?: string }) {
         >
           <path d={CRUX_MARK_PATH} fillRule="evenodd" fill="#ff6a1a" filter="url(#crux-emblem-trail)" />
         </svg>
-        {/* The spinner itself: grab it anywhere on the mark. */}
+        {/* The spinner itself. */}
         <div
-          onPointerDown={onDown}
-          onPointerMove={onDrag}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-          className="absolute inset-[16%] cursor-grab touch-none rounded-full active:cursor-grabbing"
+          className="pointer-events-none absolute inset-[16%]"
           style={{ transform: "rotate(var(--spin))" }}
         >
           <svg viewBox="0 0 24 24" className="h-full w-full overflow-visible drop-shadow-[0_0_18px_rgba(255,85,0,0.45)]">
