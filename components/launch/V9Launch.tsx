@@ -1205,7 +1205,7 @@ function TradePanel({
         // One tap trades from the CRUX Account at a fresh quote, with a minimum 10% under it: no typing, no pop-up.
         <div className="mt-3">
           <div className="flex items-center justify-between">
-            <p className="text-[11px] uppercase tracking-[0.14em] text-dim">{side === "buy" ? "Quick buy · one click" : "Quick sell · one click"}</p>
+            <p className="text-[12px] font-medium text-muted">{side === "buy" ? "Quick buy · one click" : "Quick sell · one click"}</p>
             <TradeSettingsButton side={side} />
           </div>
           <div className="mt-1.5 grid grid-cols-4 gap-1.5">

@@ -9,6 +9,7 @@ import { CommandButton } from "@/components/command/CommandBar";
 import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
 import { SoundToggle } from "@/components/site/SoundToggle";
+import { AppMenu } from "@/components/site/AppHeader";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { Logo } from "./Logo";
 import { SiteNav } from "./SiteNav";
@@ -54,21 +55,19 @@ export function Header() {
         </nav>
 
         <div className="flex min-w-0 items-center justify-end gap-2">
-          <LanguageSwitcher compact className="hidden md:flex" />
-          <ThemeToggle className="hidden md:grid" />
-          <SoundToggle className="hidden md:grid" />
           <TokenSearch className="hidden w-[220px] min-w-[140px] shrink md:block" />
           <MobileSearch className="md:hidden" />
           <CommandButton className="hidden sm:inline-flex" />
           <AccountButton />
           <WalletChip variant="header" />
+          <AppMenu className="hidden md:block" />
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-controls="mobile-nav"
             aria-label={open ? "Close menu" : "Open menu"}
-            className="grid h-9 w-9 place-items-center rounded-[4px] border border-line-2 text-chrome min-[1680px]:hidden"
+            className="grid h-9 w-9 place-items-center rounded-[4px] border border-line-2 text-chrome md:hidden"
           >
             <span className="relative block h-2.5 w-4">
               <span className={`absolute left-0 h-px w-4 bg-current transition-transform duration-200 ${open ? "top-[5px] rotate-45" : "top-0"}`} />
@@ -82,12 +81,13 @@ export function Header() {
         id="mobile-nav"
         aria-label="Primary"
         hidden={!open}
-        className="h-[calc(100svh-64px)] overflow-y-auto border-t border-line px-4 pb-8 sm:px-8 min-[1680px]:hidden"
+        className="h-[calc(100svh-64px)] overflow-y-auto border-t border-line px-4 pb-8 sm:px-8 md:hidden"
       >
         <SiteNav variant="rows" onNavigate={() => setOpen(false)} />
         <div className="mt-5 flex items-center gap-3">
           <LanguageSwitcher className="flex" />
           <ThemeToggle />
+          <SoundToggle className="grid" />
         </div>
         <div className="mt-6 flex items-center gap-3 text-[12px] text-muted">
           <StatusTag status={IS_TESTNET ? "testnet" : "live"} />

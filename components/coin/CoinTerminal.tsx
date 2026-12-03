@@ -162,6 +162,7 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
           <ChartGrid auction={auction} symbol={`$${coin?.symbol || "Coin"}`} name={coin?.name ?? null} factory={zeroAddress} id="0" external remote={remote} />
         </section>
         <aside aria-label="Buy and sell" className="relative bg-panel p-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto">
+          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-signal/45 to-transparent" />
           <PaneHandle edge="left" label="Resize the Buy and Sell panel" {...drag("side")} />
           <LivePrice.Provider value={price}>
             <CoinSupply.Provider value={supply > 0 ? supply : undefined}>{trade}</CoinSupply.Provider>
@@ -202,10 +203,15 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
     ["24h", stats?.change.h24 ?? coin?.change24h],
   ];
   return (
-    <section aria-label="Coin" className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-line px-4 py-3 sm:px-5">
+    <section aria-label="Coin" className="relative flex flex-wrap items-center gap-x-7 gap-y-2 overflow-hidden border-b border-line px-4 py-3 sm:px-5">
+      {/* A soft glow from the coin's side in its day's colour: green up, red down. */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute -left-24 top-1/2 h-48 w-[36rem] -translate-y-1/2 rounded-full blur-2xl ${(stats?.change.h24 ?? coin?.change24h ?? 0) >= 0 ? "bg-up/[0.07]" : "bg-down/[0.07]"}`}
+      />
       <div className="flex min-w-0 items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- token icons come from any host */}
-        {coin?.icon ? <img src={coin.icon} alt="" className="h-9 w-9 shrink-0 rounded-full" /> : <span className="h-9 w-9 shrink-0 rounded-full bg-line" aria-hidden="true" />}
+        {coin?.icon ? <img src={coin.icon} alt="" className="h-10 w-10 shrink-0 rounded-full ring-1 ring-line-2" /> : <span className="h-9 w-9 shrink-0 rounded-full bg-line" aria-hidden="true" />}
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h1 className="font-display-md text-[20px] leading-none text-chrome">${coin?.symbol || "…"}</h1>
@@ -243,29 +249,44 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
           )}
         </div>
       </div>
-      <div className="font-mono text-[22px] text-chrome">{price !== undefined ? fmtPrice(price) : "…"}</div>
+      <PriceTick price={price} />
       <div className="flex gap-1.5">
         {moves.map(([label, v]) => (
-          <span key={label} className="rounded-[4px] bg-panel-2 px-2 py-1 font-mono text-[11.5px] font-semibold">
+          <span key={label} className={`rounded-full border px-2.5 py-0.5 font-mono text-[11.5px] font-semibold ${v === undefined ? "border-line" : v >= 0 ? "border-up/25 bg-up/[0.05]" : "border-down/25 bg-down/[0.05]"}`}>
             <span className="text-muted">{label} </span>
             <span className={v === undefined ? "text-muted" : v >= 0 ? "text-up" : "text-down"}>{v === undefined ? "—" : pct(v)}</span>
           </span>
         ))}
       </div>
       <dl className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[13px]">
-        <Stat label="MCap" value={mcap !== undefined ? fmtCompact(mcap) : "—"} />
-        <Stat label="Liq" value={liquidity !== undefined ? fmtCompact(liquidity) : "—"} />
-        <Stat label="Vol 24h" value={stats?.volume24h !== undefined ? fmtCompact(stats.volume24h) : "—"} />
+        <Stat label="Market cap" value={mcap !== undefined ? fmtCompact(mcap) : "—"} />
+        <Stat label="Pool money" value={liquidity !== undefined ? fmtCompact(liquidity) : "—"} />
+        <Stat label="Volume 24h" value={stats?.volume24h !== undefined ? fmtCompact(stats.volume24h) : "—"} />
         <Stat label="Age" value={stats?.createdAt ? ago(now, stats.createdAt) : "—"} />
       </dl>
     </section>
   );
 }
 
+/** The live price: it flashes green or red for a moment each time it moves (motion stops with "reduce motion"). */
+function PriceTick({ price }: { price?: number }) {
+  const [last, setLast] = useState(price);
+  const [tick, setTick] = useState<{ dir: "up" | "down" | null; n: number }>({ dir: null, n: 0 });
+  if (price !== last) {
+    setLast(price);
+    if (price !== undefined && last !== undefined) setTick((t) => ({ dir: price > last ? "up" : "down", n: t.n + 1 }));
+  }
+  return (
+    <div key={tick.n} className={`font-mono text-[24px] font-semibold tracking-[-0.01em] text-bright ${tick.dir === "up" ? "price-tick-up" : tick.dir === "down" ? "price-tick-down" : ""}`}>
+      {price !== undefined ? fmtPrice(price) : "…"}
+    </div>
+  );
+}
+
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline gap-1.5">
-      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</dt>
+      <dt className="font-sans text-[12px] text-muted">{label}</dt>
       <dd className="font-semibold text-chrome">{value}</dd>
     </div>
   );
@@ -280,7 +301,7 @@ function Flow({ stats }: { stats: PoolStats }) {
   const share = (buys / total) * 100;
   return (
     <section aria-label="Last 24 hours" className="mt-3 rounded-xl border border-line p-4">
-      <p className="text-[10.5px] uppercase tracking-[0.14em] text-dim">Last 24 hours</p>
+      <p className="text-[12px] font-medium text-muted">Last 24 hours</p>
       <div className="mt-2 flex justify-between font-mono text-[12px]">
         <span className="text-up">{buys.toLocaleString("en-US")} buys</span>
         <span className="text-down">{sells.toLocaleString("en-US")} sells</span>
@@ -294,7 +315,7 @@ function Flow({ stats }: { stats: PoolStats }) {
 }
 
 type Tab = "trades" | "holders" | "details";
-const th = "px-2 py-1.5 text-[10.5px] font-normal uppercase tracking-[0.12em] text-dim";
+const th = "px-2 py-1.5 font-sans text-[11.5px] font-normal text-dim";
 const td = "px-2 py-1.5 text-[12px]";
 
 function Desk({
@@ -352,7 +373,7 @@ function Desk({
               type="button"
               aria-selected={tab === t}
               onClick={() => setTab(t)}
-              className={`shrink-0 rounded-[4px] px-3 py-1 text-[12px] transition-colors ${tab === t ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`}
+              className={`relative shrink-0 rounded-[4px] px-3 py-1 text-[12px] transition-colors ${tab === t ? "bg-panel-2 text-chrome after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-signal after:shadow-[0_0_8px_var(--signal)]" : "text-muted hover:text-chrome"}`}
             >
               {label}
               {t === "trades" && <span className="ml-1.5 font-mono text-dim">{trades.length}</span>}
@@ -378,7 +399,13 @@ function Desk({
                 ★ only
               </label>
             )}
-            <span className="hidden text-dim sm:inline">Updates live</span>
+            <span className="hidden items-center gap-1.5 text-dim sm:inline-flex">
+              <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+                <span className="absolute inset-0 animate-ping rounded-full bg-up opacity-60" />
+                <span className="relative h-1.5 w-1.5 rounded-full bg-up" />
+              </span>
+              Updates live
+            </span>
           </div>
         )}
       </div>

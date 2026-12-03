@@ -186,7 +186,7 @@ function Ticket(props: Venue) {
       <>
       <div className="mt-3">
         <div className="flex items-center justify-between">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-dim">
+          <p className="text-[12px] font-medium text-muted">
             {side === "buy" ? "Quick buy" : "Quick sell"} · {instant ? "one click" : "fills the box"}
           </p>
           <TradeSettingsButton side={side} />

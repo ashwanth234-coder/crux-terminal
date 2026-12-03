@@ -97,7 +97,7 @@ export function TradeSettingsButton({ side: ticketSide = "buy" }: { side?: "buy"
             ))}
           </div>
 
-          <p className="mt-3 text-[11px] uppercase tracking-[0.14em] text-dim">{side === "buy" ? "Buy" : "Sell"} slippage</p>
+          <p className="mt-3 text-[12px] font-medium text-muted">{side === "buy" ? "Buy" : "Sell"} slippage</p>
           <div className="mt-1.5 grid grid-cols-6 gap-1">
             {CHOICES.map((c) => (
               <button
@@ -142,7 +142,7 @@ export function TradeSettingsButton({ side: ticketSide = "buy" }: { side?: "buy"
             {custom && !customValid && `Between ${MIN_SLIPPAGE_BPS / 100}% and ${MAX_SLIPPAGE_BPS / 100}%.`}
           </p>
 
-          <p className="mt-3 text-[11px] uppercase tracking-[0.14em] text-dim">{side === "buy" ? "Quick buy sizes (USDC)" : "Quick sell sizes (% of bag)"}</p>
+          <p className="mt-3 text-[12px] font-medium text-muted">{side === "buy" ? "Quick buy sizes (USDC)" : "Quick sell sizes (% of bag)"}</p>
           <div className="mt-1.5 grid grid-cols-4 gap-1">
             {presets.map((v, i) => (
               <label key={i} className="flex items-center rounded-[4px] border border-line-2 bg-void/60 px-1.5 focus-within:border-chrome/50">

@@ -6,17 +6,8 @@ import { useId, useState, type ReactNode } from "react";
 import { formatUnits, parseUnits, type Address, type Hex } from "viem";
 import { KineticLoader } from "@/components/ui/Modal";
 import { ArrowUpRight, buttonClass } from "@/components/ui/Button";
-import { Logo } from "@/components/site/Logo";
 import { LaunchTokenButton } from "@/components/launch/LaunchTokenButton";
-import { SiteNav } from "@/components/site/SiteNav";
-import { MobileSearch, TokenSearch } from "@/components/site/TokenSearch";
-import { CommandButton } from "@/components/command/CommandBar";
-import { WalletChip } from "@/components/terminal/WalletChip";
-import { AccountButton } from "@/components/account/AccountButton";
-import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
-import { ThemeToggle } from "@/components/site/ThemeToggle";
-import { SoundToggle } from "@/components/site/SoundToggle";
-import { StatusTag } from "@/components/ui/StatusTag";
+import { AppHeader } from "@/components/site/AppHeader";
 import { useLiveLaunch, useNow, useSimulatedLaunch, type PreviewParams } from "@/hooks/useLaunchAuction";
 import { TESTNET_EXPLORER } from "@/lib/chains";
 import { FACTORY } from "@/lib/intents";
@@ -106,35 +97,7 @@ function SimulatedLaunch({ params }: { params: PreviewParams }) {
 export function Shell({ mode, children }: { mode: LaunchModel["mode"] | null; children: ReactNode }) {
   return (
     <div className="min-h-svh">
-      <header className="border-b border-line">
-        <div className="mx-auto flex h-16 max-w-[1760px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
-          <div className="flex shrink-0 items-center gap-6 sm:gap-10">
-            <span className="flex items-center gap-3">
-              <Link href="/" aria-label="Crux home" className="shrink-0">
-                <Logo />
-              </Link>
-              {mode && <StatusTag status={mode === "simulated" ? "demo" : IS_TESTNET ? "testnet" : "live"} className="hidden sm:inline-flex" />}
-            </span>
-            <nav aria-label="Primary" className="hidden min-[1440px]:block">
-              <SiteNav variant="inline" hide={["Docs"]} />
-            </nav>
-          </div>
-          <div className="flex min-w-0 items-center gap-3">
-            <TokenSearch className="hidden w-[220px] min-w-[140px] shrink md:block" />
-            <MobileSearch className="md:hidden" />
-            <CommandButton className="hidden sm:inline-flex" />
-            <LanguageSwitcher compact className="hidden md:flex" />
-            <ThemeToggle />
-            <SoundToggle className="hidden md:grid" />
-            <AccountButton />
-            <WalletChip variant="header" />
-          </div>
-        </div>
-        {/* Below lg the routes sit on their own slim row, scrolling sideways if they must */}
-        <nav aria-label="Primary" className="overflow-x-auto border-t border-line px-4 sm:px-8 min-[1440px]:hidden">
-          <SiteNav variant="inline" />
-        </nav>
-      </header>
+      <AppHeader status={mode ? (mode === "simulated" ? "demo" : IS_TESTNET ? "testnet" : "live") : null} />
       <main className="mx-auto max-w-[1180px] px-4 pb-24 pt-8 sm:px-8 sm:pt-12">{children}</main>
     </div>
   );

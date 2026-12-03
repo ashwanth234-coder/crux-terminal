@@ -118,7 +118,7 @@ export function HolderMap({ chain, coin, accountUrl }: { chain: CheckChain; coin
         )}
         <li className="text-dim">{"Shows the biggest holders only; wallets linked by who funded them aren't traced yet."}</li>
       </ul>
-      <p className="mt-3 text-[10px] uppercase tracking-[0.14em] text-dim">Biggest wallets · ★ to save</p>
+      <p className="mt-3 text-[12px] font-medium text-muted">Biggest wallets · ★ to save</p>
       <ol className="mt-1 space-y-0.5 font-mono text-[11.5px]">
         {holders
           .filter((h) => h.kind !== "pool")

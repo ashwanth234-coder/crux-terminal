@@ -59,7 +59,7 @@ function Trigger({ label, value, onChange, price, range, tone, from = "from now"
   const slid = Math.min(range.max, Math.max(range.min, Math.round(away ?? range.start)));
   return (
     <div className="mt-3">
-      <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-dim">
+      <div className="flex items-center justify-between text-[12px] font-medium text-muted">
         <span>{label}</span>
         {away !== null && <span className={`font-mono normal-case tracking-normal ${away >= 0 ? "text-up" : "text-down"}`}>{`${away >= 0 ? "+" : ""}${away.toFixed(1)}% ${from}`}</span>}
       </div>
@@ -274,7 +274,7 @@ export function CoinOrderForm({
         </label>
       ) : (
         <div className="mt-3">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-dim">How much of your ${symbol}</p>
+          <p className="text-[12px] font-medium text-muted">How much of your ${symbol}</p>
           <div className="mt-1.5 grid grid-cols-4 gap-1.5">
             {[25, 50, 75, 100].map((p) => (
               <button key={p} type="button" onClick={() => setPct(p)} className={`h-8 rounded-md border font-mono text-[12px] ${pct === p ? "border-down/70 text-down" : "border-line-2 text-muted hover:text-chrome"}`}>
@@ -292,7 +292,7 @@ export function CoinOrderForm({
 
       {kind === "trailing" ? (
         <div className="mt-3">
-          <p className="text-[11px] uppercase tracking-[0.14em] text-dim">Sell when it falls this far from its high</p>
+          <p className="text-[12px] font-medium text-muted">Sell when it falls this far from its high</p>
           <div className="mt-1.5 grid grid-cols-4 gap-1.5">
             {TRAILS.map((t) => (
               <button key={t} type="button" onClick={() => setTrail(t)} className={`h-8 rounded-md border font-mono text-[12px] ${trail === t ? "border-down/70 text-down" : "border-line-2 text-muted hover:text-chrome"}`}>
@@ -322,7 +322,7 @@ export function CoinOrderForm({
           </label>
           {thenTp && (
             <>
-              <div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-[0.14em] text-dim">
+              <div className="mt-2 flex items-center justify-between text-[12px] font-medium text-muted">
                 <span>Sell when it&rsquo;s up</span>
                 <span className="font-mono normal-case tracking-normal text-up">
                   +{tpPct}% from the dip price{tp ? ` · ${atPrice(tp * (1 + tpPct / 100), supply)}` : ""}
@@ -365,6 +365,7 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
   const supply = useCoinSupply();
   const price = useLivePrice();
   const { entryOf } = usePositions();
+  const [past, setPast] = useState(false);
   const mine = (orders ?? []).filter((o) => o.coin.toLowerCase() === coin.toLowerCase());
   if (mine.length === 0) return null;
   // The live take profit / stop loss track, from what the login paid (when Crux recorded the buy).
@@ -373,7 +374,11 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
   const entry = entryOf(chain, mine[0].coin, decimals);
   const live = (o: CoinOrderView) => o.status === "open" || o.status === "firing" || o.status === "waiting";
   const open = mine.filter(live);
-  const done = mine.filter((o) => !live(o)).slice(0, 4);
+  // Fills stay in view; cancelled and failed ones fold under "Past orders" (founder 2026-12-03: the list was noise).
+  const ended = mine.filter((o) => !live(o));
+  const filled = ended.filter((o) => o.status === "filled").slice(0, 2);
+  const rest = ended.filter((o) => o.status !== "filled").slice(0, 6);
+  const done = [...filled, ...(past ? rest : [])];
   const what = (o: CoinOrderView) =>
     o.kind === "dip"
       ? `$${(Number(BigInt(o.amount)) / 10 ** cashDecimals).toFixed(2)}`
@@ -390,7 +395,16 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
           : `at ${atPrice(o.trigger ?? 0, supply)}`;
   return (
     <section className="mt-3 rounded-xl border border-line bg-panel p-4">
-      <p className="text-[11px] uppercase tracking-[0.14em] text-dim">Your orders</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-[12.5px] font-medium text-chrome">
+          Your orders{open.length > 0 && <span className="ml-1.5 font-mono text-[11px] text-up">{open.length} open</span>}
+        </p>
+        {rest.length > 0 && (
+          <button type="button" onClick={() => setPast((v) => !v)} className="text-[11.5px] text-dim underline decoration-line-2 hover:text-chrome">
+            {past ? "Hide past orders" : `Past orders (${rest.length})`}
+          </button>
+        )}
+      </div>
       <ExitTrackBar className="mt-3" entry={entry} price={price} {...exits} />
       <ul className="mt-2 flex flex-col gap-2">
         {open.map((o) => (
@@ -407,6 +421,7 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
             )}
           </li>
         ))}
+        {open.length === 0 && done.length === 0 && <li className="text-[12px] text-dim">No open orders on this coin.</li>}
         {done.map((o) => (
           <li key={o.id} className="text-[11.5px] text-dim">
             {KIND_WORDS[o.kind]} {what(o)} ·{" "}

@@ -325,6 +325,25 @@ a {
   animation: crux-think 1.3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
+/* A coin page's live price: a quick flash in the move's colour, then back to white. */
+.price-tick-up {
+  animation: price-tick-up 0.9s ease-out;
+}
+.price-tick-down {
+  animation: price-tick-down 0.9s ease-out;
+}
+@keyframes price-tick-up {
+  0% {
+    color: var(--up);
+    text-shadow: 0 0 18px color-mix(in srgb, var(--up) 60%, transparent);
+  }
+}
+@keyframes price-tick-down {
+  0% {
+    color: var(--down);
+    text-shadow: 0 0 18px color-mix(in srgb, var(--down) 60%, transparent);
+  }
+}
 /* The landing page's account core: a slow orange-gold light running round its border. */
 .account-core {
   background: conic-gradient(from var(--core-turn, 0deg), rgba(255, 85, 0, 0.9), rgba(255, 184, 0, 0.55), rgba(255, 85, 0, 0.12) 40%, rgba(255, 85, 0, 0.12) 60%, rgba(255, 85, 0, 0.9));
