@@ -15,6 +15,7 @@ import { WalletChip } from "@/components/terminal/WalletChip";
 import { AccountButton } from "@/components/account/AccountButton";
 import { LanguageSwitcher } from "@/components/site/LanguageSwitcher";
 import { ThemeToggle } from "@/components/site/ThemeToggle";
+import { SoundToggle } from "@/components/site/SoundToggle";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { useLiveLaunch, useNow, useSimulatedLaunch, type PreviewParams } from "@/hooks/useLaunchAuction";
 import { TESTNET_EXPLORER } from "@/lib/chains";
@@ -124,6 +125,7 @@ export function Shell({ mode, children }: { mode: LaunchModel["mode"] | null; ch
             <CommandButton className="hidden sm:inline-flex" />
             <LanguageSwitcher compact className="hidden md:flex" />
             <ThemeToggle />
+            <SoundToggle className="hidden md:grid" />
             <AccountButton />
             <WalletChip variant="header" />
           </div>
