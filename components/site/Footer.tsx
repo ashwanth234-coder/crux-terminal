@@ -69,7 +69,6 @@ export function Footer() {
           orange with a soft glow; the whole line fades into the dark at the bottom edge. As it scrolls in it rises and the
           mark turns once into place (CSS scroll timeline; still with "reduce motion" or where unsupported). */}
       <div className="relative isolate overflow-hidden border-t border-line bg-void" aria-hidden="true">
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-full bg-[radial-gradient(55%_70%_at_50%_100%,rgba(255,85,0,0.16),transparent_70%)]" />
         <div className="wordmark-rise mx-auto max-w-[1440px] px-4 pt-4 sm:px-8 lg:px-12">
           <div
             className="flex translate-y-[8%] items-baseline gap-[0.05em] pt-[0.22em] font-display font-bold leading-[0.78] tracking-[-0.05em] text-chrome"
@@ -77,8 +76,6 @@ export function Footer() {
           >
             <span className="bg-[linear-gradient(to_bottom,var(--color-chrome)_30%,transparent_96%)] bg-clip-text text-transparent">CRU</span>
             <span className="relative shrink-0" style={{ width: "0.74em", height: "0.74em" }}>
-              {/* Its glow: a soft orange light behind the mark (a filter on the mark left a dark box). */}
-              <span className="pointer-events-none absolute -inset-[25%] rounded-full bg-[radial-gradient(closest-side,rgba(255,85,0,0.45),rgba(255,85,0,0.12)_55%,transparent)]" />
             <svg viewBox="0 0 24 24" className="wordmark-turn relative h-full w-full">
               <path d={CRUX_MARK_PATH} fillRule="evenodd" fill="#ff5500" />
             </svg>
