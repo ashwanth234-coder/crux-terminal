@@ -77,7 +77,6 @@ export function OnBase() {
     <Chapter
       id="safety"
       title="Safe from your first trade."
-      intro="Every part of Crux protects you: the coins you buy are checked, nothing trades without your yes, and every coin launched here is fair from the first second."
     >
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {PARTS.map((p) => (
