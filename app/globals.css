@@ -379,6 +379,41 @@ a {
     transform: none;
   }
 }
+/* The footer's CRUX: rises and lights up as it scrolls in; its X turns once into place. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .wordmark-rise {
+      animation: wordmark-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    .wordmark-turn {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: wordmark-turn linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 50%;
+    }
+  }
+}
+@keyframes wordmark-rise {
+  from {
+    transform: translateY(30%);
+    opacity: 0.2;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes wordmark-turn {
+  from {
+    transform: rotate(-90deg) scale(0.85);
+  }
+  to {
+    transform: none;
+  }
+}
 /* A big number in the brand's light: white into orange. */
 .text-ember {
   background: linear-gradient(180deg, var(--color-chrome) 30%, #ff8a4c 100%);

@@ -65,18 +65,54 @@ export function Footer() {
         </p>
       </div>
 
-      {/* The sign-off: CRUX, edge to edge, on the brand orange. SVG text stretched to the full width at any screen size. */}
-      <div className="bg-signal px-[3vw] pb-[2vw] pt-[3vw]" aria-hidden="true">
-        <svg viewBox="0 0 1000 300" className="block w-full" role="presentation">
+      {/* The sign-off (founder 2026-12-03): CRUX, edge to edge, on the dark page: white letters burning into orange and
+          sinking below the bottom edge, the X in the brand orange like the logo. As it scrolls in, the letters rise and
+          light up and the X turns once (CSS scroll timeline; still with "reduce motion" or where unsupported). */}
+      <div className="relative overflow-hidden border-t border-line px-[3vw] pt-[4vw]" aria-hidden="true">
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-full bg-[radial-gradient(60%_80%_at_50%_100%,rgba(255,85,0,0.22),transparent_70%)]" />
+        <span className="pointer-events-none absolute bottom-0 right-[6vw] h-[70%] w-[30vw] bg-[radial-gradient(closest-side,rgba(255,85,0,0.28),transparent)]" />
+        <svg viewBox="0 0 1000 236" className="wordmark-rise relative block w-full overflow-visible" role="presentation">
+          <defs>
+            <linearGradient id="wordmark-ember" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--color-chrome)" stopOpacity="0.95" />
+              <stop offset="0.5" stopColor="#ffb27a" stopOpacity="0.7" />
+              <stop offset="0.82" stopColor="#ff5500" stopOpacity="0.35" />
+              <stop offset="1" stopColor="#ff5500" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id="wordmark-x" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#ffb27a" />
+              <stop offset="0.45" stopColor="#ff5500" />
+              <stop offset="1" stopColor="#ff5500" stopOpacity="0.15" />
+            </linearGradient>
+            <filter id="wordmark-glow" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="10" result="b" />
+              <feMerge>
+                <feMergeNode in="b" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
           <text
             x="0"
-            y="268"
-            textLength="1000"
+            y="272"
+            textLength="728"
             lengthAdjust="spacingAndGlyphs"
-            fill="var(--on-signal, #000)"
+            fill="url(#wordmark-ember)"
             style={{ fontFamily: "var(--font-sans)", fontWeight: 800, fontSize: 370, letterSpacing: "-0.02em" }}
           >
-            CRUX
+            CRU
+          </text>
+          <text
+            className="wordmark-turn"
+            x="748"
+            y="272"
+            textLength="252"
+            lengthAdjust="spacingAndGlyphs"
+            fill="url(#wordmark-x)"
+            filter="url(#wordmark-glow)"
+            style={{ fontFamily: "var(--font-sans)", fontWeight: 800, fontSize: 370 }}
+          >
+            X
           </text>
         </svg>
       </div>
