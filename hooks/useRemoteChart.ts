@@ -56,7 +56,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
   // take minutes on the server: asked again every 10 s until it's ready; a coin still on its curve every 30 s.
   const launch = useQuery({
     queryKey: ["launch-history", coin?.network, coin?.token],
-    // Solana (pump.fun) and BNB Chain (four.meme, flap.sh) coins: their launch curves, before the market data sites saw them.
+    // Solana (pump.fun, LetsBonk / LaunchLab, Meteora's curve for Bags and the like…) and BNB Chain (four.meme, flap.sh) coins: their launch curves, before the market data sites saw them.
     enabled: coin?.network === "solana" || coin?.network === "bsc",
     staleTime: 10_000,
     queryFn: () => relay<LaunchHistory>("/v1/launch-history", { chain: coin!.network, coin: coin!.token }),
