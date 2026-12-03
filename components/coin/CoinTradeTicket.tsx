@@ -136,7 +136,8 @@ function Ticket(props: Venue) {
               setOrderType("market");
             });
           }}
-          className={`h-8 flex-1 rounded-[4px] border text-[13px] ${shownSide === s ? (s === "buy" ? "border-up/60 text-up" : "border-down/60 text-down") : "border-line-2 text-muted"}`}
+          // Neutral (the picked side brighter), green / red under the pointer.
+          className={`h-8 flex-1 rounded-[4px] border text-[13px] font-semibold transition-colors ${shownSide === s ? "border-line-2 bg-panel-2 text-chrome" : "border-line text-muted"} ${s === "buy" ? "hover:border-up hover:bg-up/15 hover:text-up" : "hover:border-down hover:bg-down/15 hover:text-down"}`}
         >
           {s === "buy" ? "Buy" : "Sell"}
         </button>
@@ -199,7 +200,7 @@ function Ticket(props: Venue) {
                   disabled={v.busy || earlyBlocked || (v.cash !== null && v.cash < d)}
                   onPointerEnter={() => v.prepare("buy", BigInt(Math.round(d * 1e6)), bps)}
                   onClick={() => (instant ? safeBuy(d, bps) : setAmount(String(d)))}
-                  className="h-9 rounded-lg border border-up/40 font-mono text-[12.5px] text-up transition-colors hover:border-up hover:bg-up/[0.06] disabled:opacity-35"
+                  className="h-9 rounded-lg border border-line-2 font-mono text-[12.5px] font-semibold text-chrome transition-colors enabled:hover:border-up enabled:hover:bg-up/15 enabled:hover:text-up disabled:opacity-35"
                 >
                   ${d}
                 </button>
@@ -212,7 +213,7 @@ function Ticket(props: Venue) {
                   onPointerEnter={() => v.held > BigInt(0) && v.prepare("sell", pct(p), bps)}
                   onClick={() => (instant ? v.sell(pct(p), bps) : setAmount(String(p >= 100 ? heldCoins : (heldCoins * p) / 100)))}
                   title={heldUsd !== null && heldUsd > 0 ? `Sell ${p >= 100 ? "all" : `${p}%`}: about ${usdShort((heldUsd * Math.min(p, 100)) / 100)} before fees` : undefined}
-                  className="flex h-11 flex-col items-center justify-center rounded-lg border border-down/40 font-mono text-[12.5px] leading-tight text-down transition-colors hover:border-down hover:bg-down/[0.06] disabled:opacity-35"
+                  className="flex h-11 flex-col items-center justify-center rounded-lg border border-line-2 font-mono text-[12.5px] font-semibold leading-tight text-chrome transition-colors enabled:hover:border-down enabled:hover:bg-down/15 enabled:hover:text-down disabled:opacity-35"
                 >
                   {p >= 100 ? "All" : `${p}%`}
                   {/* What it brings in at today's price, before fees and price impact. */}
@@ -272,7 +273,8 @@ function Ticket(props: Venue) {
           if (side === "buy") safeBuy(n, bps);
           else if (sellUnits !== null) v.sell(sellUnits, bps);
         }}
-        className={`${buttonClass("primary", "md", "rounded-lg")} mt-3 w-full ${side === "sell" ? "!bg-down !text-void hover:!bg-down/90" : ""}`}
+        // Neutral until the pointer is on it: green to buy, red to sell (founder 2026-12-03).
+        className={`mt-3 h-11 w-full rounded-lg border border-line-2 bg-panel-2 text-[14px] font-semibold text-chrome transition-colors disabled:opacity-40 ${side === "sell" ? "enabled:hover:border-down enabled:hover:bg-down enabled:hover:text-void" : "enabled:hover:border-up enabled:hover:bg-up enabled:hover:text-void"}`}
       >
         {side === "buy" ? `Buy $${v.symbol}` : `Sell $${v.symbol}`}
       </button>
@@ -323,7 +325,9 @@ function Result({ r, receipt, testRun }: { r: { kind: string; label?: string; me
   if (r.kind !== "done") return null;
   return (
     <p className="rounded-lg border border-up/40 px-3 py-2 text-[13px] text-up">
-      {r.side === "buy" ? "Bought" : "Sold"} in {((r.ms ?? 0) / 1000).toFixed(1)} s<span className="text-muted">{r.confirmed ? " · confirmed ✓" : " · confirming…"}</span>
+      {/* Just what happened (founder 2026-12-03: "only bought or sold, no need for secs"). */}
+      {r.side === "buy" ? "Bought" : "Sold"}
+      <span className="text-muted">{r.confirmed ? " · confirmed ✓" : " · confirming…"}</span>
       {testRun && <span className="text-muted"> · test run: your test USDC comes back</span>}
       {receipt && (
         <>

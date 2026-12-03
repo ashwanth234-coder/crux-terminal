@@ -7,14 +7,17 @@ import type { CoinTrade } from "./coinMarket.ts";
  *   - Top 10: the share the 10 biggest ordinary wallets hold (pools and locked contracts left out).
  *   - Dev: the creator's share (its holder row, else the market site's own figure).
  *   - Snipers: wallets (not the creator) that bought in the first seconds of trading, and how much of the supply they
- *     bought. Only when the trades Crux has reach back to the start.
+ *     STILL HOLD (their rows in the holder list, else what they bought less what they sold). Only when the trades Crux
+ *     has reach back to the start. (It used to add up everything they bought: bots buying, selling and buying again in
+ *     those seconds came to more than the whole supply, and a busy pump.fun launch read "100%", 2026-12-03.)
  *   - Bundled: many wallets holding nearly the same amount (lib/holderMap findBundle).
  *   - Liquidity: whether the pool's money is locked.
  */
 export type SafetyStrip = {
   top10?: number;
   dev?: number;
-  snipers?: { wallets: number; pct: number };
+  /** `among`: how many of the biggest holders `pct` was read from (the rest of the snipers' coins aren't counted); none: from trades. */
+  snipers?: { wallets: number; pct: number; among?: number };
   bundle?: { wallets: number; pct: number };
   liquidity?: Liquidity;
 };
@@ -29,16 +32,38 @@ const REACH_MS = 60_000;
 
 export const top10Of = (holders: MapHolder[]) => holders.filter((h) => h.kind !== "pool").slice(0, 10).reduce((s, h) => s + h.pct, 0);
 
-/** Pure. Null when the trades don't reach back to the start, or there's no supply to measure against. */
-export function snipersOf(trades: readonly CoinTrade[], startedAt: number | undefined, supply: number, creator?: string | null): SafetyStrip["snipers"] | null {
+/**
+ * Pure. The wallets that bought in the first seconds and the share of the supply they still hold: from `holders` when
+ * known, else their buys less their sells across `trades`. Null when the trades don't reach back to the start, or
+ * there's no supply to measure against.
+ */
+export function snipersOf(
+  trades: readonly CoinTrade[],
+  startedAt: number | undefined,
+  supply: number,
+  creator?: string | null,
+  holders?: readonly MapHolder[] | null,
+): SafetyStrip["snipers"] | null {
   if (!trades.length || !(supply > 0)) return null;
-  const first = Math.min(...trades.map((t) => t.time));
+  let first = Infinity;
+  for (const t of trades) if (t.time < first) first = t.time;
   if (startedAt !== undefined && first > startedAt + REACH_MS) return null;
   const dev = creator?.toLowerCase();
-  const early = trades.filter((t) => t.side === "buy" && t.time <= first + SNIPE_WINDOW_MS && t.trader && t.trader.toLowerCase() !== dev);
-  const wallets = new Set(early.map((t) => t.trader.toLowerCase()));
-  const bought = early.reduce((s, t) => s + t.amount, 0);
-  return { wallets: wallets.size, pct: Math.min(100, (bought / supply) * 100) };
+  const wallets = new Set(trades.filter((t) => t.side === "buy" && t.time <= first + SNIPE_WINDOW_MS && t.trader && t.trader.toLowerCase() !== dev).map((t) => t.trader.toLowerCase()));
+  if (wallets.size === 0) return { wallets: 0, pct: 0 };
+  if (holders?.length) {
+    const held = holders.filter((h) => h.kind !== "pool" && wallets.has(h.owner.toLowerCase())).reduce((s, h) => s + h.pct, 0);
+    return { wallets: wallets.size, pct: Math.min(100, held), among: holders.length };
+  }
+  const net = new Map<string, number>();
+  for (const t of trades) {
+    const w = t.trader?.toLowerCase();
+    if (!w || !wallets.has(w)) continue;
+    net.set(w, (net.get(w) ?? 0) + (t.side === "buy" ? t.amount : -t.amount));
+  }
+  let held = 0;
+  for (const v of net.values()) if (v > 0) held += v;
+  return { wallets: wallets.size, pct: Math.min(100, (held / supply) * 100) };
 }
 
 export function stripOf(o: {
@@ -56,7 +81,7 @@ export function stripOf(o: {
   return {
     top10: h ? top10Of(h) : undefined,
     dev: devRow?.pct ?? o.devPct,
-    snipers: snipersOf(o.trades, o.startedAt, o.supply, o.creator) ?? undefined,
+    snipers: snipersOf(o.trades, o.startedAt, o.supply, o.creator, h) ?? undefined,
     bundle: h ? (b ? { wallets: b.wallets.length, pct: b.pct } : { wallets: 0, pct: 0 }) : undefined,
     liquidity: o.liquidity,
   };

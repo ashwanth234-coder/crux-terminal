@@ -54,21 +54,38 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
     const l = launch.data && !launch.data.loading && !launch.data.none ? launch.data.trades : [];
     return l.length ? [...trades, ...l] : trades;
   }, [trades, launch.data]);
-  const s = useMemo(
-    () => stripOf({ holders: holders.data, devPct: own.data?.devPct, trades: all, startedAt, supply, creator, liquidity: own.data?.liquidity }),
-    [holders.data, own.data, all, startedAt, supply, creator],
+  // A coin that launched on pump.fun (its launch history says so) and left the curve: its pool shares are burned, so
+  // its money can't be pulled. (Only coins whose address ends in "pump" were known before: $PQC showed "—", 2026-12-03.)
+  const pumpLaunched = launch.data?.source === "pump.fun";
+  const ownLiquidity = own.data?.liquidity;
+  const liquidity = useMemo<Liquidity | undefined>(
+    () => ownLiquidity ?? (pumpLaunched ? { kind: "locked", why: "pump.fun coin: its pool money can't be pulled by anyone" } : undefined),
+    [ownLiquidity, pumpLaunched],
   );
+  const s = useMemo(
+    () => stripOf({ holders: holders.data, devPct: own.data?.devPct, trades: all, startedAt, supply, creator, liquidity }),
+    [holders.data, own.data, all, startedAt, supply, creator, liquidity],
+  );
+  const sn = s.snipers;
   const p = (v: number) => `${v >= 10 ? v.toFixed(0) : v.toFixed(1)}%`;
   const liq = s.liquidity;
   return (
-    <dl aria-label="Who holds this coin" className="flex flex-wrap gap-x-4 gap-y-1 border-b border-line px-4 py-2 font-mono text-[11.5px] sm:px-5">
+    <dl aria-label="Who holds this coin" className="flex flex-wrap gap-x-5 gap-y-1 border-b border-line px-4 py-2 font-mono text-[12.5px] sm:px-5">
       <Item label="Top 10" title="How much the 10 biggest wallets hold (pools left out)" value={s.top10 !== undefined ? p(s.top10) : "—"} risky={(s.top10 ?? 0) >= RISKY.top10} />
       <Item label="Dev" title="How much the coin's creator still holds" value={s.dev !== undefined ? p(s.dev) : "—"} risky={(s.dev ?? 0) >= RISKY.dev} />
       <Item
         label="Snipers"
-        title="Wallets that bought in the first 15 seconds of trading, and how much of the coin they bought"
-        value={s.snipers ? (s.snipers.wallets ? `${p(s.snipers.pct)} · ${s.snipers.wallets}` : "none") : "—"}
-        risky={(s.snipers?.pct ?? 0) >= RISKY.snipers}
+        title={
+          !sn
+            ? "Wallets that bought in the first 15 seconds of trading: not known for this coin"
+            : !sn.wallets
+              ? "No wallet bought in the first 15 seconds of trading"
+              : sn.among !== undefined
+                ? `${sn.wallets} wallets bought in the first 15 seconds of trading. Among the ${sn.among} biggest holders now, they hold ${p(sn.pct)} of the coin (smaller holdings aren't counted).`
+                : `${sn.wallets} wallets bought in the first 15 seconds of trading, and still hold about ${p(sn.pct)} of the coin (what they bought less what they sold).`
+        }
+        value={!sn ? "—" : !sn.wallets ? "none" : sn.among !== undefined && sn.pct < 0.05 ? `${sn.wallets} · none in top ${sn.among}` : `${sn.wallets} · hold ${p(sn.pct)}`}
+        risky={(sn?.pct ?? 0) >= RISKY.snipers}
       />
       <Item
         label="Bundled"
@@ -89,8 +106,8 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
 function Item({ label, value, title, risky }: { label: string; value: string; title: string; risky: boolean }) {
   return (
     <div className="flex items-baseline gap-1.5" title={title}>
-      <dt className="text-[10px] uppercase tracking-[0.14em] text-dim">{label}</dt>
-      <dd className={risky ? "text-signal" : "text-chrome"}>{value}</dd>
+      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</dt>
+      <dd className={`font-semibold ${risky ? "text-signal" : "text-chrome"}`}>{value}</dd>
     </div>
   );
 }

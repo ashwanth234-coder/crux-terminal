@@ -246,13 +246,13 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
       <div className="font-mono text-[22px] text-chrome">{price !== undefined ? fmtPrice(price) : "…"}</div>
       <div className="flex gap-1.5">
         {moves.map(([label, v]) => (
-          <span key={label} className="rounded-[4px] bg-panel-2 px-2 py-1 font-mono text-[11px]">
-            <span className="text-dim">{label} </span>
-            <span className={v === undefined ? "text-dim" : v >= 0 ? "text-up" : "text-down"}>{v === undefined ? "—" : pct(v)}</span>
+          <span key={label} className="rounded-[4px] bg-panel-2 px-2 py-1 font-mono text-[11.5px] font-semibold">
+            <span className="text-muted">{label} </span>
+            <span className={v === undefined ? "text-muted" : v >= 0 ? "text-up" : "text-down"}>{v === undefined ? "—" : pct(v)}</span>
           </span>
         ))}
       </div>
-      <dl className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[12px]">
+      <dl className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[13px]">
         <Stat label="MCap" value={mcap !== undefined ? fmtCompact(mcap) : "—"} />
         <Stat label="Liq" value={liquidity !== undefined ? fmtCompact(liquidity) : "—"} />
         <Stat label="Vol 24h" value={stats?.volume24h !== undefined ? fmtCompact(stats.volume24h) : "—"} />
@@ -265,8 +265,8 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline gap-1.5">
-      <dt className="text-[10px] uppercase tracking-[0.14em] text-dim">{label}</dt>
-      <dd className="text-chrome">{value}</dd>
+      <dt className="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-muted">{label}</dt>
+      <dd className="font-semibold text-chrome">{value}</dd>
     </div>
   );
 }
