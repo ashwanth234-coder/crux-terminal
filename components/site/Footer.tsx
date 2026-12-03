@@ -68,9 +68,9 @@ export function Footer() {
       {/* The sign-off (founder 2026-12-03): CRU in real, unstretched letters and the Crux mark itself as the X, in its
           orange with a soft glow; the whole line fades into the dark at the bottom edge. As it scrolls in it rises and the
           mark turns once into place (CSS scroll timeline; still with "reduce motion" or where unsupported). */}
-      <div className="relative overflow-hidden border-t border-line" aria-hidden="true">
+      <div className="relative isolate overflow-hidden border-t border-line bg-void" aria-hidden="true">
         <span className="pointer-events-none absolute inset-x-0 bottom-0 h-full bg-[radial-gradient(55%_70%_at_50%_100%,rgba(255,85,0,0.16),transparent_70%)]" />
-        <div className="wordmark-rise mx-auto max-w-[1440px] px-4 pt-14 sm:px-8 lg:px-12">
+        <div className="wordmark-rise mx-auto max-w-[1440px] px-4 pt-4 sm:px-8 lg:px-12">
           <div
             className="flex translate-y-[14%] items-baseline gap-[0.05em] pt-[0.22em] font-display font-bold leading-[0.78] tracking-[-0.05em] text-chrome [mask-image:linear-gradient(to_bottom,#000_35%,transparent_95%)]"
             style={{ fontSize: "clamp(5rem, 30vw, 29rem)" }}
