@@ -9,11 +9,12 @@ const svg = (children: ReactNode) => (
 );
 
 // What keeps a first-timer safe, in four short promises (each one is in the product today), with how it shows up.
-const PARTS: { title: string; body: string; how: string; icon: ReactNode }[] = [
+const PARTS: { title: string; body: string; how: string; where: string; icon: ReactNode }[] = [
   {
     title: "Checked before you buy.",
     body: "Every coin page and every Crux Desk scan checks the coin first: can it be sold, is there a tax, can more be printed.",
     how: "Any warning sign is shown before you buy",
+    where: "Terminal · Crux Desk",
     icon: svg(
       <>
         <path d="M12 3 4.5 6v5.5c0 4.5 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5 7.5-9.5V6L12 3Z" />
@@ -24,7 +25,8 @@ const PARTS: { title: string; body: string; how: string; icon: ReactNode }[] = [
   {
     title: "Nothing trades without you.",
     body: "Crux Desk shows you the plan, then waits. A trade only happens when you confirm it.",
-    how: "You see the coin, the amount and your exits first",
+    how: "You see the coin, amount and exits first",
+    where: "Crux Desk",
     icon: svg(
       <>
         <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
@@ -37,6 +39,7 @@ const PARTS: { title: string; body: string; how: string; icon: ReactNode }[] = [
     title: "Told when the creator sells.",
     body: "Hold a coin and Crux tells you the moment its creator sells. You decide what to do.",
     how: "An alert, never a sale made for you",
+    where: "Terminal",
     icon: svg(
       <>
         <path d="M6 9.5a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15.5 6 9.5Z" />
@@ -45,13 +48,17 @@ const PARTS: { title: string; body: string; how: string; icon: ReactNode }[] = [
     ),
   },
   {
-    title: "Know before you sell.",
-    body: "Sell buttons show about what each one brings in at today's price, before you tap.",
-    how: "The dollar amount is on each sell button",
+    title: "Fair from the first second.",
+    body: "Every coin launched on Crux has its market money locked forever and rules that can never change. Bots that rush in at the start pay more.",
+    how: "Its address ends in 5afe, so fakes are easy to spot",
+    where: "Launchpad",
     icon: svg(
       <>
-        <path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z" />
-        <circle cx="12" cy="12" r="2.8" />
+        <path d="M12 3v18" />
+        <path d="M5 7h14" />
+        <path d="m5 7-2.5 6a3 3 0 0 0 5 0L5 7Z" />
+        <path d="m19 7-2.5 6a3 3 0 0 0 5 0L19 7Z" />
+        <path d="M8 21h8" />
       </>,
     ),
   },
@@ -64,13 +71,13 @@ const FACTS = [
   { value: "24/7", label: "take profit and stop loss" },
 ];
 
-/** Built for first-timers (founder 2026-12-03): four safety promises, each with how it shows up, and the numbers. Green throughout: this is protection, set apart from the colourful account cards above. */
+/** Built for first-timers (founder 2026-12-03): four safety promises across the Terminal, Crux Desk and Launchpad, each with how it shows up and which part keeps it, and the numbers. Green throughout: this is protection, set apart from the colourful account cards above. */
 export function OnBase() {
   return (
     <Chapter
       id="safety"
       title="Safe from your first trade."
-      intro="Crux checks the coin, shows you the plan and waits for you. No surprises in what you buy or what you get back."
+      intro="Every part of Crux protects you: the coins you buy are checked, nothing trades without your yes, and every coin launched here is fair from the first second."
     >
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {PARTS.map((p) => (
@@ -80,8 +87,12 @@ export function OnBase() {
           >
             {/* A thin green light along the top edge, brighter on hover. */}
             <span aria-hidden="true" className="absolute inset-x-6 top-0 h-px bg-gradient-to-r from-transparent via-up/60 to-transparent opacity-60 transition-opacity duration-300 group-hover:opacity-100" />
-            <span className="grid h-11 w-11 place-items-center rounded-xl border border-up/35 bg-up/[0.08] text-up transition-shadow duration-300 group-hover:shadow-[0_0_20px_-4px_var(--up)]">
-              {p.icon}
+            <span className="flex items-center justify-between gap-3">
+              <span className="grid h-11 w-11 place-items-center rounded-xl border border-up/35 bg-up/[0.08] text-up transition-shadow duration-300 group-hover:shadow-[0_0_20px_-4px_var(--up)]">
+                {p.icon}
+              </span>
+              {/* Which part of Crux keeps this promise. */}
+              <span className="rounded-full border border-line-2 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{p.where}</span>
             </span>
             <h3 className="mt-5 text-[19px] font-semibold tracking-[-0.01em] text-bright">{p.title}</h3>
             <p className="mt-3 flex-1 text-[14.5px] leading-relaxed text-muted">{p.body}</p>
