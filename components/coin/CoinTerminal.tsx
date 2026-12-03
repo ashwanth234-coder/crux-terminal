@@ -1,5 +1,6 @@
 "use client";
 
+import { useCoinTab } from "@/hooks/useCoinTab";
 import { NotOfficial } from "@/components/ui/NotOfficial";
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { PaneHandle } from "@/components/pro/PaneHandle";
@@ -114,6 +115,8 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
   const mcap = coin?.mcap ?? s?.mcap;
   const supply = mcap !== undefined && readPrice ? Math.round(mcap / readPrice) : 0;
   const liveMcap = supply > 0 && price ? supply * price : mcap;
+  // The browser tab: the coin's logo, ticker and market cap, live (hooks/useCoinTab).
+  useCoinTab(coin?.symbol, liveMcap, coin?.icon, s?.change.h24 ?? coin?.change24h);
   const since = s?.createdAt ? Math.floor(s.createdAt / 1000) : 0;
   const auction = useMemo<AuctionV2>(
     () => ({

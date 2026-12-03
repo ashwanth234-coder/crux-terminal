@@ -47,7 +47,7 @@ export function Header() {
           <Link href="/" aria-label="Crux home" className="shrink-0">
             <Logo />
           </Link>
-          <StatusTag status={IS_TESTNET ? "testnet" : "live"} className="hidden sm:inline-flex" />
+          {IS_TESTNET && <StatusTag status="testnet" className="hidden sm:inline-flex" />}
         </div>
 
         <nav aria-label="Primary" className="hidden justify-self-center min-[1680px]:block">

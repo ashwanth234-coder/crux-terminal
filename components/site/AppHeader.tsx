@@ -77,7 +77,8 @@ export function AppHeader({ status, today = false, compact = false }: { status: 
           <Link href="/" aria-label="Crux home" className="shrink-0">
             <Logo />
           </Link>
-          {status && <StatusTag status={status} className="hidden sm:inline-flex" />}
+          {/* Live needs no tag (founder 2026-12-03); demo and testnet still say so. */}
+          {status && status !== "live" && <StatusTag status={status} className="hidden sm:inline-flex" />}
         </span>
         <nav aria-label="Primary" className="hidden min-[2000px]:block">
           <SiteNav variant="inline" hide={["Docs"]} />

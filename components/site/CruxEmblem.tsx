@@ -173,15 +173,7 @@ export function CruxEmblem({ className = "" }: { className?: string }) {
       onPointerCancel={onUp}
       className={`relative cursor-grab touch-none select-none active:cursor-grabbing [perspective:1100px] [--glow:0.2] [--speed:0] [--rx:0deg] [--ry:0deg] [--spin:0deg] [--trail:0deg] ${className}`}
     >
-      {/* The bloom behind the mark: wider and brighter as it spins. */}
-      <div
-        className="pointer-events-none absolute inset-[-12%] rounded-full"
-        style={{
-          background: "radial-gradient(closest-side, rgb(255 85 0 / 0.38), rgb(255 85 0 / 0.12) 45%, transparent 72%)",
-          opacity: "calc(0.55 + var(--glow) * 0.45)",
-          transform: "scale(calc(0.85 + var(--speed) * 0.3))",
-        }}
-      />
+      {/* No glow behind the mark (founder 2026-12-03): the orange stands on the dark by itself. */}
       <div data-stage className="absolute inset-0 [transform-style:preserve-3d] [transform:rotateX(var(--rx))_rotateY(var(--ry))] will-change-transform">
         <svg width="0" height="0" className="absolute">
           <defs>
@@ -195,9 +187,6 @@ export function CruxEmblem({ className = "" }: { className?: string }) {
               <stop offset="0.4" stopColor="#ffd0b0" stopOpacity="0.18" />
               <stop offset="1" stopColor="#fff" stopOpacity="0" />
             </radialGradient>
-            <filter id="crux-emblem-bloom" x="-40%" y="-40%" width="180%" height="180%">
-              <feGaussianBlur stdDeviation="1.2" />
-            </filter>
             <filter id="crux-emblem-trail" x="-40%" y="-40%" width="180%" height="180%">
               <feGaussianBlur stdDeviation="0.9" />
             </filter>
@@ -216,8 +205,7 @@ export function CruxEmblem({ className = "" }: { className?: string }) {
           className="pointer-events-none absolute inset-[16%]"
           style={{ transform: "rotate(var(--spin))" }}
         >
-          <svg viewBox="0 0 24 24" className="h-full w-full overflow-visible drop-shadow-[0_0_18px_rgba(255,85,0,0.45)]">
-            <path d={CRUX_MARK_PATH} fillRule="evenodd" fill="#ff5500" opacity="0.5" filter="url(#crux-emblem-bloom)" />
+          <svg viewBox="0 0 24 24" className="h-full w-full overflow-visible">
             <path d={CRUX_MARK_PATH} fillRule="evenodd" fill="url(#crux-emblem-fill)" />
             <path d={CRUX_MARK_PATH} fillRule="evenodd" fill="url(#crux-emblem-shine)" style={{ mixBlendMode: "screen" }} />
           </svg>

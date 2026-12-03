@@ -71,7 +71,7 @@ export function Footer() {
       <div className="relative isolate overflow-hidden border-t border-line bg-void" aria-hidden="true">
         <div className="wordmark-rise mx-auto max-w-[1440px] px-4 pt-4 sm:px-8 lg:px-12">
           <div
-            className="flex translate-y-[8%] items-baseline gap-[0.05em] pt-[0.22em] font-display font-bold leading-[0.78] tracking-[-0.05em] text-chrome"
+            className="flex items-baseline pb-[0.06em] gap-[0.05em] pt-[0.22em] font-display font-bold leading-[0.78] tracking-[-0.05em] text-chrome"
             style={{ fontSize: "clamp(5rem, 30vw, 29rem)" }}
           >
             <span className="bg-[linear-gradient(to_bottom,var(--color-chrome)_30%,transparent_96%)] bg-clip-text text-transparent">CRU</span>
