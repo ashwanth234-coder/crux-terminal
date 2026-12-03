@@ -21,7 +21,8 @@ import { buyClear, type BuyCheck } from "@/lib/buySafety";
 import { pnlOf, pnlText } from "@/lib/pnl";
 import { ShareTrade } from "@/components/coin/ShareTrade";
 import { setChartEntry } from "@/lib/chartEntry";
-import { useLivePrice } from "@/components/coin/livePriceContext";
+import { useCoinSupply, useLivePrice } from "@/components/coin/livePriceContext";
+import { atPrice } from "@/components/coin/CoinOrderForm";
 
 type Side = "buy" | "sell";
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -388,10 +389,12 @@ const usdShort = (x: number) => (x >= 1_000 ? "$" + (x / 1_000).toFixed(1) + "k"
 /** Profit or loss on the bag against what it cost (green up, red down), with the average entry. */
 function PnlLine({ pnl, entry, symbol, chain, paid, worth }: { pnl: { usd: number; pct: number }; entry: number; symbol: string; chain: string; paid: number; worth: number }) {
   const chainName = chain === "solana" ? "Solana" : chain === "bnb" || chain === "bsc" ? "BNB Chain" : chain === "robinhood" ? "Robinhood Chain" : "Base";
+  // In market cap, like the chart ("Bought at $30K MC"); the price per coin while the supply is unknown.
+  const supply = useCoinSupply();
   return (
     <p className="mt-1 flex items-center justify-between gap-2 text-[12px] text-muted">
       <span>
-        Bought at <span className="font-mono text-chrome">{fmtPrice(entry)}</span>
+        Bought at <span className="font-mono text-chrome" title={`${fmtPrice(entry)} per coin`}>{atPrice(entry, supply)}</span>
       </span>
       <span className="flex items-center gap-2">
         <span className={`font-mono ${pnl.usd >= 0 ? "text-up" : "text-down"}`}>{pnlText(pnl)}</span>

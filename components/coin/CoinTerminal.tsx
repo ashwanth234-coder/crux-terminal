@@ -179,7 +179,7 @@ export function CoinTerminal({ network, token, coin, trade, path }: { network: C
             {panes.bottomHidden ? "▴ Show trades" : "▾ Hide"}
           </button>
           <div className={panes.bottomHidden ? "lg:hidden" : undefined}>
-            <Desk network={network} token={token} symbol={symbol} trades={tradeList} loading={stats.isLoading || trades.isLoading} busy={trades.isError && !trades.data} noPool={stats.data === null && !trades.data?.length} stats={s ?? undefined} />
+            <Desk network={network} token={token} symbol={symbol} supply={supply > 0 ? supply : undefined} trades={tradeList} loading={stats.isLoading || trades.isLoading} busy={trades.isError && !trades.data} noPool={stats.data === null && !trades.data?.length} stats={s ?? undefined} />
           </div>
         </section>
       </div>
@@ -306,10 +306,13 @@ function Desk({
   busy,
   noPool,
   stats,
+  supply,
 }: {
   network: ChartNetwork;
   token: string;
   symbol: string;
+  /** Whole coins: each trade is shown at its market cap ("$30K MC"), like the chart. */
+  supply?: number;
   trades: CoinTrade[];
   loading: boolean;
   /** The trades source is refusing for now (too many reads): retried by itself. */
@@ -424,7 +427,7 @@ function Desk({
                 <th scope="col" className={th}>Side</th>
                 <th scope="col" className={`${th} text-right`}>USD</th>
                 <th scope="col" className={`${th} text-right`}>${symbol}</th>
-                <th scope="col" className={`${th} text-right`}>Price</th>
+                <th scope="col" className={`${th} text-right`}>{supply ? "MC" : "Price"}</th>
                 <th scope="col" className={th}>Trader</th>
               </tr>
             </thead>
@@ -438,7 +441,7 @@ function Desk({
                   <td className={`${td} ${t.side === "buy" ? "text-up" : "text-down"}`}>{t.side === "buy" ? "Buy" : "Sell"}</td>
                   <td className={`${td} text-right ${t.usd >= 500 ? "font-semibold" : ""} ${t.side === "buy" ? "text-up" : "text-down"}`}>{usd(t.usd)}</td>
                   <td className={`${td} text-right text-muted`}>{amount(t.amount)}</td>
-                  <td className={`${td} text-right text-chrome`}>{fmtPrice(t.price)}</td>
+                  <td className={`${td} text-right text-chrome`} title={`${fmtPrice(t.price)} per coin`}>{supply ? fmtCompact(t.price * supply) : fmtPrice(t.price)}</td>
                   <td className={td}>
                     {t.trader ? (
                       <button type="button" onClick={() => setFocus(focus === t.trader ? null : t.trader)} className={savedOf(t.trader)?.name ? "text-signal hover:text-chrome" : "text-muted hover:text-chrome"} title="Only this trader's trades">
