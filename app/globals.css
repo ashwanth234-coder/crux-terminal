@@ -325,6 +325,65 @@ a {
   animation: crux-think 1.3s cubic-bezier(0.65, 0, 0.35, 1) infinite;
 }
 
+/* The landing page's account core: a slow orange-gold light running round its border. */
+.account-core {
+  background: conic-gradient(from var(--core-turn, 0deg), rgba(255, 85, 0, 0.9), rgba(255, 184, 0, 0.55), rgba(255, 85, 0, 0.12) 40%, rgba(255, 85, 0, 0.12) 60%, rgba(255, 85, 0, 0.9));
+  box-shadow: 0 0 36px -8px rgba(255, 85, 0, 0.55);
+  animation: core-turn 6s linear infinite;
+}
+@property --core-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes core-turn {
+  to {
+    --core-turn: 360deg;
+  }
+}
+/* A line out of the account, with a point of light running down it. */
+.flow-line {
+  overflow: hidden;
+}
+.flow-dot {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 3px;
+  height: 10px;
+  margin-left: -1.5px;
+  border-radius: 9999px;
+  animation: flow-down 2.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@keyframes flow-down {
+  0% {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+/* The wallet card: hovering drops a coin into the wallet. */
+.group:hover .wallet-coin {
+  animation: wallet-coin 1.2s ease-in-out infinite;
+}
+@keyframes wallet-coin {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
 /* The landing page's Launch and Terminal doors, like the Desk door's X: a soft glow at rest; hovering the card lifts
    the launch arrow off its line and makes the candles tick. */
 .door-glow-signal {
