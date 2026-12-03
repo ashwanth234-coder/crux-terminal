@@ -68,7 +68,7 @@ export function AccountButton() {
           // Off on phone widths, where the header is already full.
           <span className="hidden items-center gap-1.5 font-sans sm:inline-flex" title={profile.name ? `@${profile.name}` : undefined}>
             <ProfilePic avatar={profile.avatar} photo={profile.photo} size={20} />
-            {profile.name && <span className="hidden max-w-[120px] truncate text-[11.5px] normal-case tracking-normal text-chrome xl:inline">@{profile.name}</span>}
+            {profile.name && <span className="hidden max-w-[120px] truncate text-[11.5px] normal-case tracking-normal text-chrome min-[1800px]:inline">@{profile.name}</span>}
           </span>
         )}
         <span className={`h-1.5 w-1.5 rounded-full ${moving.kind === "moving" ? "animate-pulse bg-signal" : protectedNow ? "bg-up" : "bg-down"}`} aria-hidden="true" />

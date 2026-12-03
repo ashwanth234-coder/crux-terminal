@@ -22,7 +22,9 @@ export function TerminalShell({ children }: { children: ReactNode }) {
     // Desktop: exactly one screen tall, so the panels scroll inside themselves like a trading terminal.
     <div className="flex min-h-svh flex-col bg-void lg:h-svh lg:overflow-hidden">
       <header className="flex h-14 shrink-0 items-center justify-between gap-4 border-b border-line px-4 sm:px-5">
-        <div className="flex min-w-0 items-center gap-6">
+        {/* The logo and menu never shrink (the menu slid under the search box when logged in, 2026-12-03): the
+            search box on the right gives way instead. */}
+        <div className="flex shrink-0 items-center gap-6">
           <span className="flex shrink-0 items-center gap-3">
             <Link href="/" aria-label="Crux home" className="shrink-0">
               <Logo />
@@ -33,8 +35,8 @@ export function TerminalShell({ children }: { children: ReactNode }) {
             <SiteNav variant="inline" hide={["Docs", "Protocol"]} />
           </nav>
         </div>
-        <div className="flex min-w-0 items-center gap-3">
-          <TokenSearch className="hidden w-[220px] min-w-[140px] shrink md:block" />
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
+          <TokenSearch className="hidden w-[220px] min-w-[120px] shrink md:block" />
           <MobileSearch className="md:hidden" />
           <CommandButton className="hidden sm:inline-flex" />
           <LanguageSwitcher compact className="hidden md:flex" />
