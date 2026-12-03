@@ -32,7 +32,7 @@ async function remoteCandles(network: ChartNetwork, pool: string | null, token: 
  * are) and candles at the picked timeframe. Under a minute, candles are made from the latest trades (GeckoTerminal's
  * smallest candle is one minute); from a minute up, from GeckoTerminal's candles, merged when the size isn't one it has.
  */
-export function useRemoteChart(coin: RemoteCoin | null, interval: number) {
+export function useRemoteChart(coin: RemoteCoin | null, interval: number, intervalKnown = true) {
   const [liveFeed, setLiveFeed] = useState(false);
   // How current the feed says it is (BNB Chain and Base), and how long after their block trades reached this page.
   const [feed, setFeed] = useState<{ key: string; status: FeedStatus } | null>(null);
@@ -145,7 +145,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number) {
   const candles = useQuery({
     queryKey: serverPool ? ["coin-ohlcv", coin?.network, coin?.token, interval] : ["coin-ohlcv", coin?.network, addr, interval],
     queryFn: () => remoteCandles(coin!.network, (serverPool ? qc.getQueryData<string | null>(["coin-pool-addr", coin!.network, coin!.token]) : addr) ?? null, coin!.token, interval),
-    enabled: coin !== null && (serverPool || addr !== null) && !fine,
+    enabled: coin !== null && intervalKnown && (serverPool || addr !== null) && !fine,
     refetchInterval: 30_000,
     staleTime: 15_000,
   });

@@ -303,7 +303,10 @@ export function ProChart({
   const onFeedFrame = useCallback((cs: FeedCandle[]) => feedTick.current(cs), []);
   const feed = useFeedCandles(external ? null : auction.pair, pickedInterval, onFeedFrame);
   // Another chain's coin: its candles and trades from its own pool there.
-  const rc = useRemoteChart(remote ?? null, pickedInterval);
+  // On "Auto", its candles wait for the coin's age (the timeframe): asked at the stand-in 1m first, 1,000 one-minute
+  // candles loaded, then the real timeframe's, and the view stayed fitted to the first (2026-12-03: a 56-day coin's
+  // daily candles squeezed into the middle of an empty chart).
+  const rc = useRemoteChart(remote ?? null, pickedInterval, config.interval !== "auto" || autoPickState !== null);
   // Another chain's coin: who made it, for its DB / DS badges.
   const coinCreator = useCoinCreator(remote?.network ?? null, remote?.token ?? null);
   // Another chain's coin: the wallets the trader saved, for their ★ badges.
