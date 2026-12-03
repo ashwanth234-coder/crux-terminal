@@ -7,7 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
 import { relay } from "@/hooks/useSolanaTrading";
-import { RELAY_URL } from "@/lib/readCache";
+import { serverHealth } from "@/lib/serverHealth";
 import { AI_HISTORY, assistantTurn, cardsToReplies, goesToAi, pageCoin, type AiAnswer, type AiTurn } from "@/lib/askAi";
 import { Modal } from "@/components/ui/Modal";
 import { buttonClass } from "@/components/ui/Button";
@@ -155,7 +155,7 @@ function useAskCruxAi(): boolean {
   const q = useQuery({
     queryKey: ["ask-crux-ai"],
     staleTime: 60_000,
-    queryFn: async () => ((await (await fetch(`${RELAY_URL}/v1/health`)).json()) as { askCruxAi?: boolean }).askCruxAi === true,
+    queryFn: async () => ((await serverHealth()) as { askCruxAi?: boolean }).askCruxAi === true,
   });
   return q.data === true;
 }
@@ -1365,25 +1365,32 @@ function ScanCard({
       while (live) {
         const t = Date.now();
         let hit: FoundCoin | null = null;
+        // Every chain's list asked at once (each was asked only after the last one answered); still checked in order.
+        const evmNet = (chain: string) => (chain === "bnb" ? "bsc" : chain === "robinhood" ? "robinhood" : "base") as "bsc" | "base" | "robinhood";
+        const solList = rule.chains.includes("solana") ? scanSolana() : null;
+        const evmLists = new Map(rule.chains.filter((c) => c !== "solana").map((c) => [c, scanEvmCoins(evmNet(c)).catch(() => [])] as const));
         for (const chain of rule.chains) {
           if (hit || !live) break;
           if (chain === "solana") {
-            const list = await scanSolana();
+            const list = (await solList) ?? [];
             list.forEach((c) => seen.add(c.mint));
             const s = pickScanCoin(list, scanRule, t);
             if (s) hit = { chain: "solana", address: s.mint, symbol: s.symbol, name: s.name, price: s.price, liquidity: s.liquidity };
           } else {
-            const network = chain === "bnb" ? "bsc" : chain === "robinhood" ? "robinhood" : "base";
-            const list = await scanEvmCoins(network).catch(() => []);
+            const network = evmNet(chain);
+            const list = (await evmLists.get(chain)) ?? [];
             list.forEach((c) => seen.add(c.address.toLowerCase()));
             // The most traded first; their code is checked (GoPlus) before one is bought.
             const top = evmCandidates(list, scanRule, t, refused).slice(0, 5);
+            // "Is it a Crux launch" for every candidate at once, alongside the code check (it was read one coin at a time).
+            const crux = Promise.all(top.map((c) => (chain === "base" ? isCruxV4Coin(c.address).catch(() => false) : false)));
             const safety = top.length ? await evmSafety(network, top.map((c) => c.address)).catch(() => ({}) as Record<string, null>) : {};
-            for (const c of top) {
+            const cruxOf = await crux;
+            for (const [i, c] of top.entries()) {
               const s = safety[c.address.toLowerCase()];
               // Every check known and passed: no warning signs, enough holders, its pool money locked, a small creator
               // share (unknown is a no: lib/coinScan evmSafetyRefusal). Crux's own launches: their pool is Crux-locked.
-              const cruxLaunch = chain === "base" && (await isCruxV4Coin(c.address).catch(() => false));
+              const cruxLaunch = cruxOf[i] ?? false;
               if (evmSafetyRefusal(s, cruxLaunch, scanRule.relaxed) === null) {
                 hit = { chain, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity };
                 break;

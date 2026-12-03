@@ -15,11 +15,15 @@ import { joinLaunch, launchCandles, type LaunchHistory } from "@/lib/launchHisto
 /** A Solana or BNB Chain coin the Crux pro chart draws (its busiest market; history and live trades from Crux's server). */
 export type RemoteCoin = { network: ChartNetwork; token: string };
 
-/** USD candles at `interval` seconds: the largest size GeckoTerminal has that divides it, merged up when needed. */
-async function remoteCandles(network: ChartNetwork, pool: string, token: string, interval: number): Promise<Candle[]> {
+/**
+ * USD candles at `interval` seconds: the largest size GeckoTerminal has that divides it, merged up when needed. On
+ * Base the pool may be left out (null): Crux's server finds it, so the chart's first candles don't wait for the page's
+ * own market lookup (one round trip instead of two, 2026-12-03).
+ */
+async function remoteCandles(network: ChartNetwork, pool: string | null, token: string, interval: number): Promise<Candle[]> {
   // Crux's server reads them once for every page and caches them (crux-solver coinfeed.ts): a page never calls the
   // free chart-data API itself, so no viewer's own limit with it can blank the chart.
-  const r = await relay<{ candles: number[][] }>("/v1/coin-candles", { chain: network, coin: token, pool, interval });
+  const r = await relay<{ candles: number[][] }>("/v1/coin-candles", { chain: network, coin: token, ...(pool ? { pool } : {}), interval });
   return r.candles.map(([time, open, high, low, close, volume]) => ({ time, open, high, low, close, volume, trades: 0 }));
 }
 
@@ -136,10 +140,12 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number) {
     };
   }, [coin, addr, qc, liveFeed]);
   const fine = interval < 60;
+  // Base: asked at once, the pool found by the server when the page hasn't found it yet (the same busiest market).
+  const serverPool = coin?.network === "base";
   const candles = useQuery({
-    queryKey: ["coin-ohlcv", coin?.network, addr, interval],
-    queryFn: () => remoteCandles(coin!.network, addr!, coin!.token, interval),
-    enabled: coin !== null && addr !== null && !fine,
+    queryKey: serverPool ? ["coin-ohlcv", coin?.network, coin?.token, interval] : ["coin-ohlcv", coin?.network, addr, interval],
+    queryFn: () => remoteCandles(coin!.network, (serverPool ? qc.getQueryData<string | null>(["coin-pool-addr", coin!.network, coin!.token]) : addr) ?? null, coin!.token, interval),
+    enabled: coin !== null && (serverPool || addr !== null) && !fine,
     refetchInterval: 30_000,
     staleTime: 15_000,
   });

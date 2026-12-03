@@ -8,7 +8,7 @@ import { buttonClass } from "@/components/ui/Button";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { relay, useOneBalance } from "@/hooks/useSolanaTrading";
 import { describeOther } from "@/lib/otherMoney";
-import { RELAY_URL } from "@/lib/session";
+import { serverHealth } from "@/lib/serverHealth";
 
 type PayChain = "base" | "bnb" | "robinhood";
 type Binding = { wallet: Address | null; pending: { wallet: Address; eta: number } | null };
@@ -35,7 +35,7 @@ export function WithdrawBalance() {
   const health = useQuery({
     queryKey: ["crux-relay-health-withdrawals"],
     staleTime: 60_000,
-    queryFn: async () => ((await (await fetch(`${RELAY_URL}/v1/health`)).json()) as { withdrawals?: boolean }).withdrawals === true,
+    queryFn: async () => ((await serverHealth()) as { withdrawals?: boolean }).withdrawals === true,
   });
   const ask = async <T,>(path: string, body: Record<string, unknown> = {}) => {
     const token = await getAccessToken();

@@ -2,13 +2,13 @@
 
 import { useEffect, useMemo, useState, type ComponentProps } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { createPublicClient, fallback, http, type Address } from "viem";
-import { base } from "viem/chains";
-import { BASE_RPCS, NETWORK } from "@/lib/network";
+import { type Address } from "viem";
+import { NETWORK } from "@/lib/network";
+import { baseReads as client } from "@/lib/baseReads";
+import { isCruxV4Coin } from "@/hooks/useBuyCheck";
 import { V4Receipt } from "@/components/base/V4Receipt";
 import { feeAt, fmtQuote, quoteOf, readV4Launch, rulesText } from "@/lib/v4launch";
 
-const client = createPublicClient({ chain: base, transport: fallback(BASE_RPCS.map((u) => http(u, { timeout: 8_000 }))) });
 // The same Base reads typed without the chain's own transaction formatters (V4Receipt only reads contracts, logs and blocks).
 const receiptClient = client as unknown as ComponentProps<typeof V4Receipt>["client"];
 
@@ -25,9 +25,10 @@ export function V4LaunchCard({ address }: { address: string }) {
   const enabled = !NETWORK.testnet;
   const q = useQuery({
     queryKey: ["v4-launch", address],
-    queryFn: () => readV4Launch(client, address as Address),
+    // Any other coin: one remembered "not a Crux coin" (shared with the safety strip), not three chain reads every 15 s.
+    queryFn: async () => ((await isCruxV4Coin(address)) ? readV4Launch(client, address as Address) : null),
     enabled,
-    refetchInterval: 15_000,
+    refetchInterval: (q) => (q.state.data ? 15_000 : 60_000),
   });
   const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
   useEffect(() => {

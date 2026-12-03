@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { formatUnits, getAddress, zeroAddress, type Address } from "viem";
 import { useConnection } from "wagmi";
 import { usePoolSwaps } from "@/hooks/usePoolSwaps";
@@ -119,6 +119,12 @@ function parseAmount(s: string): number | null {
   return Number.isFinite(v) && v > 0 ? v : null;
 }
 
+/** Re-reads "is the screen wide" when the window is resized. */
+const subscribeWide = (cb: () => void) => {
+  window.addEventListener("resize", cb);
+  return () => window.removeEventListener("resize", cb);
+};
+
 /**
  * The CRUX Pro chart for a graduated launch: candles from every trade on its liquidity (the batch pool's fills during
  * an anti-sniper window, then Uniswap V2 swaps), on lightweight-charts. Timeframes from 1 second, six chart styles,
@@ -215,8 +221,12 @@ export function ProChart({
   const [tip, setTip] = useState<{ x: number; y: number; flip: boolean; below: boolean; badge: Badge; seenAt: number } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   // Drawing: the palette, the active tool, its first point and where the cursor is (for the live preview).
-  // The drawing toolbar starts open on wide screens, folded away on phones.
-  const [paletteOpen, setPaletteOpen] = useState(() => typeof window !== "undefined" && window.innerWidth >= 1024);
+  // The drawing toolbar starts open on wide screens, folded away on phones. Read after the page loads (the server's
+  // first draw has it folded): reading the width up front made the server's chart and the browser's differ, and React
+  // threw the whole chart away and drew it again on every coin page (2026-12-03 speed check).
+  const wideScreen = useSyncExternalStore(subscribeWide, () => window.innerWidth >= 1024, () => false);
+  const [paletteChoice, setPaletteOpen] = useState<boolean | null>(null);
+  const paletteOpen = paletteChoice ?? wideScreen;
   // Box zoom (drag a box to zoom into it), the sticker to place, and a brush stroke being drawn.
   const [zoomMode, setZoomMode] = useState(false);
   const [zoomBox, setZoomBox] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);

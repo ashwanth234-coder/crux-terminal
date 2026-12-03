@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useAfterChart } from "@/hooks/useAfterChart";
 import { BASE_MAJORS, BNB_MAJORS, bnbMajors, evmMajors, freshBnbCoins, freshEvmCoins, trendingBnbCoins, trendingEvmCoins, type MajorCoin } from "@/lib/coinMarket";
 import { fmtCompact, freshSolanaCoins, solanaCoins, SOLANA_MAJORS_LISTED, trendingSolanaCoins } from "@/lib/solanaCoins";
 
@@ -51,15 +52,17 @@ export function CoinRail({ current }: { current: string }) {
   const wantBase = chain === "all" || chain === "base";
   const wantRh = chain === "all" || chain === "rh";
   const hot = cat === "trending" || cat === "gainers";
+  // The lists wait for the coin page's chart to get its candles first (or 1.5 s): they're side lists.
+  const after = useAfterChart();
 
-  const solTop = useQuery({ queryKey: ["solana-majors"], queryFn: () => solanaCoins(SOLANA_MAJORS_LISTED), refetchInterval: 30_000, staleTime: 15_000, enabled: cat === "top" && wantSol });
-  const bnbTop = useQuery({ queryKey: ["bnb-majors"], queryFn: bnbMajors, refetchInterval: 30_000, staleTime: 15_000, enabled: cat === "top" && wantBnb });
-  const solNew = useQuery({ queryKey: ["solana-fresh"], queryFn: () => freshSolanaCoins(), refetchInterval: 15_000, staleTime: 5_000, enabled: cat === "new" && wantSol });
-  const bnbNew = useQuery({ queryKey: ["bnb-fresh"], queryFn: () => freshBnbCoins(), refetchInterval: 30_000, staleTime: 10_000, enabled: cat === "new" && wantBnb });
-  const solHot = useQuery({ queryKey: ["solana-trending"], queryFn: () => trendingSolanaCoins(), refetchInterval: 30_000, staleTime: 15_000, enabled: hot && wantSol });
-  const baseTop = useQuery({ queryKey: ["base-majors"], queryFn: () => evmMajors("base"), refetchInterval: 30_000, staleTime: 15_000, enabled: cat === "top" && wantBase });
-  const baseNew = useQuery({ queryKey: ["base-fresh"], queryFn: () => freshEvmCoins("base"), refetchInterval: 30_000, staleTime: 10_000, enabled: cat === "new" && wantBase });
-  const baseHot = useQuery({ queryKey: ["base-trending"], queryFn: () => trendingEvmCoins("base"), refetchInterval: 60_000, staleTime: 30_000, enabled: hot && wantBase });
+  const solTop = useQuery({ queryKey: ["solana-majors"], queryFn: () => solanaCoins(SOLANA_MAJORS_LISTED), refetchInterval: 30_000, staleTime: 15_000, enabled: after && (cat === "top" && wantSol) });
+  const bnbTop = useQuery({ queryKey: ["bnb-majors"], queryFn: bnbMajors, refetchInterval: 30_000, staleTime: 15_000, enabled: after && (cat === "top" && wantBnb) });
+  const solNew = useQuery({ queryKey: ["solana-fresh"], queryFn: () => freshSolanaCoins(), refetchInterval: 15_000, staleTime: 5_000, enabled: after && (cat === "new" && wantSol) });
+  const bnbNew = useQuery({ queryKey: ["bnb-fresh"], queryFn: () => freshBnbCoins(), refetchInterval: 30_000, staleTime: 10_000, enabled: after && (cat === "new" && wantBnb) });
+  const solHot = useQuery({ queryKey: ["solana-trending"], queryFn: () => trendingSolanaCoins(), refetchInterval: 30_000, staleTime: 15_000, enabled: after && (hot && wantSol) });
+  const baseTop = useQuery({ queryKey: ["base-majors"], queryFn: () => evmMajors("base"), refetchInterval: 30_000, staleTime: 15_000, enabled: after && (cat === "top" && wantBase) });
+  const baseNew = useQuery({ queryKey: ["base-fresh"], queryFn: () => freshEvmCoins("base"), refetchInterval: 30_000, staleTime: 10_000, enabled: after && (cat === "new" && wantBase) });
+  const baseHot = useQuery({ queryKey: ["base-trending"], queryFn: () => trendingEvmCoins("base"), refetchInterval: 60_000, staleTime: 30_000, enabled: after && (hot && wantBase) });
   // Crux's own launches on Base (shared with the search box: the same cached list).
   const baseFeed = useQuery({
     queryKey: ["launch-feed"],
@@ -72,10 +75,10 @@ export function CoinRail({ current }: { current: string }) {
     staleTime: 30_000,
     enabled: wantBase,
   });
-  const bnbHot = useQuery({ queryKey: ["bnb-trending"], queryFn: trendingBnbCoins, refetchInterval: 60_000, staleTime: 30_000, enabled: hot && wantBnb });
+  const bnbHot = useQuery({ queryKey: ["bnb-trending"], queryFn: trendingBnbCoins, refetchInterval: 60_000, staleTime: 30_000, enabled: after && (hot && wantBnb) });
   // Robinhood Chain: its trending coins double as its Top list (it has no fixed list of big coins yet).
-  const rhHot = useQuery({ queryKey: ["robinhood-trending"], queryFn: () => trendingEvmCoins("robinhood"), refetchInterval: 60_000, staleTime: 30_000, enabled: (hot || cat === "top") && wantRh });
-  const rhNew = useQuery({ queryKey: ["robinhood-fresh"], queryFn: () => freshEvmCoins("robinhood"), refetchInterval: 30_000, staleTime: 10_000, enabled: cat === "new" && wantRh });
+  const rhHot = useQuery({ queryKey: ["robinhood-trending"], queryFn: () => trendingEvmCoins("robinhood"), refetchInterval: 60_000, staleTime: 30_000, enabled: after && ((hot || cat === "top") && wantRh) });
+  const rhNew = useQuery({ queryKey: ["robinhood-fresh"], queryFn: () => freshEvmCoins("robinhood"), refetchInterval: 30_000, staleTime: 10_000, enabled: after && (cat === "new" && wantRh) });
 
   const sol = (c: { mint: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `sol:${c.mint}`, href: `/sol/${c.mint}`, chain: "sol", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
   const bnb = (c: { address: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `bnb:${c.address}`, href: `/bnb/${c.address}`, chain: "bnb", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
@@ -139,7 +142,7 @@ export function CoinRail({ current }: { current: string }) {
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <List items={items} current={current} empty={loading ? "Loading…" : "Nothing here right now."} />
+        <List items={items} current={current} empty={loading || !after ? "Loading…" : "Nothing here right now."} />
       </div>
     </nav>
   );

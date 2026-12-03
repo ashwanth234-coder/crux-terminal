@@ -5,7 +5,7 @@ import { usePrivy, useSigners } from "@privy-io/react-auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { refreshBalances, relay } from "@/hooks/useSolanaTrading";
-import { RELAY_URL } from "@/lib/session";
+import { serverHealth } from "@/lib/serverHealth";
 
 /** `usdt`/`bnb` are BNB Chain's names; `cash`/`gas` are the same numbers on any chain (Base: USDC, 6 decimals). */
 export type BnbHoldings = { wallet: string; bnb: bigint; usdt: bigint; cash: bigint; cashDecimals: number; coin: { amount: bigint; decimals: number } | null };
@@ -29,7 +29,7 @@ export function useChainLive(key: Health): boolean | null {
   const q = useQuery({
     queryKey: ["crux-relay-health-live", key],
     staleTime: 60_000,
-    queryFn: async () => ((await (await fetch(`${RELAY_URL}/v1/health`)).json()) as Record<string, unknown>)[key] !== undefined,
+    queryFn: async () => ((await serverHealth()) as Record<string, unknown>)[key] !== undefined,
   });
   return q.data ?? (q.isError ? false : null);
 }
@@ -83,7 +83,7 @@ export function useWalletTrading(chain: WalletChain, coin: string | null) {
   /** Adds Crux's server signer to the login's EVM wallet under the "BNB trades only" policy (the relay names both). */
   const enable = useCallback(async () => {
     if (!crux.owner) throw new Error("Your account is still loading.");
-    const health = (await (await fetch(`${RELAY_URL}/v1/health`)).json()) as Partial<Record<Health, { signerId: string; policyId: string }>>;
+    const health = (await serverHealth()) as Partial<Record<Health, { signerId: string; policyId: string }>>;
     const s = health[c.health];
     if (!s) throw new Error(`${c.name} trading isn't switched on yet.`);
     await addSigners({ address: crux.owner, signers: [{ signerId: s.signerId, policyIds: [s.policyId] }] });

@@ -5,7 +5,7 @@ import { usePrivy } from "@privy-io/react-auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { relay } from "@/hooks/useSolanaTrading";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
-import { RELAY_URL } from "@/lib/session";
+import { serverHealth } from "@/lib/serverHealth";
 import { IS_TESTNET } from "@/lib/network";
 import type { CopyRule } from "@/lib/commandChat";
 
@@ -31,7 +31,7 @@ export function useServerCopiesOn(): boolean {
     queryKey: ["server-copies-on"],
     enabled: !IS_TESTNET,
     staleTime: 60_000,
-    queryFn: async () => ((await (await fetch(`${RELAY_URL}/v1/health`)).json()) as { serverCopies?: boolean }).serverCopies === true,
+    queryFn: async () => ((await serverHealth()) as { serverCopies?: boolean }).serverCopies === true,
   });
   return q.data === true;
 }

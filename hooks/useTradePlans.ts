@@ -5,7 +5,7 @@ import { usePrivy } from "@privy-io/react-auth";
 import { useQuery } from "@tanstack/react-query";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { relay } from "@/hooks/useSolanaTrading";
-import { RELAY_URL } from "@/lib/session";
+import { serverHealth } from "@/lib/serverHealth";
 import type { PlanChain, TradePlan } from "@/lib/tradePlan";
 
 export type DeskLine = { level: "green" | "amber" | "red"; text: string };
@@ -22,7 +22,7 @@ export function useAskCruxPlans(): boolean {
   const running = useQuery({
     queryKey: ["ask-crux-plans"],
     staleTime: 60_000,
-    queryFn: async () => ((await (await fetch(`${RELAY_URL}/v1/health`)).json()) as { askCruxPlans?: boolean }).askCruxPlans === true,
+    queryFn: async () => ((await serverHealth()) as { askCruxPlans?: boolean }).askCruxPlans === true,
   });
   const mine = useQuery({
     queryKey: ["ask-crux-plans-mine", crux.owner],
@@ -44,7 +44,7 @@ export function useAskCruxCoach(): boolean {
   const running = useQuery({
     queryKey: ["ask-crux-coach"],
     staleTime: 60_000,
-    queryFn: async () => ((await (await fetch(`${RELAY_URL}/v1/health`)).json()) as { askCruxCoach?: boolean }).askCruxCoach === true,
+    queryFn: async () => ((await serverHealth()) as { askCruxCoach?: boolean }).askCruxCoach === true,
   });
   return plans && running.data === true;
 }

@@ -5,7 +5,7 @@ import { usePrivy } from "@privy-io/react-auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { relay } from "@/hooks/useSolanaTrading";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
-import { RELAY_URL } from "@/lib/session";
+import { serverHealth } from "@/lib/serverHealth";
 import { IS_TESTNET } from "@/lib/network";
 import type { ScanRule } from "@/lib/commandChat";
 
@@ -34,7 +34,7 @@ export function useServerScansOn(): boolean {
     queryKey: ["server-scans-on"],
     enabled: !IS_TESTNET,
     staleTime: 60_000,
-    queryFn: async () => ((await (await fetch(`${RELAY_URL}/v1/health`)).json()) as { serverScans?: boolean }).serverScans === true,
+    queryFn: async () => ((await serverHealth()) as { serverScans?: boolean }).serverScans === true,
   });
   return q.data === true;
 }

@@ -5,7 +5,7 @@ import { usePrivy } from "@privy-io/react-auth";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { relay, useOneBalance } from "@/hooks/useSolanaTrading";
 import { IS_TESTNET } from "@/lib/network";
-import { RELAY_URL } from "@/lib/session";
+import { serverHealth } from "@/lib/serverHealth";
 import { MIN_MOVE, movePlan } from "@/lib/movePlan";
 
 export type CashChain = "base" | "bnb" | "solana" | "robinhood";
@@ -32,7 +32,7 @@ export function useCashMove() {
     queryKey: ["crux-relay-health-moves"],
     staleTime: 60_000,
     enabled: !IS_TESTNET,
-    queryFn: async () => ((await (await fetch(`${RELAY_URL}/v1/health`)).json()) as { cashMoves?: boolean }).cashMoves === true,
+    queryFn: async () => ((await serverHealth()) as { cashMoves?: boolean }).cashMoves === true,
   });
   const on = !IS_TESTNET && health.data === true;
 

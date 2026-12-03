@@ -6,21 +6,40 @@ import { bundleWarning, findBundle, type MapHolder } from "@/lib/holderMap";
 import { relay } from "@/hooks/useSolanaTrading";
 import { solanaFacts, solanaWarnings } from "@/lib/coinScan";
 import { evmSafety } from "@/lib/tokenSafety";
-import { createPublicClient, erc20Abi, fallback, http, isAddress, type Address } from "viem";
-import { base } from "viem/chains";
-import { BASE_RPCS } from "@/lib/network";
+import { erc20Abi, isAddress, type Address } from "viem";
+import { baseReads as baseClient } from "@/lib/baseReads";
 import { V4_HOOK, hookAbi } from "@/lib/v4launch";
 import { dollarCoins, maybeDollarCoin } from "@/lib/dollarCoins";
 
-const baseClient = createPublicClient({ chain: base, transport: fallback(BASE_RPCS.map((u) => http(u, { timeout: 8_000 }))) });
+/**
+ * "Is it a Crux launch", remembered: a yes for good (a coin never stops being one), a no for a minute, so the coin
+ * page's card, its safety strip and the Desk ask the chain once between them (each read it on its own, 2026-12-03).
+ * A read that failed isn't remembered.
+ */
+const cruxSeen = new Map<string, { at: number; yes: Promise<boolean> }>();
 
 /**
  * Whether a Base coin is a Crux V4 launch (Crux's hook knows its launch time). Those are Crux's own contracts: fixed
  * supply, no tax, no owner, liquidity locked forever, so the outside scanners' check (which takes minutes to cover a
  * new coin) isn't needed. A read that fails counts as "not known to be Crux's": the ordinary check runs.
  */
-export async function isCruxV4Coin(coin: string): Promise<boolean> {
-  if (!isAddress(coin, { strict: false })) return false;
+export function isCruxV4Coin(coin: string): Promise<boolean> {
+  if (!isAddress(coin, { strict: false })) return Promise.resolve(false);
+  const key = coin.toLowerCase();
+  const hit = cruxSeen.get(key);
+  if (hit && Date.now() - hit.at < 60_000) return hit.yes;
+  const yes = readCruxV4(coin).then((v) => {
+    if (v === null) cruxSeen.delete(key);
+    else if (v) cruxSeen.set(key, { at: Infinity, yes: Promise.resolve(true) });
+    return v ?? false;
+  });
+  cruxSeen.set(key, { at: Date.now(), yes });
+  if (cruxSeen.size > 2_000) cruxSeen.clear();
+  return yes;
+}
+
+/** True or false as the chain says; null when it couldn't be read. */
+async function readCruxV4(coin: string): Promise<boolean | null> {
   try {
     const cfg = await baseClient.readContract({ address: V4_HOOK, abi: hookAbi, functionName: "configOf", args: [coin as Address] });
     if (Number(cfg.launchedAt) > 0) return true;
@@ -30,7 +49,7 @@ export async function isCruxV4Coin(coin: string): Promise<boolean> {
     const dc = await baseClient.readContract({ address: d.hook, abi: hookAbi, functionName: "configOf", args: [coin as Address] });
     return Number(dc.launchedAt) > 0;
   } catch {
-    return false;
+    return null;
   }
 }
 
