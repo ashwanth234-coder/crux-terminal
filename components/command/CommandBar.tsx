@@ -15,6 +15,8 @@ import { CruxMark } from "@/components/site/Logo";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useServerScans, useServerScansOn, type ServerScan } from "@/hooks/useServerScans";
 import { useServerCopies, useServerCopiesOn, type ServerCopy } from "@/hooks/useServerCopies";
+import { useSavedWallets } from "@/hooks/useSavedWallets";
+import { walletLabel } from "@/lib/savedWallets";
 import { readTranscript, replyLine, writeTranscript, type TranscriptLine } from "@/lib/askTranscript";
 import { useCreatorAlert } from "@/hooks/useCreatorAlert";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
@@ -24,7 +26,7 @@ import { useSolanaTrading } from "@/hooks/useSolanaTrading";
 import { useWalletTrading } from "@/hooks/useBnbTrading";
 import { describeStep, waitText, type CommandChain, type CommandStep, type TradeStep } from "@/lib/commandIntent";
 import { coinAth } from "@/lib/coinAth";
-import { askForCoin, BUY_SIZES, describeCopy, describeScan, fillTemplate, moneyShort, readMessage, RELAXED_SLIPPAGE_PCT, scanRuleFor, type ChatOption, type CopyRule, type Reply, type ScanRule } from "@/lib/commandChat";
+import { askForCoin, BUY_SIZES, COPY_LIMITS, copyRuleProblem, describeCopy, describeScan, fillTemplate, moneyShort, readMessage, RELAXED_SLIPPAGE_PCT, scanRuleFor, type ChatOption, type CopyRule, type Reply, type ScanRule } from "@/lib/commandChat";
 import { bnbCoin } from "@/lib/bnbCoins";
 import { CASH_SYMBOL, COPY_EVERY_MS, copySlotEnd, evmWalletRead, hasSold, holdingsOf, shortWallet, walletChanges, type CopySlot, type EvmCopyChain, type Holdings } from "@/lib/walletCopy";
 import { CHAIN_NAME, findCoins, type FoundCoin, type LaunchLite } from "@/lib/commandCoins";
@@ -549,6 +551,8 @@ function CruxReply({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply:
       return <ScanCard rule={reply.rule} onBusy={onBusy} onCommand={onCommand} onMissingCoin={onMissingCoin} onCoin={onCoin} />;
     case "copy":
       return <CopyCard rule={reply.rule} onBusy={onBusy} />;
+    case "copyForm":
+      return <CopyFormCard onBusy={onBusy} />;
     case "help":
       return (
         <Said
@@ -1783,7 +1787,192 @@ function ServerCopyStatus({ copy, onStop }: { copy: ServerCopy | null; onStop: (
 /** Copies have no automatic safety stop to drop and keep their usual price move, so only the rug risk is said. */
 const COPY_RELAXED_WARNING = "Relaxed checks: smaller pools, fewer holders, bot-like trading and coins mid-spike get through. Higher rug risk. Only use money you can lose.";
 
-function CopyCard({ rule: asked, onBusy }: { rule: CopyRule; onBusy: (on: boolean) => void }) {
+/** "$20k", "1.5m", "200": dollars typed in a form box; undefined when empty; NaN when unreadable. Pure. */
+function dollarsIn(text: string): number | undefined {
+  const t = text.trim().toLowerCase().replace(/[$,\s]/g, "");
+  if (!t) return undefined;
+  const m = t.match(/^(\d+(?:\.\d+)?)([kmb])?$/);
+  return m ? Number(m[1]) * (m[2] === "b" ? 1e9 : m[2] === "m" ? 1e6 : m[2] === "k" ? 1e3 : 1) : NaN;
+}
+
+const FORM_BOX = "min-w-0 rounded-lg border border-line bg-void px-3 py-2 text-[12.5px] text-chrome placeholder:text-dim";
+
+/** One row of the copy form: a label, a hint, quick picks and/or a box. */
+function FormRow({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="mt-3">
+      <p className="text-[12.5px] text-chrome">{label}</p>
+      {hint && <p className="text-[11.5px] text-dim">{hint}</p>}
+      <div className="mt-1.5 flex flex-wrap items-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+/** Quick-pick buttons for one form value ("" is "none"). */
+function Picks({ value, onPick, picks }: { value: string; onPick: (v: string) => void; picks: [string, string][] }) {
+  return (
+    <>
+      {picks.map(([label, v]) => (
+        <button key={label} type="button" aria-pressed={value === v} onClick={() => onPick(v)} className={buttonClass(value === v ? "primary" : "outline", "sm")}>
+          {label}
+        </button>
+      ))}
+    </>
+  );
+}
+
+/**
+ * The copy form (founder 2026-12-04: "select the address, amount, hours"): every rule a trader combines, as boxes, e.g.
+ * "when it buys $200 or more of a coin under $20k market cap with $50k traded in its last hour, buy $10, sell at +50%".
+ * "Review" shows the usual copy card, which starts it.
+ */
+function CopyFormCard({ onBusy }: { onBusy: (on: boolean) => void }) {
+  const saved = useSavedWallets();
+  const [wallet, setWallet] = useState("");
+  const [usd, setUsd] = useState("10");
+  const [hours, setHours] = useState("1");
+  const [minWalletUsd, setMinWalletUsd] = useState("");
+  const [maxMcap, setMaxMcap] = useState("");
+  const [minMcap, setMinMcap] = useState("");
+  const [minVolume, setMinVolume] = useState("");
+  const [tpPct, setTpPct] = useState("");
+  const [slPct, setSlPct] = useState("");
+  const [followSells, setFollowSells] = useState(true);
+  const [maxCopies, setMaxCopies] = useState(String(COPY_LIMITS.defaultCopies));
+  const [error, setError] = useState<string | null>(null);
+  const [rule, setRule] = useState<CopyRule | null>(null);
+  const [started, setStarted] = useState(false);
+  const onStarted = useCallback(() => setStarted(true), []);
+
+  function review() {
+    const w = wallet.trim();
+    const n = {
+      usd: dollarsIn(usd),
+      hours: Number(hours),
+      minWalletUsd: dollarsIn(minWalletUsd),
+      maxMcap: dollarsIn(maxMcap),
+      minMcap: dollarsIn(minMcap),
+      minVolume: dollarsIn(minVolume),
+      tp: tpPct.trim() ? Number(tpPct.replace("%", "")) : undefined,
+      sl: slPct.trim() ? Number(slPct.replace("%", "")) : undefined,
+    };
+    const unread = [
+      [n.usd, "the amount"],
+      [n.minWalletUsd, "the wallet's smallest buy"],
+      [n.maxMcap, "the biggest market cap"],
+      [n.minMcap, "the smallest market cap"],
+      [n.minVolume, "the volume"],
+      [n.tp, "the take profit"],
+      [n.sl, "the stop loss"],
+    ].find(([v]) => typeof v === "number" && Number.isNaN(v));
+    if (unread) return setError(`I couldn't read ${unread[1]}. Use a number like 200, 20k or 1.5m.`);
+    if (n.usd === undefined) return setError("Type how much to buy each time.");
+    if (!(n.hours > 0)) return setError("Pick how long to copy for.");
+    if (n.tp === undefined && n.sl === undefined && !followSells) return setError("Pick at least one way out: sell when it sells, a take profit or a stop loss.");
+    const r: CopyRule = {
+      wallet: w,
+      chains: w.startsWith("0x") ? ["base", "bnb", "robinhood"] : ["solana"],
+      usd: n.usd,
+      minutes: Math.round(n.hours * 60),
+      maxCopies: Number(maxCopies),
+      atOnce: 1,
+      followSells,
+      takeProfit: n.tp !== undefined ? Math.round((1 + n.tp / 100) * 1e4) / 1e4 : undefined,
+      stopLossPct: n.sl,
+      ...(n.minMcap !== undefined ? { minMcap: n.minMcap } : {}),
+      ...(n.maxMcap !== undefined ? { maxMcap: n.maxMcap } : {}),
+      ...(n.minWalletUsd !== undefined ? { minWalletUsd: n.minWalletUsd } : {}),
+      ...(n.minVolume !== undefined ? { minVolume: n.minVolume } : {}),
+    };
+    const problem = copyRuleProblem(r);
+    if (problem) return setError(problem);
+    setError(null);
+    setRule(r);
+  }
+
+  if (rule) {
+    return (
+      <div>
+        <CopyCard rule={rule} onBusy={onBusy} onStarted={onStarted} />
+        {!started && (
+          <button type="button" onClick={() => setRule(null)} className={buttonClass("outline", "sm", "mt-2")}>
+            Change these
+          </button>
+        )}
+      </div>
+    );
+  }
+  const savedPicks = saved.wallets.filter((x, i, all) => all.findIndex((y) => y.address.toLowerCase() === x.address.toLowerCase()) === i).slice(0, 8);
+  return (
+    <div>
+      <p className="text-[12px] uppercase tracking-wide text-dim">Copy a wallet</p>
+      <p className="mt-1 text-[12.5px] text-muted">Fill in what you want. Only the wallet and the amount are needed; leave the rest empty for no limit.</p>
+
+      <FormRow label="Wallet to copy" hint="A Solana wallet, or a 0x wallet (copied on Base, BNB Chain and Robinhood Chain).">
+        <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="Paste the wallet address" aria-label="Wallet to copy" className={`${FORM_BOX} w-full font-mono`} />
+        {savedPicks.map((x) => (
+          <button key={`${x.chain}:${x.address}`} type="button" aria-pressed={wallet.trim() === x.address} onClick={() => setWallet(x.address)} className={buttonClass(wallet.trim() === x.address ? "primary" : "outline", "sm")}>
+            ★ {walletLabel(x)}
+          </button>
+        ))}
+      </FormRow>
+
+      <FormRow label="Buy this much each time it buys">
+        <Picks value={usd} onPick={setUsd} picks={BUY_SIZES.map((d) => [`$${d}`, String(d)])} />
+        <input value={usd} onChange={(e) => setUsd(e.target.value)} inputMode="decimal" aria-label="Dollars per buy" className={`${FORM_BOX} w-[90px]`} />
+      </FormRow>
+
+      <FormRow label="Copy for">
+        <Picks value={hours} onPick={setHours} picks={[["1 hour", "1"], ["4 hours", "4"], ["12 hours", "12"], ["24 hours", "24"]]} />
+        <input value={hours} onChange={(e) => setHours(e.target.value)} inputMode="decimal" aria-label="Hours" className={`${FORM_BOX} w-[70px]`} />
+        <span className="text-[12px] text-dim">hours</span>
+      </FormRow>
+
+      <FormRow label="Only when it buys at least" hint="Skips its small buys. Empty: copy every buy.">
+        <input value={minWalletUsd} onChange={(e) => setMinWalletUsd(e.target.value)} placeholder="e.g. $200" aria-label="The wallet's smallest buy in dollars" className={`${FORM_BOX} w-[120px]`} />
+      </FormRow>
+
+      <FormRow label="Coin's market cap when it buys">
+        <span className="text-[12px] text-dim">under</span>
+        <input value={maxMcap} onChange={(e) => setMaxMcap(e.target.value)} placeholder="e.g. 20k" aria-label="Biggest market cap" className={`${FORM_BOX} w-[100px]`} />
+        <span className="text-[12px] text-dim">over</span>
+        <input value={minMcap} onChange={(e) => setMinMcap(e.target.value)} placeholder="e.g. 5k" aria-label="Smallest market cap" className={`${FORM_BOX} w-[100px]`} />
+      </FormRow>
+
+      <FormRow label="Traded in the coin's last hour, at least">
+        <input value={minVolume} onChange={(e) => setMinVolume(e.target.value)} placeholder="e.g. 50k" aria-label="Smallest volume in the last hour" className={`${FORM_BOX} w-[120px]`} />
+      </FormRow>
+
+      <FormRow label="Take profit: sell it all when it's up">
+        <Picks value={tpPct} onPick={setTpPct} picks={[["None", ""], ["+50%", "50"], ["2x", "100"], ["3x", "200"]]} />
+        <input value={tpPct} onChange={(e) => setTpPct(e.target.value)} inputMode="decimal" placeholder="%" aria-label="Take profit in percent" className={`${FORM_BOX} w-[70px]`} />
+        <span className="text-[12px] text-dim">% profit</span>
+      </FormRow>
+
+      <FormRow label="Stop loss: sell it all if it drops">
+        <Picks value={slPct} onPick={setSlPct} picks={[["None", ""], ["20%", "20"], ["30%", "30"], ["50%", "50"]]} />
+        <input value={slPct} onChange={(e) => setSlPct(e.target.value)} inputMode="decimal" placeholder="%" aria-label="Stop loss in percent" className={`${FORM_BOX} w-[70px]`} />
+        <span className="text-[12px] text-dim">%</span>
+      </FormRow>
+
+      <label className="mt-3 flex items-center gap-2 text-[12.5px] text-chrome">
+        <input type="checkbox" checked={followSells} onChange={(e) => setFollowSells(e.target.checked)} />
+        Sell when that wallet sells
+      </label>
+
+      <FormRow label="Coins to copy in all" hint="One at a time: while I hold one, its other buys are skipped.">
+        <Picks value={maxCopies} onPick={setMaxCopies} picks={[["1", "1"], ["3", "3"], ["5", "5"], ["10", "10"]]} />
+      </FormRow>
+
+      {error && <p className="mt-3 text-[12.5px] text-down">{error}</p>}
+      <button type="button" onClick={review} className={buttonClass("primary", "sm", "mt-3 w-full")}>
+        Review copy
+      </button>
+    </div>
+  );
+}
+
+function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: (on: boolean) => void; onStarted?: () => void }) {
   // Strict (default) or Relaxed checks: said in the prompt or picked on the card, with a warning, before it starts.
   const [relaxed, setRelaxed] = useState(!!asked.relaxed);
   const rule = useMemo(() => ({ ...asked, relaxed }), [asked, relaxed]);
@@ -1809,7 +1998,8 @@ function CopyCard({ rule: asked, onBusy }: { rule: CopyRule; onBusy: (on: boolea
 
   useEffect(() => {
     onBusy(phase === "watching");
-  }, [phase, onBusy]);
+    if (phase !== "confirm") onStarted?.();
+  }, [phase, onBusy, onStarted]);
 
   useEffect(() => {
     if (phase !== "watching") return;
@@ -1952,7 +2142,12 @@ function CopyCard({ rule: asked, onBusy }: { rule: CopyRule; onBusy: (on: boolea
     };
   }, [phase, rule, endsAt]);
 
-  const problems = [rule.usd > BETA_MAX_BUY ? `During the beta, one buy can be at most $${BETA_MAX_BUY}.` : null, !crux.loggedIn ? "Log in first: I trade from your Crux balance." : null].filter((x): x is string => x !== null);
+  const serverOnly = rule.minMcap !== undefined || rule.maxMcap !== undefined || rule.minWalletUsd !== undefined || rule.minVolume !== undefined;
+  const problems = [
+    rule.usd > BETA_MAX_BUY ? `During the beta, one buy can be at most $${BETA_MAX_BUY}.` : null,
+    !crux.loggedIn ? "Log in first: I trade from your Crux balance." : null,
+    serverOnly && !serverOn ? "These limits are checked on Crux’s server, which is off right now. Try again in a minute." : null,
+  ].filter((x): x is string => x !== null);
   const left = Math.max(0, Math.ceil((endsAt - now) / 60_000));
   return (
     <div>

@@ -23,13 +23,9 @@ test("copy requests, in a trader's words", () => {
   }
 });
 
-test("asked to copy without a wallet: asks which, then the pasted address fills it", () => {
-  const r = readMessage("copy a wallet");
-  assert.equal(r.kind, "ask");
-  if (r.kind !== "ask") return;
-  const next = readMessage(W, r.template);
-  assert.equal(next.kind, "ask");
-  if (next.kind === "ask") assert.equal(next.text, "How much should I buy each time that wallet buys?");
+test("asked to copy without a wallet: the copy form (wallet, amount, how long, limits)", () => {
+  assert.deepEqual(readMessage("copy a wallet"), { kind: "copyForm" });
+  assert.deepEqual(readMessage("copy trade"), { kind: "copyForm" });
 });
 
 test("copying refuses too many coins, plainly", () => {

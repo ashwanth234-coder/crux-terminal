@@ -47,3 +47,32 @@ test("copy: relaxed checks when said; strict otherwise", () => {
   const s = readMessage(`copy ${W}, buy $2`);
   assert.equal(s.kind === "copy" && s.rule.relaxed, undefined);
 });
+
+test("copy: the wallet's buy size and the coin's volume, in a trader's words (founder 2026-12-04)", () => {
+  const r = readMessage(`copy ${W}, buy when it buys above 200 usd for a coin below 20k mc with vol of 50k and sell it with 50% profit, buy $10`);
+  assert.equal(r.kind, "copy");
+  const rule = (r as { rule: CopyRule }).rule;
+  assert.deepEqual([rule.minWalletUsd, rule.maxMcap, rule.minVolume, rule.takeProfit, rule.usd], [200, 20_000, 50_000, 1.5, 10]);
+  assert.match(describeCopy(rule, true)[1], /buys \$200 or more of a coin with a market cap under \$20k at that moment and at least \$50k traded in its last hour/);
+  for (const [text, want] of [
+    [`when ${W} buys over $1k, buy $5`, 1_000],
+    [`when ${W} buys more than $300, buy $5 for 2 hours`, 300],
+    [`copy ${W} buys of $250+ buy $5`, 250],
+  ] as const) {
+    const x = readMessage(text);
+    assert.equal(x.kind, "copy", text);
+    assert.equal((x as { rule: CopyRule }).rule.minWalletUsd, want, text);
+    assert.equal((x as { rule: CopyRule }).rule.usd, 5, text);
+  }
+  for (const [text, want] of [
+    [`copy ${W} with 50k volume, buy $5`, 50_000],
+    [`copy ${W} volume over 100k buy $5`, 100_000],
+    [`copy ${W} $1m vol, buy $5`, 1_000_000],
+  ] as const) {
+    const x = readMessage(text);
+    assert.equal(x.kind, "copy", text);
+    assert.equal((x as { rule: CopyRule }).rule.minVolume, want, text);
+  }
+  // Named but not read: said, never dropped.
+  assert.equal(readMessage(`copy ${W} with good volume, buy $5`).kind, "error");
+});

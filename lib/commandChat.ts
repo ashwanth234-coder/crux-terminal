@@ -87,6 +87,10 @@ export type CopyRule = {
   maxMcap?: number;
   /** Relaxed safety checks: said ("relaxed", "risky", "degen") or picked on the card, with a warning. */
   relaxed?: boolean;
+  /** Only when the wallet's own buy is at least this many dollars ("when he buys above 200 usd"). */
+  minWalletUsd?: number;
+  /** Only coins with at least this many dollars traded in their last hour ("with vol of 50k"). */
+  minVolume?: number;
 };
 
 export type Reply =
@@ -103,6 +107,8 @@ export type Reply =
   /** "show my orders", "cancel my orders". */
   | { kind: "orders"; cancel: boolean }
   | { kind: "copy"; rule: CopyRule }
+  /** "copy a wallet" with no address: a form (wallet, amount, how long, and its limits) to fill in. */
+  | { kind: "copyForm" }
   | { kind: "lookup"; coin: string; chain?: CommandChain }
   /** "take initials on BONK": sell enough to get back what was put in (the page works the share out from the entry). */
   | { kind: "initials"; coin: string; chain?: CommandChain }
@@ -376,10 +382,8 @@ function readCommand(raw: string, template?: string): Reply {
 
   // "When <wallet> buys a coin, buy it…", "copy <wallet>": copy-trading (checked first: it names an address too).
   if (isCopy(text)) return readCopy(text);
-  // "copy a wallet", "copy trade": which one?
-  if (/^(?:copy|follow|mirror|copytrade)\b/i.test(text) || /\bcopy[- ]?trad/i.test(text)) {
-    return { kind: "ask", text: "Which wallet should I copy? Paste its address.", template: "copy {}" };
-  }
+  // "copy a wallet", "copy trade": the copy form (wallet, amount, how long, limits).
+  if (/^(?:copy|follow|mirror|copytrade)\b/i.test(text) || /\bcopy[- ]?trad/i.test(text)) return { kind: "copyForm" };
 
   // A pasted address, or a coin's name on its own: its facts first, then what to do with it.
   const bare = text.replace(/^(?:check|look ?up|info(?: on)?|about|price of|what about|show(?: me)?)\s+/i, "").replace(/\s+on\s+(base|solana|sol|bnb|bsc|robinhood|rh)(?:\s+chain)?$/i, (_, c: string) => ` @${c}`);
@@ -511,8 +515,12 @@ export function readCopy(text: string): Reply {
   const chains = copyChains(w[1], lower);
 
   // The market cap limit first, so "mc over 1m" isn't read as "for 1 minute".
-  const cap = readMcap(lower);
-  if (cap.unread) return { kind: "error", text: "I couldn't read the market cap limit. Write it like “under 20k mc” or “mc over 50k”." };
+  const cap0 = readMcap(lower);
+  if (cap0.unread) return { kind: "error", text: "I couldn't read the market cap limit. Write it like “under 20k mc” or “mc over 50k”." };
+  const sized = readWalletBuy(cap0.rest);
+  const vol = readCopyVolume(sized.rest);
+  if (vol.unread) return { kind: "error", text: "I couldn't read the volume. Write it like “with 50k volume”." };
+  const cap = { ...cap0, rest: vol.rest };
   const dur = cap.rest.match(new RegExp(`\\b(?:for|next|over)\\s+(?:the\\s+next\\s+)?(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`));
   const minutes = dur ? minutesOf(dur[1], dur[2]) : 60;
   // "2 coins at a time", "3 at once": held together. Else one at a time.
@@ -541,15 +549,46 @@ export function readCopy(text: string): Reply {
       template: text + ", buy $" + "{}",
     };
   }
-  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.multiple, stopLossPct, ...(cap.minMcap !== undefined ? { minMcap: cap.minMcap } : {}), ...(cap.maxMcap !== undefined ? { maxMcap: cap.maxMcap } : {}), ...(/\b(relaxed|relax|looser?|risky|degen|yolo)\b/.test(lower) ? { relaxed: true } : {}) };
-  if (rule.minutes < SCAN_LIMITS.minMinutes || rule.minutes > SCAN_LIMITS.maxMinutes) return { kind: "error", text: `Copying runs between ${SCAN_LIMITS.minMinutes} minutes and ${SCAN_LIMITS.maxMinutes / 60} hours.` };
-  if (!(rule.maxCopies >= 1 && rule.maxCopies <= COPY_LIMITS.maxCopies)) return { kind: "error", text: `I copy between 1 and ${COPY_LIMITS.maxCopies} coins in all.` };
-  if (!(rule.atOnce >= 1 && rule.atOnce <= rule.maxCopies)) return { kind: "error", text: `I can hold between 1 and ${rule.maxCopies} copied coins at a time.` };
-  if (!(rule.usd > 0)) return { kind: "error", text: "Each copy needs an amount above $0." };
-  if (rule.minMcap !== undefined && rule.maxMcap !== undefined && rule.minMcap >= rule.maxMcap) return { kind: "error", text: "The smallest market cap has to be under the biggest." };
-  if (rule.takeProfit !== undefined && !(rule.takeProfit > 1 && rule.takeProfit <= 1000)) return { kind: "error", text: "Take profit is above what you paid, for example 2x or 30% profit." };
-  if (rule.stopLossPct !== undefined && !(rule.stopLossPct > 0 && rule.stopLossPct < 100)) return { kind: "error", text: "A stop loss is between 1% and 99%." };
-  return { kind: "copy", rule };
+  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.multiple, stopLossPct, ...(cap.minMcap !== undefined ? { minMcap: cap.minMcap } : {}), ...(cap.maxMcap !== undefined ? { maxMcap: cap.maxMcap } : {}), ...(/\b(relaxed|relax|looser?|risky|degen|yolo)\b/.test(lower) ? { relaxed: true } : {}), ...(sized.minWalletUsd !== undefined ? { minWalletUsd: sized.minWalletUsd } : {}), ...(vol.minVolume !== undefined ? { minVolume: vol.minVolume } : {}) };
+  const problem = copyRuleProblem(rule);
+  return problem ? { kind: "error", text: problem } : { kind: "copy", rule };
+}
+
+/** What's wrong with a copy's rules (typed or from the copy form), or null. Pure. */
+export function copyRuleProblem(rule: CopyRule): string | null {
+  if (!new RegExp(String.raw`^${WALLET_ADDR}$`).test(rule.wallet)) return "Paste the wallet's address to copy.";
+  if (!(rule.minutes >= SCAN_LIMITS.minMinutes && rule.minutes <= SCAN_LIMITS.maxMinutes)) return `Copying runs between ${SCAN_LIMITS.minMinutes} minutes and ${SCAN_LIMITS.maxMinutes / 60} hours.`;
+  if (!(Number.isInteger(rule.maxCopies) && rule.maxCopies >= 1 && rule.maxCopies <= COPY_LIMITS.maxCopies)) return `I copy between 1 and ${COPY_LIMITS.maxCopies} coins in all.`;
+  if (!(Number.isInteger(rule.atOnce) && rule.atOnce >= 1 && rule.atOnce <= rule.maxCopies)) return `I can hold between 1 and ${rule.maxCopies} copied coins at a time.`;
+  if (!(rule.usd > 0)) return "Each copy needs an amount above $0.";
+  if ((rule.minMcap !== undefined && !(rule.minMcap > 0)) || (rule.maxMcap !== undefined && !(rule.maxMcap > 0))) return "A market cap limit is above $0.";
+  if (rule.minMcap !== undefined && rule.maxMcap !== undefined && rule.minMcap >= rule.maxMcap) return "The smallest market cap has to be under the biggest.";
+  if (rule.minWalletUsd !== undefined && !(rule.minWalletUsd > 0)) return "The wallet's smallest buy is above $0.";
+  if (rule.minVolume !== undefined && !(rule.minVolume > 0)) return "The smallest volume is above $0.";
+  if (rule.takeProfit !== undefined && !(rule.takeProfit > 1 && rule.takeProfit <= 1000)) return "Take profit is above what you paid, for example 2x or 30% profit.";
+  if (rule.stopLossPct !== undefined && !(rule.stopLossPct > 0 && rule.stopLossPct < 100)) return "A stop loss is between 1% and 99%.";
+  return null;
+}
+
+/**
+ * The copied wallet's own buy size: "when he buys above 200 usd", "buys over $200", "if it buys more than $1k", "buys of
+ * $200+". `rest` is the text without it. Pure.
+ */
+export function readWalletBuy(lower: string): { minWalletUsd?: number; rest: string } {
+  const m =
+    lower.match(/\b(?:buys?|bought|buying|apes?|aped|spends?|spent)\s+(?:(?:a|the|any)\s+(?:coin|token)\s+)?(?:for\s+|with\s+|of\s+|in\s+)?(?:above|over|more than|at least|min(?:imum)?|>=?)\s*\$?\s?(\d+(?:\.\d+)?)\s*(k)?\s*(?:usd[ct]?|dollars?|bucks|\$)?/) ??
+    lower.match(/\b(?:buys?|bought|buying|apes?|spends?)\s+(?:of\s+|for\s+)?\$\s?(\d+(?:\.\d+)?)\s*(k)?\s*\+/);
+  if (!m) return { rest: lower };
+  return { minWalletUsd: scaled(m[1], m[2]), rest: lower.replace(m[0], " ") };
+}
+
+/** "with vol of 50k", "50k volume", "volume over 50k": dollars traded in the coin's last hour. `unread`: named, not read. Pure. */
+export function readCopyVolume(lower: string): { minVolume?: number; rest: string; unread: boolean } {
+  const m =
+    lower.match(/\b(?:with\s+(?:a\s+)?)?(?:vol|volume)\s*(?:of|over|above|at least|min(?:imum)?|>=?|is|:)?\s*\$?\s?(\d+(?:\.\d+)?)\s*([km])?\b\+?/) ??
+    lower.match(/(?:\bwith\s+)?\$?\s?(\d+(?:\.\d+)?)\s*([km])?\s*\+?\s*(?:usd\s*)?(?:of\s+)?(?:vol|volume)\b/);
+  if (m) return { minVolume: scaled(m[1], m[2]), rest: lower.replace(m[0], " "), unread: false };
+  return { rest: lower, unread: /\b(?:vol|volume)\b/.test(lower) };
 }
 
 /** "a market cap under $20K", or null without a limit. */
@@ -571,7 +610,7 @@ export function describeCopy(r: CopyRule, server = false): string[] {
   ].filter(Boolean);
   return [
     `Watch wallet ${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)} on ${chainList(r.chains)} for ${span(r.minutes)}${server ? ". Crux does it, even with this page closed" : " (keep this page open)"}.`,
-    `Each time it buys a coin${capWords(r) ? ` with ${capWords(r)} at that moment` : ""} that passes the safety checks, buy $${r.usd} of it.`,
+    `Each time it buys${r.minWalletUsd ? ` $${r.minWalletUsd.toLocaleString("en-US")} or more of` : ""} a coin${capWords(r) ? ` with ${capWords(r)} at that moment` : ""}${r.minVolume ? `${capWords(r) ? " and" : " with"} at least ${moneyShort(r.minVolume)} traded in its last hour` : ""} that passes the safety checks, buy $${r.usd} of it.`,
     exits.length > 1 ? `Then ${exits.join(", or ")}, whichever comes first.` : exits.length ? `Then ${exits[0]}.` : "No exit set: you sell them yourself.",
     r.atOnce === 1
       ? `One coin at a time: while I hold one, I skip its other buys. Once it's sold, I copy its next buy (at most ${r.maxCopies} coins in all).`
