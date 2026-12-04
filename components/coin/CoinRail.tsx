@@ -6,18 +6,49 @@ import { useQuery } from "@tanstack/react-query";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useAfterChart } from "@/hooks/useAfterChart";
 import { BASE_MAJORS, BNB_MAJORS, bnbMajors, evmMajors, freshBnbCoins, freshEvmCoins, trendingBnbCoins, trendingEvmCoins, type MajorCoin } from "@/lib/coinMarket";
-import { fmtCompact, freshSolanaCoins, solanaCoins, SOLANA_MAJORS_LISTED, trendingSolanaCoins } from "@/lib/solanaCoins";
+import { fmtCompact, freshSolanaCoins, solanaCoins, SOLANA_MAJORS_LISTED, solanaStocks, trendingSolanaCoins, type CurveCoin } from "@/lib/solanaCoins";
 
 type Chain = "all" | "sol" | "bnb" | "base" | "rh";
-type Category = "trending" | "new" | "gainers" | "top";
-type Item = { key: string; href: string; chain: "sol" | "bnb" | "base" | "rh"; symbol: string; icon?: string; mcap?: number; change?: number; createdAt?: number };
+type Category = "trending" | "new" | "bonding" | "graduated" | "gainers" | "stocks" | "top";
+type Item = {
+  key: string;
+  href: string;
+  chain: "sol" | "bnb" | "base" | "rh";
+  symbol: string;
+  icon?: string;
+  mcap?: number;
+  change?: number;
+  createdAt?: number;
+  /** The last hour's trading in USD: Trending ranks every chain on it. */
+  volume1h?: number;
+  /** How far along its bonding curve, 0-100 (Bonding). */
+  progress?: number;
+};
 
 const CATEGORIES: [Category, string][] = [
   ["trending", "🔥 Trending"],
   ["new", "New"],
+  ["bonding", "Bonding"],
+  ["graduated", "Graduated"],
   ["gainers", "Gainers"],
+  ["stocks", "Stocks"],
   ["top", "Top"],
 ];
+
+/** Gainers leaves out moves on almost no trading (a few dollars can double a dust coin). */
+const GAINER_MIN_VOLUME_1H = 5_000;
+
+/**
+ * Before graduation Crux can buy only Solana's curves (through Jupiter) and its own Base launches; BNB Chain's
+ * four.meme and flap.sh curves and Robinhood Chain's Pons curve aren't routable yet, so those coins wait for
+ * graduation instead of being listed unbuyable.
+ */
+const CURVE_NOTE: Partial<Record<Chain, string>> = {
+  bnb: "BNB Chain coins appear here once they graduate to PancakeSwap: Crux can't buy them on four.meme or flap.sh's curve yet.",
+  rh: "Robinhood Chain coins appear here once they graduate: Crux can't buy them on Pons's curve yet.",
+};
+/** Trending is for coins people trade as coins: anything bigger belongs under Top. */
+const TRENDING_MAX_MCAP = 100_000_000;
 
 const CHAINS: [Chain, string][] = [
   ["all", "All"],
@@ -28,22 +59,17 @@ const CHAINS: [Chain, string][] = [
 ];
 
 /** A Crux launch on Base, as /api/launches lists it (lib/launchFeed.ts). */
-type FeedRow = { version: number; auctionId: number; token: string; symbol: string; phase: string; startTime: number; raised: string; totalSupply: string; priceUsd?: number; metadata: { image: string | null } };
+type FeedRow = { version: number; auctionId: number; token: string; symbol: string; phase: string; startTime: number; raised: string; graduationTarget: string; graduatedAt: number | null; totalSupply: string; priceUsd?: number; metadata: { image: string | null } };
 
 const age = (ms: number) => {
   const s = Math.max(1, Math.floor((Date.now() - ms) / 1000));
   return s < 60 ? `${s}s` : s < 3_600 ? `${Math.floor(s / 60)}m` : s < 86_400 ? `${Math.floor(s / 3_600)}h` : `${Math.floor(s / 86_400)}d`;
 };
 
-/** Takes turns from each list, so "All" shows every chain near the top instead of one chain's whole list first. */
-const interleave = <T,>(...lists: T[][]) =>
-  Array.from({ length: Math.max(0, ...lists.map((l) => l.length)) }, (_, i) => lists.map((l) => l[i]))
-    .flat()
-    .filter((x): x is T => x !== undefined);
-
 /**
- * The terminal's coin list, every chain in one place, by category: Trending (most traded this hour), New (seconds
- * old), Gainers (biggest movers this hour) and Top (the big coins). No stablecoins. Clicking one switches the terminal.
+ * The terminal's coin list, every chain in one place, by category: Trending (most traded this hour, every chain ranked
+ * together), New (seconds old), Bonding (about to graduate from a launchpad curve), Graduated (just did), Gainers
+ * (biggest movers this hour, on real trading), Stocks (tokenized stocks) and Top (the big coins). No stablecoins. Clicking one switches the terminal.
  */
 export function CoinRail({ current }: { current: string }) {
   const [chain, setChain] = useState<Chain>("all");
@@ -52,7 +78,9 @@ export function CoinRail({ current }: { current: string }) {
   const wantBnb = chain === "all" || chain === "bnb";
   const wantBase = chain === "all" || chain === "base";
   const wantRh = chain === "all" || chain === "rh";
-  const hot = cat === "trending" || cat === "gainers";
+  // Stocks on Base, BNB Chain and Robinhood Chain come from the same hourly lists as Trending.
+  const hot = cat === "trending" || cat === "gainers" || cat === "stocks";
+  const curve = cat === "bonding" || cat === "graduated";
   // The lists wait for the coin page's chart to get its candles first (or 1.5 s): they're side lists.
   const after = useAfterChart();
 
@@ -80,6 +108,19 @@ export function CoinRail({ current }: { current: string }) {
   // Robinhood Chain: its trending coins double as its Top list (it has no fixed list of big coins yet).
   const rhHot = useQuery({ queryKey: ["robinhood-trending"], queryFn: () => trendingEvmCoins("robinhood"), refetchInterval: 60_000, staleTime: 30_000, enabled: after && ((hot || cat === "top") && wantRh) });
   const rhNew = useQuery({ queryKey: ["robinhood-fresh"], queryFn: () => freshEvmCoins("robinhood"), refetchInterval: 30_000, staleTime: 10_000, enabled: after && (cat === "new" && wantRh) });
+  // Solana's about-to-graduate and just-graduated coins (every Solana launchpad), shared through the site's cache.
+  const solCurve = useQuery({
+    queryKey: ["solana-curve-lists"],
+    queryFn: async () => {
+      const r = await fetch("/api/pulse");
+      if (!r.ok) throw new Error(`pulse ${r.status}`);
+      return (await r.json()) as { bonding: CurveCoin[]; graduated: CurveCoin[] };
+    },
+    refetchInterval: 15_000,
+    staleTime: 5_000,
+    enabled: after && curve && wantSol,
+  });
+  const solStocks = useQuery({ queryKey: ["solana-stocks"], queryFn: solanaStocks, refetchInterval: 60_000, staleTime: 30_000, enabled: after && cat === "stocks" && wantSol });
 
   const sol = (c: { mint: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `sol:${c.mint}`, href: `/sol/${c.mint}`, chain: "sol", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
   const bnb = (c: { address: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `bnb:${c.address}`, href: `/bnb/${c.address}`, chain: "bnb", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
@@ -112,18 +153,49 @@ export function CoinRail({ current }: { current: string }) {
     const r = wantRh ? (rhNew.data ?? []).slice(0, 30).map((c) => rh(c, { createdAt: c.createdAt })) : [];
     items = [...s, ...b, ...ba, ...r].sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0));
     loading = (wantSol && solNew.isLoading) || (wantBnb && bnbNew.isLoading) || baseLoading || (wantBase && baseNew.isLoading) || (wantRh && rhNew.isLoading);
+  } else if (cat === "bonding") {
+    // Closest to graduating first. Crux's own Base launches: money raised against the launch's graduation target.
+    const s = wantSol ? (solCurve.data?.bonding ?? []).map((c) => sol(c, { progress: c.progress })) : [];
+    const ba = baseLaunches
+      .filter((c) => c.phase === "curve")
+      .map((c) => {
+        const target = Number(c.graduationTarget);
+        return baseItem(c, { progress: target > 0 ? Math.min(100, (Number(c.raised) / target) * 100) : undefined });
+      });
+    items = [...s, ...ba].sort((x, y) => (y.progress ?? 0) - (x.progress ?? 0));
+    loading = (wantSol && solCurve.isLoading) || baseLoading;
+  } else if (cat === "graduated") {
+    // Newest graduation first, each with its last-hour move.
+    const s = wantSol ? (solCurve.data?.graduated ?? []).map((c) => sol(c, { change: c.change1h, createdAt: c.graduatedAt })) : [];
+    const ba = baseLaunches.filter((c) => c.phase === "graduated").map((c) => baseItem(c, { createdAt: c.graduatedAt ? c.graduatedAt * 1000 : c.startTime * 1000 }));
+    items = [...s, ...ba].sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0));
+    loading = (wantSol && solCurve.isLoading) || baseLoading;
+  } else if (cat === "stocks") {
+    // Tokenized stocks on every chain, most traded this hour first.
+    const s = wantSol ? (solStocks.data ?? []).map((c) => sol(c, { change: c.change1h, volume1h: c.volume1h })) : [];
+    const b = wantBnb ? (bnbHot.data ?? []).filter((c) => c.stock).map((c) => bnb(c, { change: c.change1h, volume1h: c.volume1h })) : [];
+    const ba = wantBase ? (baseHot.data ?? []).filter((c) => c.stock).map((c) => baseCoin(c, { change: c.change1h, volume1h: c.volume1h })) : [];
+    const r = wantRh ? (rhHot.data ?? []).filter((c) => c.stock).map((c) => rh(c, { change: c.change1h, volume1h: c.volume1h })) : [];
+    items = [...s, ...b, ...ba, ...r].sort((x, y) => (y.volume1h ?? 0) - (x.volume1h ?? 0));
+    loading = (wantSol && solStocks.isLoading) || (wantBnb && bnbHot.isLoading) || (wantBase && baseHot.isLoading) || (wantRh && rhHot.isLoading);
   } else {
-    const s = wantSol ? (solHot.data ?? []).map((c) => sol(c, { change: c.change1h })) : [];
-    const b = wantBnb ? (bnbHot.data ?? []).map((c) => bnb(c, { change: c.change1h })) : [];
-    // Crux's Base launches have no hourly change yet: Trending lists them first by money raised (with their market
-    // cap), then Base's trending coins; Gainers takes only coins with an hourly change.
+    // Every chain ranked together on the last hour's trading (founder 2026-12-04: "the way you categorize trending is
+    // wrong"): no more taking turns per chain, and Crux's own Base launches show under Bonding, Graduated and New
+    // instead of topping Trending whether or not anyone traded them.
+    const coin = <T extends { stock?: boolean }>(l: T[]) => l.filter((c) => !c.stock);
+    const s = wantSol ? (solHot.data ?? []).map((c) => sol(c, { change: c.change1h, volume1h: c.volume1h })) : [];
+    const b = wantBnb ? coin(bnbHot.data ?? []).map((c) => bnb(c, { change: c.change1h, volume1h: c.volume1h })) : [];
     // Only when Base is picked (a cached list stays filled after switching to another chain).
-    const hotBase = wantBase ? notCrux(baseHot.data ?? []).map((c) => baseCoin(c, { change: c.change1h })) : [];
-    const ba = cat === "gainers" ? hotBase : [...[...baseLaunches].sort((x, y) => Number(y.raised) - Number(x.raised)).map((c) => baseItem(c)), ...hotBase];
-    const r = wantRh ? (rhHot.data ?? []).map((c) => rh(c, { change: c.change1h })) : [];
-    items = cat === "gainers" ? [...s, ...b, ...ba, ...r].filter((c) => (c.change ?? 0) > 0).sort((x, y) => (y.change ?? 0) - (x.change ?? 0)) : interleave(s, b, ba, r);
-    loading = (wantSol && solHot.isLoading) || (wantBnb && bnbHot.isLoading) || baseLoading || (wantBase && baseHot.isLoading) || (wantRh && rhHot.isLoading);
+    const ba = wantBase ? coin(notCrux(baseHot.data ?? [])).map((c) => baseCoin(c, { change: c.change1h, volume1h: c.volume1h })) : [];
+    const r = wantRh ? coin(rhHot.data ?? []).map((c) => rh(c, { change: c.change1h, volume1h: c.volume1h })) : [];
+    const all = [...s, ...b, ...ba, ...r].filter((c) => (c.mcap ?? 0) <= TRENDING_MAX_MCAP);
+    items =
+      cat === "gainers"
+        ? all.filter((c) => (c.change ?? 0) > 0 && (c.volume1h ?? 0) >= GAINER_MIN_VOLUME_1H).sort((x, y) => (y.change ?? 0) - (x.change ?? 0))
+        : all.sort((x, y) => (y.volume1h ?? 0) - (x.volume1h ?? 0));
+    loading = (wantSol && solHot.isLoading) || (wantBnb && bnbHot.isLoading) || (wantBase && baseHot.isLoading) || (wantRh && rhHot.isLoading);
   }
+  const note = cat === "bonding" || cat === "graduated" ? CURVE_NOTE[chain] : undefined;
 
   const chip = (on: boolean) => `rounded-[4px] px-2 py-1 text-[11.5px] transition-colors ${on ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`;
   return (
@@ -143,14 +215,15 @@ export function CoinRail({ current }: { current: string }) {
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <List items={items} current={current} empty={loading || !after ? "Loading…" : "Nothing here right now."} />
+        {note && <p className="border-b border-line px-3 py-2 text-[11px] leading-snug text-dim">{note}</p>}
+        <List items={items} current={current} empty={loading || !after ? "Loading…" : note ? "" : "Nothing here right now."} />
       </div>
     </nav>
   );
 }
 
 function List({ items, current, empty }: { items: Item[]; current: string; empty: string }) {
-  if (items.length === 0) return <p className="px-3 py-3 text-[11.5px] text-dim">{empty}</p>;
+  if (items.length === 0) return empty ? <p className="px-3 py-3 text-[11.5px] text-dim">{empty}</p> : null;
   return (
     <ul className="py-1">
       {items.map((c) => {
@@ -166,7 +239,14 @@ function List({ items, current, empty }: { items: Item[]; current: string; empty
               <span className="min-w-0 flex-1 truncate">${c.symbol}</span>
               <span className="font-mono text-[9px] uppercase text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : "BASE"}</span>
               <span className="w-12 text-right font-mono text-[11px]">
-                {c.change !== undefined ? (
+                {c.progress !== undefined ? (
+                  <span className="flex flex-col items-end gap-0.5" title={`${c.progress.toFixed(1)}% of the way to graduating`}>
+                    <span className="text-chrome">{Math.floor(c.progress)}%</span>
+                    <span className="h-[3px] w-10 overflow-hidden rounded-full bg-line">
+                      <span className="block h-full rounded-full bg-signal" style={{ width: `${Math.max(2, Math.min(100, c.progress))}%` }} />
+                    </span>
+                  </span>
+                ) : c.change !== undefined ? (
                   <span className={c.change >= 0 ? "text-up" : "text-down"}>
                     {c.change >= 0 ? "+" : ""}
                     {Math.abs(c.change) >= 100 ? Math.round(c.change) : c.change.toFixed(1)}%

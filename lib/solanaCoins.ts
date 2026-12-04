@@ -29,24 +29,96 @@ type JupToken = {
   liquidity?: number;
   isVerified?: boolean;
   stats24h?: { priceChange?: number; buyVolume?: number; sellVolume?: number };
-  stats1h?: { priceChange?: number };
+  stats1h?: { priceChange?: number; buyVolume?: number; sellVolume?: number };
+  tags?: string[];
 };
 
 /** Stablecoins and dollar tokens: never worth listing in a trader's coin list. */
 export const isStable = (symbol: string) => /usd|^dai$|^eurc?$|^xaut$|^paxg$/i.test(symbol);
 
-/** A trending coin with its last-hour move. */
-export type TrendingCoin = SolanaCoin & { change1h?: number };
+/** A trending coin with its last-hour move and trading. */
+export type TrendingCoin = SolanaCoin & { change1h?: number; volume1h?: number };
 
-/** Solana's most-traded coins of the last hour (Jupiter), stablecoins and thin pools left out. */
-export async function trendingSolanaCoins(minLiquidity = 20_000): Promise<TrendingCoin[]> {
-  const r = await fetch("https://lite-api.jup.ag/tokens/v2/toptrending/1h?limit=50");
+/** Jupiter's tags for tokenized stocks (xStocks and the like): their own Stocks tab. */
+const STOCK_TAGS = new Set(["stocks", "xstocks", "equities"]);
+/**
+ * Not what a trader means by "trending" (founder 2026-12-04: "surely jlp is not trending"): Jupiter's hourly list was
+ * mostly stocks, gold, DeFi and liquid-staking tokens (ANT, JLP, NVDAx, GLDx, RAY, sUSD).
+ */
+const NOT_TRENDING_TAGS = new Set([...STOCK_TAGS, "rwa", "defi", "commodities", "lst"]);
+const tagged = (t: JupToken, set: Set<string>) => (t.tags ?? []).some((x) => set.has(x.toLowerCase()));
+const volume1h = (t: JupToken) => (t.stats1h?.buyVolume ?? 0) + (t.stats1h?.sellVolume ?? 0);
+
+async function jupList(path: string): Promise<JupToken[]> {
+  const r = await fetch(`https://lite-api.jup.ag/tokens/v2/${path}`);
   if (!r.ok) return [];
   const list = (await r.json()) as JupToken[];
-  if (!Array.isArray(list)) return [];
+  return Array.isArray(list) ? list : [];
+}
+
+/**
+ * Solana's trending coins of the last hour (Jupiter): coins people trade for the coin (memes and launchpad coins),
+ * not stocks, gold, DeFi or staking tokens, not the big coins (Top) or stablecoins, and not thin pools. Most traded first.
+ */
+export async function trendingSolanaCoins(minLiquidity = 20_000): Promise<TrendingCoin[]> {
+  const list = await jupList("toptrending/1h?limit=100");
   return list
-    .map((t) => ({ ...toCoin(t), change1h: t.stats1h?.priceChange }))
-    .filter((c) => !isStable(c.symbol) && (c.liquidity ?? 0) >= minLiquidity);
+    .filter((t) => !tagged(t, NOT_TRENDING_TAGS) && !SOLANA_MAJORS_LISTED.includes(t.id))
+    .map((t) => ({ ...toCoin(t), change1h: t.stats1h?.priceChange, volume1h: volume1h(t) }))
+    .filter((c) => !isStable(c.symbol) && (c.liquidity ?? 0) >= minLiquidity)
+    .sort((a, b) => (b.volume1h ?? 0) - (a.volume1h ?? 0));
+}
+
+/** Tokenized stocks on Solana (Jupiter's most traded of the day, tagged as stocks), most traded this hour first. */
+export async function solanaStocks(): Promise<TrendingCoin[]> {
+  const lists = await Promise.all(["toptraded/24h?limit=100", "toptrending/1h?limit=100"].map(jupList));
+  const seen = new Set<string>();
+  return lists
+    .flat()
+    .filter((t) => tagged(t, STOCK_TAGS) && !seen.has(t.id) && seen.add(t.id))
+    .map((t) => ({ ...toCoin(t), change1h: t.stats1h?.priceChange, volume1h: volume1h(t) }))
+    .sort((a, b) => (b.volume1h ?? 0) - (a.volume1h ?? 0));
+}
+
+/** A Solana coin on (or just off) a launchpad's bonding curve, from Jupiter's launchpad lists (every Solana launchpad). */
+export type CurveCoin = TrendingCoin & { launchpad?: string; progress?: number; graduatedAt?: number; createdAt?: number };
+
+/**
+ * Coins about to graduate from their bonding curve (closest first) and coins that just did (newest first). Read by
+ * the site's server (/api/pulse, cached), not the browser.
+ */
+export async function solanaCurveLists(): Promise<{ bonding: CurveCoin[]; graduated: CurveCoin[] }> {
+  type Pool = { bondingCurve?: number; createdAt?: string; baseAsset?: JupToken & { launchpad?: string; graduatedAt?: string; createdAt?: string } };
+  const r = await fetch("https://datapi.jup.ag/v1/pools/gems", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    // Below these a coin is dust: no picture, no trading, a list of zeros.
+    body: JSON.stringify({ aboutToGraduate: { timeframe: "1h", minMcap: 8_000, minVolume24h: 3_000 }, graduated: { timeframe: "1h", minMcap: 15_000, minVolume24h: 5_000 } }),
+    signal: AbortSignal.timeout(8_000),
+  });
+  if (!r.ok) return { bonding: [], graduated: [] };
+  const j = (await r.json()) as { aboutToGraduate?: { pools?: Pool[] }; graduated?: { pools?: Pool[] } };
+  const coin = (p: Pool): CurveCoin | null => {
+    const t = p.baseAsset;
+    if (!t?.id || isStable(t.symbol ?? "")) return null;
+    return {
+      ...toCoin(t),
+      change1h: t.stats1h?.priceChange,
+      volume1h: volume1h(t),
+      launchpad: t.launchpad,
+      progress: p.bondingCurve,
+      graduatedAt: t.graduatedAt ? Date.parse(t.graduatedAt) : undefined,
+      createdAt: Date.parse(t.createdAt ?? p.createdAt ?? "") || undefined,
+    };
+  };
+  const once = (l: (CurveCoin | null)[]) => {
+    const seen = new Set<string>();
+    return l.filter((c): c is CurveCoin => c !== null && !seen.has(c.mint) && !!seen.add(c.mint));
+  };
+  return {
+    bonding: once((j.aboutToGraduate?.pools ?? []).map(coin)).sort((a, b) => (b.progress ?? 0) - (a.progress ?? 0)),
+    graduated: once((j.graduated?.pools ?? []).map(coin)).sort((a, b) => (b.graduatedAt ?? 0) - (a.graduatedAt ?? 0)),
+  };
 }
 
 const toCoin = (t: JupToken): SolanaCoin => ({

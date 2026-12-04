@@ -53,24 +53,35 @@ const NOT_A_COIN: Record<EvmNetwork, RegExp> = {
   robinhood: /^(WETH|ETH|USDG|USDC|USDT|BTC|WBTC|cbBTC|cbETH)$/i,
 };
 
+/** Other chains' big coins bridged in (SOL on Base, ZEC on BNB…): Top material, never "trending". */
+const BRIDGED_MAJOR = /^(W?BTC|W?ETH|W?SOL|W?BNB|XRP|HYPE|ZEC|DOGE|ADA|TRX|SUI|AVAX|LINK|LTC|TON|DOT|NEAR|APT|UNI|AAVE)$/i;
+/** A dollar or stable coin by its name ("United Stables"), where the ticker doesn't say so ("U"). */
+const STABLE_NAME = /stables?\b|\bdollar\b/i;
+/**
+ * A tokenized stock (Base's "NVDAc · NVIDIA Corporation", Robinhood Chain's "Anthropic, PBC Class A Common Stock ·
+ * Robinhood Token"): the company's legal name. Listed under Stocks, not Trending.
+ */
+export const isStockName = (name: string) =>
+  /\b(inc|corp|corporation|incorporated|pbc|plc|ltd|holdings)\.?(\s+class [abc]\b.*|\s+common stock.*)?$|common stock|robinhood token|\betf$/i.test(name);
+
 /** BNB Chain's trending coins of the last hour (GeckoTerminal), stablecoins and wrapped BNB left out. */
-export async function trendingBnbCoins(): Promise<(MajorCoin & { change1h?: number })[]> {
+export async function trendingBnbCoins(): Promise<(MajorCoin & { change1h?: number; volume1h?: number; stock?: boolean })[]> {
   return trendingEvmCoins("bsc");
 }
 
 /** A chain's trending coins of the last hour (GeckoTerminal), stablecoins and wrapped gas coins left out. */
-export async function trendingEvmCoins(network: EvmNetwork): Promise<(MajorCoin & { change1h?: number })[]> {
+export async function trendingEvmCoins(network: EvmNetwork): Promise<(MajorCoin & { change1h?: number; volume1h?: number; stock?: boolean })[]> {
   if (inBrowser) return viaSite(network, "trending");
   type Included = { id: string; attributes: { address: string; name?: string; symbol?: string; image_url?: string | null } };
   const j = await get<{ data?: PoolData[]; included?: Included[] }>(`${GT}/${network}/trending_pools?include=base_token&duration=1h`);
   const tokens = new Map((j?.included ?? []).map((i) => [i.id, i.attributes]));
   const seen = new Set<string>();
-  const out: (MajorCoin & { change1h?: number })[] = [];
+  const out: (MajorCoin & { change1h?: number; volume1h?: number; stock?: boolean })[] = [];
   for (const d of j?.data ?? []) {
     if ((d.relationships?.dex?.data?.id ?? "").startsWith("four-meme")) continue;
     const tok = tokens.get(d.relationships?.base_token?.data?.id ?? "");
     const symbol = (tok?.symbol ?? "").replace(/^\$/, "");
-    if (!tok || seen.has(tok.address.toLowerCase()) || isStable(symbol) || NOT_A_COIN[network].test(symbol)) continue;
+    if (!tok || seen.has(tok.address.toLowerCase()) || isStable(symbol) || NOT_A_COIN[network].test(symbol) || BRIDGED_MAJOR.test(symbol) || STABLE_NAME.test(tok.name ?? "")) continue;
     seen.add(tok.address.toLowerCase());
     const a = d.attributes;
     out.push({
@@ -83,6 +94,8 @@ export async function trendingEvmCoins(network: EvmNetwork): Promise<(MajorCoin 
       change24h: num(a.price_change_percentage?.h24),
       mcap: num(a.market_cap_usd) ?? num(a.fdv_usd),
       liquidity: num(a.reserve_in_usd),
+      volume1h: num(a.volume_usd?.h1),
+      stock: isStockName(tok.name ?? ""),
     });
   }
   return out;
