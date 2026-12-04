@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { fillCoinArt, type ArtNetwork } from "@/lib/coinArt";
 import { freshEvmCoins, scanEvmCoins, trendingEvmCoins, type EvmNetwork } from "@/lib/coinMarket";
 
 /**
@@ -24,6 +25,8 @@ export async function GET(request: Request) {
   } catch {
     coins = [];
   }
+  // Brand-new coins often have no picture on GeckoTerminal yet: read the one the coin stores (lib/coinArt.ts).
+  if (kind !== "scan" && coins.length) coins = await fillCoinArt(network as ArtNetwork, coins as { address: string; icon?: string }[]).catch(() => coins);
   const fresh = coins.length > 0;
   if (fresh) last.set(key, coins);
   else coins = last.get(key) ?? [];

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useAfterChart } from "@/hooks/useAfterChart";
 import { BASE_MAJORS, BNB_MAJORS, bnbMajors, evmMajors, freshBnbCoins, freshEvmCoins, trendingBnbCoins, trendingEvmCoins, type MajorCoin } from "@/lib/coinMarket";
 import { fmtCompact, freshSolanaCoins, solanaCoins, SOLANA_MAJORS_LISTED, trendingSolanaCoins } from "@/lib/solanaCoins";
@@ -161,8 +162,7 @@ function List({ items, current, empty }: { items: Item[]; current: string; empty
               aria-current={on ? "page" : undefined}
               className={`flex items-center gap-2 px-3 py-1.5 text-[12px] ${on ? "bg-panel-2 text-chrome" : "text-muted hover:bg-tint/[0.04] hover:text-chrome"}`}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- token icons come from any host */}
-              {c.icon ? <img src={c.icon} alt="" className="h-5 w-5 shrink-0 rounded-full" /> : <span className="h-5 w-5 shrink-0 rounded-full bg-line" aria-hidden="true" />}
+              <CoinIcon src={c.icon} symbol={c.symbol} seed={c.key} />
               <span className="min-w-0 flex-1 truncate">${c.symbol}</span>
               <span className="font-mono text-[9px] uppercase text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : "BASE"}</span>
               <span className="w-12 text-right font-mono text-[11px]">

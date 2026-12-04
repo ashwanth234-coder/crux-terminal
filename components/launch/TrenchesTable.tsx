@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { CoinIcon } from "@/components/ui/CoinIcon";
 import { freshBnbCoins, freshEvmCoins } from "@/lib/coinMarket";
 import { fmtCompact, freshSolanaCoins, type FreshCoin } from "@/lib/solanaCoins";
 import { evmSafety } from "@/lib/tokenSafety";
@@ -219,8 +220,7 @@ export function TrenchesTable() {
               <tr key={c.key} className="border-b border-line/60 last:border-0 hover:bg-tint/[0.03]">
                 <td className="px-4 py-2.5">
                   <Link href={c.href} className="flex items-center gap-2.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- token icons come from any host */}
-                    {c.icon ? <img src={c.icon} alt="" className="h-7 w-7 rounded-full" /> : <span className="h-7 w-7 rounded-full bg-line" aria-hidden="true" />}
+                    <CoinIcon src={c.icon} symbol={c.symbol} seed={c.key} className="h-7 w-7" />
                     <span className="min-w-0">
                       <span className="text-chrome">${c.symbol}</span> <span className="text-dim">{c.name.slice(0, 22)}</span>
                     </span>
