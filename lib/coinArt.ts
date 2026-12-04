@@ -21,6 +21,7 @@ const SELECTORS = [
   "0x3c130d90", // tokenURI()
   "0xe8a3d485", // contractURI()
   "0xaba83150", // imageUrl()
+  "0xfb7f21eb", // logo(): Pons (Robinhood Chain) keeps an IPFS picture here
 ] as const;
 
 /** An IPFS address or a public-gateway link as a Filebase link; any other https link as is; anything else null. */
@@ -119,18 +120,28 @@ const pending = new Map<string, Promise<string | null>>();
 /** A coin with no picture is asked again after 10 minutes (a slow gateway shouldn't hide it for good). */
 const RETRY_MS = 10 * 60_000;
 
+/** Coins per node request: Robinhood Chain's node fails a batch of 100 calls (live 2026-12-04), 5 coins x 4 calls is fine. */
+const PER_BATCH = 5;
+
 async function readAll(network: ArtNetwork, addresses: string[]): Promise<Map<string, string | null>> {
   const calls = addresses.flatMap((a, i) =>
     SELECTORS.map((data, j) => ({ jsonrpc: "2.0", id: i * SELECTORS.length + j, method: "eth_call", params: [{ to: a, data }, "latest"] })),
   );
-  const r = await fetch(RPC[network], {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(calls),
-    signal: AbortSignal.timeout(4_000),
-  });
-  const out = (await r.json()) as { id: number; result?: string }[];
-  const byId = new Map((Array.isArray(out) ? out : []).map((o) => [o.id, o.result]));
+  const size = PER_BATCH * SELECTORS.length;
+  const chunks = Array.from({ length: Math.ceil(calls.length / size) }, (_, k) => calls.slice(k * size, (k + 1) * size));
+  const answers = await Promise.all(
+    chunks.map((chunk) =>
+      fetch(RPC[network], {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(chunk),
+        signal: AbortSignal.timeout(4_000),
+      })
+        .then((r) => r.json() as Promise<{ id: number; result?: string }[]>)
+        .catch(() => []),
+    ),
+  );
+  const byId = new Map(answers.flatMap((out) => (Array.isArray(out) ? out : [])).map((o) => [o.id, o.result]));
   const stored = new Map<string, string | null>();
   addresses.forEach((a, i) => {
     let v: string | null = null;
