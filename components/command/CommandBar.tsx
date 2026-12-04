@@ -1780,7 +1780,13 @@ function ServerCopyStatus({ copy, onStop }: { copy: ServerCopy | null; onStop: (
   );
 }
 
-function CopyCard({ rule, onBusy }: { rule: CopyRule; onBusy: (on: boolean) => void }) {
+/** Copies have no automatic safety stop to drop and keep their usual price move, so only the rug risk is said. */
+const COPY_RELAXED_WARNING = "Relaxed checks: smaller pools, fewer holders, bot-like trading and coins mid-spike get through. Higher rug risk. Only use money you can lose.";
+
+function CopyCard({ rule: asked, onBusy }: { rule: CopyRule; onBusy: (on: boolean) => void }) {
+  // Strict (default) or Relaxed checks: said in the prompt or picked on the card, with a warning, before it starts.
+  const [relaxed, setRelaxed] = useState(!!asked.relaxed);
+  const rule = useMemo(() => ({ ...asked, relaxed }), [asked, relaxed]);
   const crux = useCruxAccount();
   const pos = usePositions();
   const [phase, setPhase] = useState<"confirm" | "watching" | "done" | "stopped" | "server">("confirm");
@@ -1954,7 +1960,20 @@ function CopyCard({ rule, onBusy }: { rule: CopyRule; onBusy: (on: boolean) => v
           <li key={l}>{l}</li>
         ))}
       </ul>
-      <p className="mt-2 text-[12px] text-muted">{SCAN_SAFETY_TEXT.replace("Safety checks:", "Each coin is checked first:")}</p>
+      <p className="mt-2 text-[12px] text-muted">{relaxed ? SCAN_RELAXED_TEXT.replace("Relaxed checks:", "Each coin is checked first (relaxed):") : SCAN_SAFETY_TEXT.replace("Safety checks:", "Each coin is checked first:")}</p>
+      {/* Relaxed is checked on Crux's server only (the page's own watch knows Strict alone). */}
+      {phase === "confirm" && serverOn && (
+        <div className="mt-2">
+          <div className="flex gap-2" role="group" aria-label="Safety checks">
+            {([["Strict checks", false], ["Relaxed checks", true]] as const).map(([label, on]) => (
+              <button key={label} type="button" aria-pressed={relaxed === on} onClick={() => setRelaxed(on)} className={buttonClass(relaxed === on ? "primary" : "outline", "sm")}>
+                {label}
+              </button>
+            ))}
+          </div>
+          {relaxed && <p className="mt-2 text-[12.5px] text-down">{COPY_RELAXED_WARNING}</p>}
+        </div>
+      )}
       {phase === "confirm" && (
         <>
           {problems.map((p) => (

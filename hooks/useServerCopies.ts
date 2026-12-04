@@ -12,7 +12,7 @@ import type { CopyRule } from "@/lib/commandChat";
 /** Copy trading Crux's server runs (crux-solver copies.ts), as the list shows it. */
 export type ServerCopy = {
   id: string;
-  rule: { wallet: string; chains: string[]; usd: number; minutes: number; maxCopies: number; atOnce: number; followSells: boolean; takeProfit?: number; stopLossPct?: number; minMcap?: number; maxMcap?: number };
+  rule: { wallet: string; chains: string[]; usd: number; minutes: number; maxCopies: number; atOnce: number; followSells: boolean; takeProfit?: number; stopLossPct?: number; minMcap?: number; maxMcap?: number; safety?: "relaxed" };
   createdAt: number;
   endsAt: number;
   endedAt?: number;
@@ -69,6 +69,7 @@ export function useServerCopies(enabled = true) {
           ...(rule.stopLossPct !== undefined ? { stopLossPct: rule.stopLossPct } : {}),
           ...(rule.minMcap !== undefined ? { minMcap: rule.minMcap } : {}),
           ...(rule.maxMcap !== undefined ? { maxMcap: rule.maxMcap } : {}),
+          ...(rule.relaxed ? { safety: "relaxed" } : {}),
         },
       });
       await qc.invalidateQueries({ queryKey: ["server-copies"] });

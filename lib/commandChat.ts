@@ -85,6 +85,8 @@ export type CopyRule = {
   /** Only coins whose market cap is inside these when the wallet buys ("buy when the mc is under 20k"). */
   minMcap?: number;
   maxMcap?: number;
+  /** Relaxed safety checks: said ("relaxed", "risky", "degen") or picked on the card, with a warning. */
+  relaxed?: boolean;
 };
 
 export type Reply =
@@ -539,7 +541,7 @@ export function readCopy(text: string): Reply {
       template: text + ", buy $" + "{}",
     };
   }
-  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.multiple, stopLossPct, ...(cap.minMcap !== undefined ? { minMcap: cap.minMcap } : {}), ...(cap.maxMcap !== undefined ? { maxMcap: cap.maxMcap } : {}) };
+  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.multiple, stopLossPct, ...(cap.minMcap !== undefined ? { minMcap: cap.minMcap } : {}), ...(cap.maxMcap !== undefined ? { maxMcap: cap.maxMcap } : {}), ...(/\b(relaxed|relax|looser?|risky|degen|yolo)\b/.test(lower) ? { relaxed: true } : {}) };
   if (rule.minutes < SCAN_LIMITS.minMinutes || rule.minutes > SCAN_LIMITS.maxMinutes) return { kind: "error", text: `Copying runs between ${SCAN_LIMITS.minMinutes} minutes and ${SCAN_LIMITS.maxMinutes / 60} hours.` };
   if (!(rule.maxCopies >= 1 && rule.maxCopies <= COPY_LIMITS.maxCopies)) return { kind: "error", text: `I copy between 1 and ${COPY_LIMITS.maxCopies} coins in all.` };
   if (!(rule.atOnce >= 1 && rule.atOnce <= rule.maxCopies)) return { kind: "error", text: `I can hold between 1 and ${rule.maxCopies} copied coins at a time.` };

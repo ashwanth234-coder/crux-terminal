@@ -38,3 +38,12 @@ test("readMcap: scans keep reading the number-first order", () => {
   assert.deepEqual(readMcap("market cap above 2.5m").minMcap, 2_500_000);
   assert.equal(readMcap("buy $5 of new coins").unread, false);
 });
+
+test("copy: relaxed checks when said; strict otherwise", () => {
+  const r = readMessage(`copy ${W} under 20k mc, relaxed checks, buy $2`);
+  assert.equal(r.kind === "copy" && r.rule.relaxed, true);
+  const d = readMessage(`degen copy ${W}, buy $2`);
+  assert.equal(d.kind === "copy" && d.rule.relaxed, true);
+  const s = readMessage(`copy ${W}, buy $2`);
+  assert.equal(s.kind === "copy" && s.rule.relaxed, undefined);
+});
