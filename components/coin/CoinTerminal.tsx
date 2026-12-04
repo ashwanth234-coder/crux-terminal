@@ -22,7 +22,8 @@ import { useKolTrades } from "@/hooks/useKolTrades";
 import { kolIndex, kolName } from "@/lib/kols";
 import { useSavedWallets } from "@/hooks/useSavedWallets";
 import { chainOf, walletKey } from "@/lib/savedWallets";
-import { coinLinks, launchpadOf } from "@/lib/coinLinks";
+import { coinLinks, launchpadOf, looksLikeCrux } from "@/lib/coinLinks";
+import type { CruxOrigin } from "@/lib/cruxOrigin";
 import { livePriceOf } from "@/lib/livePrice";
 import { CoinSupply, LivePrice } from "@/components/coin/livePriceContext";
 
@@ -197,7 +198,22 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
   const [copied, setCopied] = useState(false);
   const jup = useQuery({ queryKey: ["jupiter-token", token], queryFn: () => jupiterToken(token), enabled: network === "solana", staleTime: 10 * 60_000, retry: 1 });
   const links = coinLinks(jup.data, stats?.info);
-  const launchpad = launchpadOf({ network, token, dexId: stats?.dexId, jupiter: jup.data?.launchpad });
+  // Launched on Crux: proven by Crux's own launch contracts, never by the 5afe ending (anyone can mine one).
+  const origin = useQuery({
+    queryKey: ["crux-origin", token.toLowerCase()],
+    queryFn: async () => {
+      const r = await fetch(`/api/crux-coin?token=${token}`);
+      if (!r.ok) throw new Error(`crux-coin ${r.status}`);
+      return (await r.json()) as CruxOrigin;
+    },
+    enabled: network === "base",
+    staleTime: 5 * 60_000,
+    retry: 2,
+  });
+  const fromCrux = network === "base" && origin.data?.crux === true;
+  // A 5afe look-alike: on another chain (Crux launches only on Base), or on Base where Crux's contracts don't know it.
+  const lookalike = looksLikeCrux(token) && (network !== "base" || origin.data?.crux === false);
+  const launchpad = fromCrux ? "Crux ✓" : launchpadOf({ network, token, dexId: stats?.dexId, jupiter: jup.data?.launchpad });
   const liquidity = stats?.liquidity ?? coin?.liquidity;
   const moves: [string, number | undefined][] = [
     ["5m", stats?.change.m5],
@@ -240,9 +256,24 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
               {copied ? "copied ✓" : `${short(token)} ⧉`}
             </button>
           </div>
-          {(launchpad || links.length > 0) && (
+          {(launchpad || lookalike || links.length > 0) && (
             <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
-              {launchpad && <span className="rounded-[3px] bg-panel-2 px-1.5 py-px text-muted">Launched on {launchpad}</span>}
+              {launchpad &&
+                (fromCrux ? (
+                  <span className="rounded-[3px] bg-up/10 px-1.5 py-px text-up" title="Checked on-chain: Crux's own launch contract created this coin.">
+                    Launched on {launchpad}
+                  </span>
+                ) : (
+                  <span className="rounded-[3px] bg-panel-2 px-1.5 py-px text-muted">Launched on {launchpad}</span>
+                ))}
+              {lookalike && (
+                <span
+                  className="rounded-[3px] border border-down/60 bg-down/10 px-1.5 py-px text-down"
+                  title="Its address ends in 5afe like Crux's coins, but Crux's launch contracts didn't create it. Anyone can make an address end in 5afe."
+                >
+                  Not launched on Crux
+                </span>
+              )}
               {links.map((l) => (
                 <a key={l.kind} href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="text-dim hover:text-chrome hover:underline" title={l.url}>
                   {l.label} ↗

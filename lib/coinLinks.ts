@@ -49,7 +49,8 @@ export function coinLinks(jupiter: JupiterLinks | null | undefined, dex: DexInfo
 /**
  * The launchpad a coin came from, as traders know it, or null when it isn't known for sure: Jupiter's own field
  * (Solana), the launchpads' address endings (pump.fun mints end in "pump", LetsBonk's in "bonk", four.meme's tokens in
- * "4444", Crux's in "5afe"), or the market DexScreener lists it on.
+ * "4444"), or the market DexScreener lists it on. Never "Crux" from a 5afe ending: anyone can mine one, so the coin page
+ * asks Crux's own contracts instead (lib/cruxOrigin.ts, /api/crux-coin).
  */
 export function launchpadOf(c: { network: string; token: string; dexId?: string; jupiter?: string | null }): string | null {
   const jup = (c.jupiter ?? "").trim();
@@ -62,8 +63,10 @@ export function launchpadOf(c: { network: string; token: string; dexId?: string;
     if (dex === "moonshot") return "Moonshot";
     return null;
   }
-  if (t.endsWith("5afe")) return "Crux";
   if (c.network === "bsc" && (dex === "fourmeme" || t.endsWith("4444"))) return "four.meme";
   if (c.network === "base" && dex === "zora") return "Zora";
   return null;
 }
+
+/** Ends in 5afe like Crux's coins: only a look, never proof (see launchpadOf). */
+export const looksLikeCrux = (token: string) => /5afe$/i.test(token.trim());

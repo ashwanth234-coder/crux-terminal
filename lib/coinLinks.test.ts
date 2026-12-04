@@ -35,7 +35,7 @@ test("launchpadOf: the launchpad a coin came from, only when it's known", () => 
   assert.equal(launchpadOf({ network: "solana", token: "Abc123pump" }), "pump.fun", "pump.fun mints end in pump");
   assert.equal(launchpadOf({ network: "solana", token: "Abc123bonk" }), "LetsBonk");
   assert.equal(launchpadOf({ network: "solana", token: "Abc123", dexId: "pumpfun" }), "pump.fun");
-  assert.equal(launchpadOf({ network: "base", token: "0x0C959d32561DBC20FDaBd136220e177f7Bab5aFE" }), "Crux");
+  assert.equal(launchpadOf({ network: "base", token: "0x0C959d32561DBC20FDaBd136220e177f7Bab5aFE" }), null, "a 5afe ending proves nothing: the coin page asks Crux's contracts");
   assert.equal(launchpadOf({ network: "bsc", token: "0xabc", dexId: "fourmeme" }), "four.meme");
   assert.equal(launchpadOf({ network: "bsc", token: "0x1234567890abcdef1234567890abcdef12344444" }), "four.meme");
   assert.equal(launchpadOf({ network: "base", token: "0xabc", dexId: "zora" }), "Zora");
