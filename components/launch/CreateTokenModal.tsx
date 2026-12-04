@@ -344,9 +344,9 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
   const detailsOpen = detailsShown || Boolean(showErr("website") || showErr("logo"));
   const moreOpen = moreShown || detailsOpen || Boolean(showErr("startsIn") || showErr("walletCap") || showErr("target") || showErr("supply") || showErr("instantAck"));
   // Anti-vamp: the ticker, artwork and X link may not copy an existing Crux token (checked as the creator types).
-  const guard = useLaunchGuard(form.symbol, form.logo.trim(), form.x.trim());
+  const guard = useLaunchGuard(form.symbol, form.logo.trim(), form.x.trim(), form.name.trim());
   // A block found at submit holds only for the inputs it was found for.
-  const guardKey = `${form.symbol}|${form.logo.trim()}|${form.x.trim()}`;
+  const guardKey = `${form.symbol}|${form.name.trim()}|${form.logo.trim()}|${form.x.trim()}`;
   const [blocked, setBlocked] = useState<{ key: string; line: string; conflicts: Conflict[] } | null>(null);
   const vamp =
     (blocked?.key === guardKey ? blocked : null) ?? (guard.result && !guard.result.ok ? { line: guard.result.line, conflicts: guard.result.conflicts } : null);
@@ -598,7 +598,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
     setError(null);
     if (Object.keys(errors).length) return;
     // A fresh check right before launching: the debounced one may be a moment old.
-    const check = await checkLaunchNow({ symbol: form.symbol, image: form.logo.trim(), x: form.x.trim() });
+    const check = await checkLaunchNow({ symbol: form.symbol, name: form.name.trim(), image: form.logo.trim(), x: form.x.trim() });
     if (check && !check.ok) {
       setBlocked({ key: guardKey, line: check.line, conflicts: check.conflicts });
       return;
