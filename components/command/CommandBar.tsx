@@ -1791,10 +1791,12 @@ function CopyCard({ rule: asked, onBusy }: { rule: CopyRule; onBusy: (on: boolea
   const pos = usePositions();
   const [phase, setPhase] = useState<"confirm" | "watching" | "done" | "stopped" | "server">("confirm");
   const serverOn = useServerCopiesOn();
-  const server = useServerCopies(phase === "server");
+  const [startError, setStartError] = useState<string | null>(null);
+  // Also read when starting failed ("At most 3 copies at once"): the running ones are listed there to stop.
+  const server = useServerCopies(phase === "server" || startError !== null);
   const [serverId, setServerId] = useState<string | null>(null);
   const [handing, setHanding] = useState(false);
-  const [startError, setStartError] = useState<string | null>(null);
+  const [stopping, setStopping] = useState<string | null>(null);
   const [reads, setReads] = useState(0);
   const [endsAt, setEndsAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
@@ -2008,6 +2010,37 @@ function CopyCard({ rule: asked, onBusy }: { rule: CopyRule; onBusy: (on: boolea
             {handing ? "Starting…" : serverOn ? "Start copying (runs on Crux, even with this page closed)" : "Start copying"}
           </button>
           {startError && <p className="mt-2 text-[12.5px] text-down">{startError}</p>}
+          {startError && (server.copies ?? []).some((c) => c.status === "watching") && (
+            <div className="mt-2 rounded-lg border border-line p-2">
+              <p className="text-[12px] text-dim">Copies running now (stop one, then tap Start copying again):</p>
+              <ul className="mt-1 space-y-1">
+                {(server.copies ?? [])
+                  .filter((c) => c.status === "watching")
+                  .map((c) => (
+                    <li key={c.id} className="flex items-center justify-between gap-2 text-[12.5px]">
+                      <span className="min-w-0 truncate">
+                        {`Wallet ${c.rule.wallet.slice(0, 4)}…${c.rule.wallet.slice(-4)} · $${c.rule.usd} each · ${Math.max(0, Math.round((c.endsAt - now) / 60_000))} min left`}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={stopping !== null}
+                        onClick={() => {
+                          setStopping(c.id);
+                          server
+                            .stop(c.id)
+                            .then(() => setStartError(null))
+                            .catch((e: Error) => setStartError(e.message || "Couldn't stop it. Try again."))
+                            .finally(() => setStopping(null));
+                        }}
+                        className={buttonClass("outline", "sm")}
+                      >
+                        {stopping === c.id ? "Stopping…" : "Stop"}
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </div>
+          )}
         </>
       )}
       {phase === "server" && <ServerCopyStatus copy={server.copies?.find((c) => c.id === serverId) ?? null} onStop={() => serverId && void server.stop(serverId)} />}
