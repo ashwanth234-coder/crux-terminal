@@ -44,7 +44,7 @@ const known = new Map<string, { origin: CruxOrigin; at: number }>();
 const NO_TTL_MS = 5 * 60_000;
 
 export async function cruxOrigin(token: string): Promise<CruxOrigin> {
-  if (!isAddress(token)) return { crux: false };
+  if (!isAddress(token, { strict: false })) return { crux: false };
   const coin = getAddress(token);
   const hit = known.get(coin);
   if (hit && (hit.origin.crux || Date.now() - hit.at < NO_TTL_MS)) return hit.origin;

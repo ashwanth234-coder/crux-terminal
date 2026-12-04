@@ -10,7 +10,7 @@ import { cruxOrigin } from "@/lib/cruxOrigin";
 export async function GET(request: Request) {
   await connection();
   const token = new URL(request.url).searchParams.get("token") ?? "";
-  if (!isAddress(token)) return Response.json({ error: "token must be an address" }, { status: 400 });
+  if (!isAddress(token, { strict: false })) return Response.json({ error: "token must be an address" }, { status: 400 });
   try {
     const origin = await cruxOrigin(token);
     return Response.json(origin, {
