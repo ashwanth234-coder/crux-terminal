@@ -82,6 +82,9 @@ export type CopyRule = {
   followSells: boolean;
   takeProfit?: number;
   stopLossPct?: number;
+  /** Only coins whose market cap is inside these when the wallet buys ("buy when the mc is under 20k"). */
+  minMcap?: number;
+  maxMcap?: number;
 };
 
 export type Reply =
@@ -428,6 +431,40 @@ export function isCopy(text: string): boolean {
   return /\b(copy|copies|copying|follow|mirror|track|copytrade)\b/i.test(text) || WHEN_IT_BUYS.test(text) || BUY_WHAT_IT_BUYS.test(text);
 }
 
+/**
+ * A market cap limit, in either word order: "under 100k mcap", "below 50k mc", "when the mc is under 20k", "market cap
+ * below 20k", "between 100k and 500k market cap", "mc between 10k and 50k", "over 1m mcap", "low cap" (under $100k).
+ * `rest` is the text without what was read; `unread` is true when a market cap is named but no limit could be read
+ * (never dropped silently, founder 2026-12-04). Pure.
+ */
+export function readMcap(lower: string): { minMcap?: number; maxMcap?: number; rest: string; unread: boolean } {
+  const CAP = String.raw`(?:mcap|mc|m\.?c\.?|market\s*caps?|marketcap)\b`;
+  const AMT = String.raw`\$?\s?(\d+(?:\.\d+)?)\s*([kmb])?\b`;
+  const LINK = String.raw`\s*(?:(?:is|of|at|stays?|still|are|its|it's)\s+)*`;
+  const UNDER = String.raw`(?:under|below|less than|lower than|max|sub|beneath|<=?)`;
+  const OVER = String.raw`(?:over|above|more than|greater than|higher than|min|at least|>=?)`;
+  const sc = (n: string, u?: string) => (u === "b" ? num(n) * 1e9 : scaled(n, u));
+  let rest = lower;
+  const take = (re: RegExp) => {
+    const m = rest.match(re);
+    if (m) rest = rest.replace(m[0], " ");
+    return m;
+  };
+  const range =
+    take(new RegExp(String.raw`\bbetween\s*${AMT}\s*(?:and|-|to)\s*${AMT}\s*(?:usd\s*)?${CAP}`)) ??
+    take(new RegExp(String.raw`\b${CAP}${LINK}between\s*${AMT}\s*(?:and|-|to)\s*${AMT}`));
+  const max = range ? null : (take(new RegExp(String.raw`\b${UNDER}\s*${AMT}\s*(?:usd\s*)?${CAP}`)) ?? take(new RegExp(String.raw`\b${CAP}${LINK}${UNDER}\s*${AMT}`)));
+  const min = range ? null : (take(new RegExp(String.raw`\b${OVER}\s*${AMT}\s*(?:usd\s*)?${CAP}`)) ?? take(new RegExp(String.raw`\b${CAP}${LINK}${OVER}\s*${AMT}`)));
+  const lowRe = /\b(?:low|micro)[- ]?caps?\b/;
+  const low = !range && !max && lowRe.test(rest);
+  if (low) rest = rest.replace(lowRe, " ");
+  const maxMcap = range ? sc(range[3], range[4]) : max ? sc(max[1], max[2]) : low ? 100_000 : undefined;
+  const minMcap = range ? sc(range[1], range[2]) : min ? sc(min[1], min[2]) : undefined;
+  // Still naming a market cap with nothing read ("mc around 20k"): said, not dropped.
+  const unread = maxMcap === undefined && minMcap === undefined && new RegExp(String.raw`\b${CAP}`).test(rest);
+  return { ...(minMcap !== undefined ? { minMcap } : {}), ...(maxMcap !== undefined ? { maxMcap } : {}), rest, unread };
+}
+
 /** The take profit in a copy request: "tp 30%", "sell at 30% profit", "with 30% gain", "1.3x", "take profit at 2x". Pure. */
 function copyTakeProfit(lower: string): { multiple: number; said: string } | undefined {
   const pct = [
@@ -471,12 +508,15 @@ export function readCopy(text: string): Reply {
   const lower = plainSymbols(text.replace(w[1], " ")).toLowerCase();
   const chains = copyChains(w[1], lower);
 
-  const dur = lower.match(new RegExp(`\\b(?:for|next|over)\\s+(?:the\\s+next\\s+)?(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`));
+  // The market cap limit first, so "mc over 1m" isn't read as "for 1 minute".
+  const cap = readMcap(lower);
+  if (cap.unread) return { kind: "error", text: "I couldn't read the market cap limit. Write it like “under 20k mc” or “mc over 50k”." };
+  const dur = cap.rest.match(new RegExp(`\\b(?:for|next|over)\\s+(?:the\\s+next\\s+)?(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`));
   const minutes = dur ? minutesOf(dur[1], dur[2]) : 60;
   // "2 coins at a time", "3 at once": held together. Else one at a time.
-  const together = lower.match(/\b(\d+)\s*(?:coins?\s+|tokens?\s+|bags?\s+|positions?\s+)?(?:at a time|at once|together)\b/);
+  const together = cap.rest.match(/\b(\d+)\s*(?:coins?\s+|tokens?\s+|bags?\s+|positions?\s+)?(?:at a time|at once|together)\b/);
   const atOnce = together ? num(together[1]) : 1;
-  const rest0 = together ? lower.replace(together[0], " ") : lower;
+  const rest0 = together ? cap.rest.replace(together[0], " ") : cap.rest;
   const max = rest0.match(/\b(?:up to|max(?:imum)?|at most|only)\s*(\d+)\s*(?:coins?|tokens?|copies|trades|buys)?\b/) ?? rest0.match(/\b(\d+)\s*(?:coins?|tokens?|copies|trades)\b/);
   const maxCopies = max ? num(max[1]) : COPY_LIMITS.defaultCopies;
 
@@ -499,15 +539,26 @@ export function readCopy(text: string): Reply {
       template: text + ", buy $" + "{}",
     };
   }
-  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.multiple, stopLossPct };
+  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.multiple, stopLossPct, ...(cap.minMcap !== undefined ? { minMcap: cap.minMcap } : {}), ...(cap.maxMcap !== undefined ? { maxMcap: cap.maxMcap } : {}) };
   if (rule.minutes < SCAN_LIMITS.minMinutes || rule.minutes > SCAN_LIMITS.maxMinutes) return { kind: "error", text: `Copying runs between ${SCAN_LIMITS.minMinutes} minutes and ${SCAN_LIMITS.maxMinutes / 60} hours.` };
   if (!(rule.maxCopies >= 1 && rule.maxCopies <= COPY_LIMITS.maxCopies)) return { kind: "error", text: `I copy between 1 and ${COPY_LIMITS.maxCopies} coins in all.` };
   if (!(rule.atOnce >= 1 && rule.atOnce <= rule.maxCopies)) return { kind: "error", text: `I can hold between 1 and ${rule.maxCopies} copied coins at a time.` };
   if (!(rule.usd > 0)) return { kind: "error", text: "Each copy needs an amount above $0." };
+  if (rule.minMcap !== undefined && rule.maxMcap !== undefined && rule.minMcap >= rule.maxMcap) return { kind: "error", text: "The smallest market cap has to be under the biggest." };
   if (rule.takeProfit !== undefined && !(rule.takeProfit > 1 && rule.takeProfit <= 1000)) return { kind: "error", text: "Take profit is above what you paid, for example 2x or 30% profit." };
   if (rule.stopLossPct !== undefined && !(rule.stopLossPct > 0 && rule.stopLossPct < 100)) return { kind: "error", text: "A stop loss is between 1% and 99%." };
   return { kind: "copy", rule };
 }
+
+/** "a market cap under $20K", or null without a limit. */
+const capWords = (r: { minMcap?: number; maxMcap?: number }) =>
+  r.minMcap !== undefined && r.maxMcap !== undefined
+    ? `a market cap between ${moneyShort(r.minMcap)} and ${moneyShort(r.maxMcap)}`
+    : r.maxMcap !== undefined
+      ? `a market cap under ${moneyShort(r.maxMcap)}`
+      : r.minMcap !== undefined
+        ? `a market cap over ${moneyShort(r.minMcap)}`
+        : null;
 
 /** The copy's rules in plain words, for its card. */
 export function describeCopy(r: CopyRule, server = false): string[] {
@@ -518,8 +569,8 @@ export function describeCopy(r: CopyRule, server = false): string[] {
   ].filter(Boolean);
   return [
     `Watch wallet ${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)} on ${chainList(r.chains)} for ${span(r.minutes)}${server ? ". Crux does it, even with this page closed" : " (keep this page open)"}.`,
-    `Each time it buys a coin that passes the safety checks, buy $${r.usd} of it.`,
-    exits.length ? `Then ${exits.join(", or ")}, whichever comes first.` : "No exit set: you sell them yourself.",
+    `Each time it buys a coin${capWords(r) ? ` with ${capWords(r)} at that moment` : ""} that passes the safety checks, buy $${r.usd} of it.`,
+    exits.length > 1 ? `Then ${exits.join(", or ")}, whichever comes first.` : exits.length ? `Then ${exits[0]}.` : "No exit set: you sell them yourself.",
     r.atOnce === 1
       ? `One coin at a time: while I hold one, I skip its other buys. Once it's sold, I copy its next buy (at most ${r.maxCopies} coins in all).`
       : `Up to ${r.atOnce} coins at a time; once one is sold, I copy its next buy (at most ${r.maxCopies} coins in all).`,
@@ -603,16 +654,10 @@ export function readScan(text: string): Reply {
     lower.match(/\b(?:vol|volume)\s*(?:of|is|:)?\s*(?:over|above|more than|greater than|bigger than|higher than|at least|min(?:imum)?(?: of)?|>=?)?\s*\$?\s?(\d+(?:\.\d+)?)\s*([km])?\b/);
   const minVolume = vol ? scaled(vol[1], vol[2]) : 50_000;
   let rest = vol ? lower.replace(vol[0], " ") : lower;
-  // Market cap: "under 100k mcap", "below 50k mc", "between 100k and 500k market cap", "over 1m mcap", "low cap" (under $100k).
-  const CAP = String.raw`(?:mcap|mc|m\.?c\.?|market\s*caps?|marketcap)\b`;
-  const AMT = String.raw`\$?\s?(\d+(?:\.\d+)?)\s*([kmb])?`;
-  const capRange = rest.match(new RegExp(String.raw`\bbetween\s*${AMT}\s*(?:and|-|to)\s*${AMT}\s*(?:usd\s*)?${CAP}`));
-  const capMax = !capRange ? rest.match(new RegExp(String.raw`\b(?:under|below|less than|max|sub|<)\s*${AMT}\s*(?:usd\s*)?${CAP}`)) : null;
-  const capMin = !capRange ? rest.match(new RegExp(String.raw`\b(?:over|above|more than|min|at least|>)\s*${AMT}\s*(?:usd\s*)?${CAP}`)) : null;
-  const lowCap = !capRange && !capMax && /\b(?:low|micro)[- ]?caps?\b/.test(rest);
-  const maxMcap = capRange ? scaled(capRange[3], capRange[4]) : capMax ? scaled(capMax[1], capMax[2]) : lowCap ? 100_000 : undefined;
-  const minMcap = capRange ? scaled(capRange[1], capRange[2]) : capMin ? scaled(capMin[1], capMin[2]) : undefined;
-  for (const m of [capRange, capMax, capMin]) if (m) rest = rest.replace(m[0], " ");
+  // Market cap, in either word order (readMcap).
+  const cap = readMcap(rest);
+  const { maxMcap, minMcap } = cap;
+  rest = cap.rest;
   // Holders: "500 holders", "500+ holders", "at least 1k holders".
   const holdM = rest.match(/\b(?:at least|over|more than|min)?\s*(\d+(?:\.\d+)?)\s*(k)?\s*\+?\s*holders\b/);
   const minHolders = holdM ? Math.round(scaled(holdM[1], holdM[2])) : undefined;
