@@ -20,6 +20,7 @@ export function SavedWalletsList() {
   const s = useSavedWallets();
   const [editing, setEditing] = useState<string | null>(null);
   const [paste, setPaste] = useState("");
+  const [nick, setNick] = useState("");
   const [note, setNote] = useState<string | null>(null);
   if (!s.loggedIn) return null;
   const typed = paste.trim();
@@ -27,9 +28,11 @@ export function SavedWalletsList() {
   const add = async (chain: WalletChain) => {
     setNote(null);
     try {
-      await s.save({ chain, address: typed, name: "", chart: true, notify: false });
+      const name = nick.trim().slice(0, 24);
+      await s.save({ chain, address: typed, name, chart: true, notify: false });
       setPaste("");
-      setNote("Saved. Its buys and sells show on charts; tap Edit to name it or get notifications.");
+      setNick("");
+      setNote(`Saved${name ? ` as ${name}` : ""}. Its buys and sells show on charts with a ★; tap Edit to ${name ? "rename it" : "name it"} or get notifications.`);
     } catch (e) {
       setNote((e as Error).message);
     }
@@ -46,6 +49,14 @@ export function SavedWalletsList() {
           placeholder="Paste a wallet to follow (a trader, a KOL)"
           aria-label="Wallet address to save"
           className="min-w-0 flex-1 rounded-lg border border-line bg-void px-3 py-2 font-mono text-[12px] text-chrome placeholder:font-sans placeholder:text-dim"
+        />
+        <input
+          value={nick}
+          onChange={(e) => setNick(e.target.value)}
+          maxLength={24}
+          placeholder="Name (e.g. Ansem)"
+          aria-label="Name for this wallet"
+          className="w-[170px] min-w-0 rounded-lg border border-line bg-void px-3 py-2 text-[12px] text-chrome placeholder:text-dim"
         />
         {kind === "solana" && (
           <button type="button" onClick={() => void add("solana")} className="rounded-lg border border-signal px-3 py-2 text-[12px] text-signal hover:bg-signal/10">
