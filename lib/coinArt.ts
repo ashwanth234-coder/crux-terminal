@@ -96,6 +96,23 @@ export async function resolveStored(value: string, ms = 3_000): Promise<string |
   return fetchJsonOrImage(url, ms).catch(() => null);
 }
 
+/** four.meme mints its coins at addresses ending in ffff or 4444 and keeps their pictures on its own site, not in the coin. */
+export const FOUR_MEME_ADDRESS = /(ffff|4444)$/i;
+
+async function fourMemeArt(address: string): Promise<string | null> {
+  try {
+    const r = await fetch(`https://four.meme/meme-api/v1/private/token/get/v2?address=${address}`, {
+      signal: AbortSignal.timeout(3_000),
+      headers: { "user-agent": "Mozilla/5.0" },
+    });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { data?: { image?: unknown } | null };
+    return pictureUrl(j?.data?.image);
+  } catch {
+    return null;
+  }
+}
+
 type Seen = { art: string | null; at: number };
 const seen = new Map<string, Seen>();
 const pending = new Map<string, Promise<string | null>>();
@@ -143,6 +160,7 @@ export async function fillCoinArt<T extends { address: string; icon?: string }>(
           return v ? resolveStored(v) : null;
         })
         .catch(() => null)
+        .then((art) => (art || network !== "bsc" || !FOUR_MEME_ADDRESS.test(a) ? art : fourMemeArt(a)))
         .then((art) => {
           if (seen.size > 5_000) seen.clear();
           seen.set(key, { art, at: Date.now() });
