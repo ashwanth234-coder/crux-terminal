@@ -23,9 +23,18 @@ export type RemoteCoin = { network: ChartNetwork; token: string };
 async function remoteCandles(network: ChartNetwork, pool: string | null, token: string, interval: number): Promise<Candle[]> {
   // Crux's server reads them once for every page and caches them (crux-solver coinfeed.ts): a page never calls the
   // free chart-data API itself, so no viewer's own limit with it can blank the chart.
-  const r = await relay<{ candles: number[][] }>("/v1/coin-candles", { chain: network, coin: token, ...(pool ? { pool } : {}), interval });
-  return r.candles.map(([time, open, high, low, close, volume]) => ({ time, open, high, low, close, volume, trades: 0 }));
+  const r = await relay<{ candles: number[][]; partial?: boolean }>("/v1/coin-candles", { chain: network, coin: token, ...(pool ? { pool } : {}), interval });
+  const out = r.candles.map(([time, open, high, low, close, volume]) => ({ time, open, high, low, close, volume, trades: 0 }));
+  if (r.partial) partialCandles.add(out);
+  return out;
 }
+
+/**
+ * Candles the server sent without the market's history (the market data site refused it just then): asked again in
+ * 5 s instead of 30, so the chart doesn't sit as a launch curve and a few trades (founder 2026-12-04).
+ */
+const partialCandles = new WeakSet<Candle[]>();
+const candlesEvery = (every: number) => (q: { state: { data?: Candle[] } }) => (q.state.data && partialCandles.has(q.state.data) ? 5_000 : every);
 
 /**
  * What the pro chart draws for a coin on another chain: its latest trades (newest first, as the chart's own swaps
@@ -147,7 +156,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     queryKey: serverPool ? ["coin-ohlcv", coin?.network, coin?.token, interval] : ["coin-ohlcv", coin?.network, addr, interval],
     queryFn: () => remoteCandles(coin!.network, (serverPool ? qc.getQueryData<string | null>(["coin-pool-addr", coin!.network, coin!.token]) : addr) ?? null, coin!.token, interval),
     enabled: coin !== null && intervalKnown && (serverPool || addr !== null) && !fine,
-    refetchInterval: 30_000,
+    refetchInterval: candlesEvery(30_000),
     staleTime: 15_000,
   });
   // Under a minute the candles come from trades, and only the latest few hundred are loaded: the stretch between the
@@ -157,7 +166,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     queryKey: serverPool ? ["coin-ohlcv", coin?.network, coin?.token, 60] : ["coin-ohlcv", coin?.network, addr, 60],
     queryFn: () => remoteCandles(coin!.network, (serverPool ? qc.getQueryData<string | null>(["coin-pool-addr", coin!.network, coin!.token]) : addr) ?? null, coin!.token, 60),
     enabled: coin !== null && fine && (serverPool || addr !== null),
-    refetchInterval: 60_000,
+    refetchInterval: candlesEvery(60_000),
     staleTime: 30_000,
   });
 
