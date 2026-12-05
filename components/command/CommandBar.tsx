@@ -1795,6 +1795,15 @@ function dollarsIn(text: string): number | undefined {
   return m ? Number(m[1]) * (m[2] === "b" ? 1e9 : m[2] === "m" ? 1e6 : m[2] === "k" ? 1e3 : 1) : NaN;
 }
 
+/**
+ * A market cap box: no coin trades at a $20 market cap, so a number under 1,000 means thousands ("20" is $20k; live
+ * 2026-12-05: a copy started with "under 20, over 7" read as $20 and $7 and could never buy).
+ */
+function capIn(text: string): number | undefined {
+  const v = dollarsIn(text);
+  return v !== undefined && v > 0 && v < 1_000 ? v * 1_000 : v;
+}
+
 const FORM_BOX = "min-w-0 rounded-lg border border-line bg-void px-3 py-2 text-[12.5px] text-chrome placeholder:text-dim";
 
 /** One row of the copy form: a label, a hint, quick picks and/or a box. */
@@ -1852,8 +1861,8 @@ function CopyFormCard({ onBusy }: { onBusy: (on: boolean) => void }) {
       usd: dollarsIn(usd),
       hours: Number(hours),
       minWalletUsd: dollarsIn(minWalletUsd),
-      maxMcap: dollarsIn(maxMcap),
-      minMcap: dollarsIn(minMcap),
+      maxMcap: capIn(maxMcap),
+      minMcap: capIn(minMcap),
       minVolume: dollarsIn(minVolume),
       tp: tpPct.trim() ? Number(tpPct.replace("%", "")) : undefined,
       tp2: tp2Pct.trim() ? Number(tp2Pct.replace("%", "")) : undefined,
@@ -1947,7 +1956,7 @@ function CopyFormCard({ onBusy }: { onBusy: (on: boolean) => void }) {
         <input value={minWalletUsd} onChange={(e) => setMinWalletUsd(e.target.value)} placeholder="e.g. $200" aria-label="The wallet's smallest buy in dollars" className={`${FORM_BOX} w-[120px]`} />
       </FormRow>
 
-      <FormRow label="Coin's market cap when it buys">
+      <FormRow label="Coin's market cap when it buys" hint="In dollars: 20 or 20k both mean $20,000.">
         <span className="text-[12px] text-dim">under</span>
         <input value={maxMcap} onChange={(e) => setMaxMcap(e.target.value)} placeholder="e.g. 20k" aria-label="Biggest market cap" className={`${FORM_BOX} w-[100px]`} />
         <span className="text-[12px] text-dim">over</span>
