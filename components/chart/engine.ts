@@ -469,17 +469,19 @@ export class ChartEngine {
     // setData kept the old bar numbers, so the candles slid sideways and squeezed on a live trade.
     const ts = this.chart.timeScale();
     const spacing = ts.options().barSpacing;
-    const following = ts.scrollPosition() >= -1;
+    // Where the trader left the newest bar: at the edge, or dragged to the middle with empty room after it (founder
+    // 2026-12-05: "when i drag the chart to center it goes back to the right"). Kept as it was, not reset to the edge.
+    const pos = ts.scrollPosition();
     redrewAll = false;
-    this.restoreViewAfter(() => this.fillData(candles, k, format, minMove), spacing, following);
+    this.restoreViewAfter(() => this.fillData(candles, k, format, minMove), spacing, pos >= -1 ? pos : null);
   }
 
-  private restoreViewAfter(fill: () => void, spacing: number, following: boolean) {
+  private restoreViewAfter(fill: () => void, spacing: number, followAt: number | null) {
     fill();
     if (!redrewAll) return;
     const ts = this.chart.timeScale();
     ts.applyOptions({ barSpacing: spacing });
-    if (following) ts.scrollToPosition(ts.options().rightOffset, false);
+    if (followAt !== null) ts.scrollToPosition(followAt, false);
   }
 
   private fillData(candles: Candle[], k: number, format: Formatter, minMove: number) {
