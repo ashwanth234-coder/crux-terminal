@@ -76,3 +76,23 @@ test("copy: the wallet's buy size and the coin's volume, in a trader's words (fo
   // Named but not read: said, never dropped.
   assert.equal(readMessage(`copy ${W} with good volume, buy $5`).kind, "error");
 });
+
+test("copy: take profit in steps, in a trader's words (founder 2026-12-05: '50% profit, 2x profit')", () => {
+  const steps = (text: string) => {
+    const r = readMessage(text);
+    assert.equal(r.kind, "copy", text);
+    return (r as { rule: CopyRule }).rule;
+  };
+  const a = steps(`copy ${W}, buy $10, sell it with 50% profit, 2x profit`);
+  assert.deepEqual(a.takeProfitSteps, [{ multiple: 1.5, pct: 50 }, { multiple: 2, pct: 50 }]);
+  assert.equal(a.takeProfit, undefined);
+  assert.match(describeCopy(a, true)[2], /sell half when it's up 50% and sell the rest at 2× the price I paid/);
+  assert.deepEqual(steps(`copy ${W} buy $5, sell half at 2x and the rest at 5x, sl 30%`).takeProfitSteps, [{ multiple: 2, pct: 50 }, { multiple: 5, pct: 50 }]);
+  const b = steps(`copy ${W} buy $5 sell 25% at 50% profit, rest at 3x`);
+  assert.deepEqual(b.takeProfitSteps, [{ multiple: 1.5, pct: 25 }, { multiple: 3, pct: 75 }]);
+  assert.equal(b.stopLossPct, undefined);
+  // One target is still the plain take profit.
+  const c = steps(`copy ${W} buy $5 tp 30%, sl 20%`);
+  assert.deepEqual([c.takeProfit, c.takeProfitSteps, c.stopLossPct], [1.3, undefined, 20]);
+  assert.equal(readMessage(`copy ${W} buy $5 sell 80% at 2x and 50% at 3x`).kind, "error");
+});

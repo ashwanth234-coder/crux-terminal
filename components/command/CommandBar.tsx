@@ -1836,6 +1836,8 @@ function CopyFormCard({ onBusy }: { onBusy: (on: boolean) => void }) {
   const [minMcap, setMinMcap] = useState("");
   const [minVolume, setMinVolume] = useState("");
   const [tpPct, setTpPct] = useState("");
+  const [tp2Pct, setTp2Pct] = useState("");
+  const [tpShare, setTpShare] = useState("50");
   const [slPct, setSlPct] = useState("");
   const [followSells, setFollowSells] = useState(true);
   const [maxCopies, setMaxCopies] = useState(String(COPY_LIMITS.defaultCopies));
@@ -1854,6 +1856,7 @@ function CopyFormCard({ onBusy }: { onBusy: (on: boolean) => void }) {
       minMcap: dollarsIn(minMcap),
       minVolume: dollarsIn(minVolume),
       tp: tpPct.trim() ? Number(tpPct.replace("%", "")) : undefined,
+      tp2: tp2Pct.trim() ? Number(tp2Pct.replace("%", "")) : undefined,
       sl: slPct.trim() ? Number(slPct.replace("%", "")) : undefined,
     };
     const unread = [
@@ -1863,11 +1866,14 @@ function CopyFormCard({ onBusy }: { onBusy: (on: boolean) => void }) {
       [n.minMcap, "the smallest market cap"],
       [n.minVolume, "the volume"],
       [n.tp, "the take profit"],
+      [n.tp2, "the second take profit"],
       [n.sl, "the stop loss"],
     ].find(([v]) => typeof v === "number" && Number.isNaN(v));
     if (unread) return setError(`I couldn't read ${unread[1]}. Use a number like 200, 20k or 1.5m.`);
     if (n.usd === undefined) return setError("Type how much to buy each time.");
     if (!(n.hours > 0)) return setError("Pick how long to copy for.");
+    if (n.tp2 !== undefined && n.tp === undefined) return setError("Set the first take profit before a second one.");
+    if (n.tp2 !== undefined && n.tp !== undefined && !(n.tp2 > n.tp)) return setError("The second take profit is higher than the first.");
     if (n.tp === undefined && n.sl === undefined && !followSells) return setError("Pick at least one way out: sell when it sells, a take profit or a stop loss.");
     const r: CopyRule = {
       wallet: w,
@@ -1877,7 +1883,16 @@ function CopyFormCard({ onBusy }: { onBusy: (on: boolean) => void }) {
       maxCopies: Number(maxCopies),
       atOnce: 1,
       followSells,
-      takeProfit: n.tp !== undefined ? Math.round((1 + n.tp / 100) * 1e4) / 1e4 : undefined,
+      ...(n.tp !== undefined && n.tp2 !== undefined
+        ? {
+            takeProfitSteps: [
+              { multiple: Math.round((1 + n.tp / 100) * 1e4) / 1e4, pct: Number(tpShare) },
+              { multiple: Math.round((1 + n.tp2 / 100) * 1e4) / 1e4, pct: 100 - Number(tpShare) },
+            ],
+          }
+        : n.tp !== undefined
+          ? { takeProfit: Math.round((1 + n.tp / 100) * 1e4) / 1e4 }
+          : {}),
       stopLossPct: n.sl,
       ...(n.minMcap !== undefined ? { minMcap: n.minMcap } : {}),
       ...(n.maxMcap !== undefined ? { maxMcap: n.maxMcap } : {}),
@@ -1943,11 +1958,26 @@ function CopyFormCard({ onBusy }: { onBusy: (on: boolean) => void }) {
         <input value={minVolume} onChange={(e) => setMinVolume(e.target.value)} placeholder="e.g. 50k" aria-label="Smallest volume in the last hour" className={`${FORM_BOX} w-[120px]`} />
       </FormRow>
 
-      <FormRow label="Take profit: sell it all when it's up">
+      <FormRow label={tp2Pct.trim() ? "Take profit: first sell some when it's up" : "Take profit: sell it all when it's up"}>
         <Picks value={tpPct} onPick={setTpPct} picks={[["None", ""], ["+50%", "50"], ["2x", "100"], ["3x", "200"]]} />
         <input value={tpPct} onChange={(e) => setTpPct(e.target.value)} inputMode="decimal" placeholder="%" aria-label="Take profit in percent" className={`${FORM_BOX} w-[70px]`} />
         <span className="text-[12px] text-dim">% profit</span>
       </FormRow>
+
+      {tpPct.trim() && (
+        <FormRow label="Then sell the rest when it's up (optional)" hint="Sells in two steps, e.g. half at +50% and the rest at 2x.">
+          <Picks value={tp2Pct} onPick={setTp2Pct} picks={[["None", ""], ["2x", "100"], ["3x", "200"], ["5x", "400"]]} />
+          <input value={tp2Pct} onChange={(e) => setTp2Pct(e.target.value)} inputMode="decimal" placeholder="%" aria-label="Second take profit in percent" className={`${FORM_BOX} w-[70px]`} />
+          <span className="text-[12px] text-dim">% profit</span>
+        </FormRow>
+      )}
+
+      {tpPct.trim() && tp2Pct.trim() && (
+        <FormRow label="At the first take profit, sell">
+          <Picks value={tpShare} onPick={setTpShare} picks={[["25%", "25"], ["Half", "50"], ["75%", "75"]]} />
+          <span className="text-[12px] text-dim">of it; the rest at the second</span>
+        </FormRow>
+      )}
 
       <FormRow label="Stop loss: sell it all if it drops">
         <Picks value={slPct} onPick={setSlPct} picks={[["None", ""], ["20%", "20"], ["30%", "30"], ["50%", "50"]]} />
@@ -2142,7 +2172,7 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
     };
   }, [phase, rule, endsAt]);
 
-  const serverOnly = rule.minMcap !== undefined || rule.maxMcap !== undefined || rule.minWalletUsd !== undefined || rule.minVolume !== undefined;
+  const serverOnly = rule.minMcap !== undefined || rule.maxMcap !== undefined || rule.minWalletUsd !== undefined || rule.minVolume !== undefined || !!rule.takeProfitSteps?.length;
   const problems = [
     rule.usd > BETA_MAX_BUY ? `During the beta, one buy can be at most $${BETA_MAX_BUY}.` : null,
     !crux.loggedIn ? "Log in first: I trade from your Crux balance." : null,

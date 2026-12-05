@@ -81,6 +81,8 @@ export type CopyRule = {
   /** Sell all of a copied coin once the wallet sells it. */
   followSells: boolean;
   takeProfit?: number;
+  /** Take profit in steps ("sell half at 50% profit, the rest at 2x"): `pct` % of what was bought at `multiple`x, lowest first. Instead of takeProfit. */
+  takeProfitSteps?: TpStep[];
   stopLossPct?: number;
   /** Only coins whose market cap is inside these when the wallet buys ("buy when the mc is under 20k"). */
   minMcap?: number;
@@ -92,6 +94,8 @@ export type CopyRule = {
   /** Only coins with at least this many dollars traded in their last hour ("with vol of 50k"). */
   minVolume?: number;
 };
+
+export type TpStep = { multiple: number; pct: number };
 
 export type Reply =
   /** "tell me when DC hits $50k": a price alert the trader confirms (lib/deskAlert); "my alerts": the list. */
@@ -487,6 +491,49 @@ function copyTakeProfit(lower: string): { multiple: number; said: string } | und
   return x ? { multiple: Number(x[1]), said: x[0] } : undefined;
 }
 
+/**
+ * Every take profit target in a copy request, with what share each sells: "sell it with 50% profit, 2x profit" (half
+ * each), "sell half at 2x and the rest at 5x", "sell 25% at +50%". Targets without a share split what's left evenly, the
+ * highest taking the rest. `rest` is the text without them; a string is a problem to say. Pure.
+ */
+export function copyTakeProfitSteps(lower: string): { steps: TpStep[]; rest: string } | string {
+  const found: { multiple: number; pct?: number }[] = [];
+  let rest = lower;
+  for (let i = 0; i < 4; i++) {
+    const tp = copyTakeProfit(rest);
+    if (!tp) break;
+    const at = rest.indexOf(tp.said);
+    const before = rest.slice(0, at);
+    const sh = before.match(/(?:\bsell\s+)?\b(half|a third|a quarter|(\d+(?:\.\d+)?)\s?%)\s*(?:of (?:it|them|the bag)\s*)?(?:at|when it'?s? up|when up|@|on|with|for)?\s*$/);
+    const pct = sh ? (sh[1] === "half" ? 50 : sh[1] === "a third" ? 100 / 3 : sh[1] === "a quarter" ? 25 : Number(sh[2])) : undefined;
+    found.push({ multiple: tp.multiple, pct });
+    rest = (sh ? before.slice(0, before.length - sh[0].length) : before) + " " + rest.slice(at + tp.said.length);
+  }
+  if (!found.length) return { steps: [], rest };
+  found.sort((a, b) => a.multiple - b.multiple);
+  const said = found.reduce((t, x) => t + (x.pct ?? 0), 0);
+  if (said > 100.001) return "The take profit targets sell more than all of it. Make them add up to 100% at most.";
+  const open = found.filter((x) => x.pct === undefined);
+  const each = open.length ? Math.floor((100 - said) / open.length) : 0;
+  let left = 100 - said;
+  const steps = found.map((x) => {
+    if (x.pct !== undefined) return { multiple: x.multiple, pct: Math.round(x.pct * 100) / 100 };
+    const pct = x === open[open.length - 1] ? Math.round(left * 100) / 100 : each;
+    left -= pct;
+    return { multiple: x.multiple, pct };
+  });
+  if (steps.some((x) => !(x.pct > 0))) return "I couldn't split the take profit targets. Write it like “sell half at 2x and the rest at 5x”.";
+  return { steps, rest };
+}
+
+/** A take profit step in plain words: "sell half when it's up 50%", "sell the rest at 2×". Pure. */
+export function tpStepWords(steps: TpStep[], i: number): string {
+  const st = steps[i];
+  const all = steps.reduce((t, x) => t + x.pct, 0) >= 99.99;
+  const share = steps.length > 1 && all && i === steps.length - 1 ? "the rest" : st.pct >= 99.99 ? "it all" : st.pct === 50 ? "half" : `${Math.round(st.pct)}%`;
+  return st.multiple < 2 ? `sell ${share} when it's up ${Math.round((st.multiple - 1) * 100)}%` : `sell ${share} at ${st.multiple}× the price I paid`;
+}
+
 /** The stop loss in a copy request: "sl 20%", "stop loss at -20%", "cut at 20% loss", "if it drops 20%". Pure. */
 function copyStopLoss(lower: string): number | undefined {
   const m =
@@ -530,8 +577,10 @@ export function readCopy(text: string): Reply {
   const max = rest0.match(/\b(?:up to|max(?:imum)?|at most|only)\s*(\d+)\s*(?:coins?|tokens?|copies|trades|buys)?\b/) ?? rest0.match(/\b(\d+)\s*(?:coins?|tokens?|copies|trades)\b/);
   const maxCopies = max ? num(max[1]) : COPY_LIMITS.defaultCopies;
 
-  const tp = copyTakeProfit(rest0);
-  const rest = tp ? rest0.replace(tp.said, " ") : rest0;
+  const tps = copyTakeProfitSteps(rest0);
+  if (typeof tps === "string") return { kind: "error", text: tps };
+  const tp = tps.steps.length ? tps : undefined;
+  const rest = tps.rest;
   const stopLossPct = copyStopLoss(rest);
   // A take profit or stop loss named but not read is said, never dropped.
   if (!tp && /\b(?:tp|take[- ]?profits?)\b/.test(rest0)) return { kind: "error", text: "I couldn't read the take profit. Write it like “tp 30%” or “sell at 2x”." };
@@ -549,7 +598,7 @@ export function readCopy(text: string): Reply {
       template: text + ", buy $" + "{}",
     };
   }
-  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.multiple, stopLossPct, ...(cap.minMcap !== undefined ? { minMcap: cap.minMcap } : {}), ...(cap.maxMcap !== undefined ? { maxMcap: cap.maxMcap } : {}), ...(/\b(relaxed|relax|looser?|risky|degen|yolo)\b/.test(lower) ? { relaxed: true } : {}), ...(sized.minWalletUsd !== undefined ? { minWalletUsd: sized.minWalletUsd } : {}), ...(vol.minVolume !== undefined ? { minVolume: vol.minVolume } : {}) };
+  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.steps.length === 1 && tp.steps[0].pct === 100 ? tp.steps[0].multiple : undefined, ...(tp && !(tp.steps.length === 1 && tp.steps[0].pct === 100) ? { takeProfitSteps: tp.steps } : {}), stopLossPct, ...(cap.minMcap !== undefined ? { minMcap: cap.minMcap } : {}), ...(cap.maxMcap !== undefined ? { maxMcap: cap.maxMcap } : {}), ...(/\b(relaxed|relax|looser?|risky|degen|yolo)\b/.test(lower) ? { relaxed: true } : {}), ...(sized.minWalletUsd !== undefined ? { minWalletUsd: sized.minWalletUsd } : {}), ...(vol.minVolume !== undefined ? { minVolume: vol.minVolume } : {}) };
   const problem = copyRuleProblem(rule);
   return problem ? { kind: "error", text: problem } : { kind: "copy", rule };
 }
@@ -566,6 +615,14 @@ export function copyRuleProblem(rule: CopyRule): string | null {
   if (rule.minWalletUsd !== undefined && !(rule.minWalletUsd > 0)) return "The wallet's smallest buy is above $0.";
   if (rule.minVolume !== undefined && !(rule.minVolume > 0)) return "The smallest volume is above $0.";
   if (rule.takeProfit !== undefined && !(rule.takeProfit > 1 && rule.takeProfit <= 1000)) return "Take profit is above what you paid, for example 2x or 30% profit.";
+  if (rule.takeProfitSteps !== undefined) {
+    const st = rule.takeProfitSteps;
+    if (st.length < 1 || st.length > 4) return "Take profit has 1 to 4 targets.";
+    if (st.some((x) => !(x.multiple > 1 && x.multiple <= 1000))) return "Each take profit target is above what you paid, for example +50% or 2x.";
+    if (st.some((x) => !(x.pct > 0 && x.pct <= 100))) return "Each take profit target sells between 1% and 100% of it.";
+    if (st.some((x, i) => i > 0 && !(x.multiple > st[i - 1].multiple))) return "Each take profit target is higher than the one before.";
+    if (st.reduce((t, x) => t + x.pct, 0) > 100.001) return "The take profit targets sell more than all of it. Make them add up to 100% at most.";
+  }
   if (rule.stopLossPct !== undefined && !(rule.stopLossPct > 0 && rule.stopLossPct < 100)) return "A stop loss is between 1% and 99%.";
   return null;
 }
@@ -605,7 +662,13 @@ const capWords = (r: { minMcap?: number; maxMcap?: number }) =>
 export function describeCopy(r: CopyRule, server = false): string[] {
   const exits = [
     r.followSells ? "sell all of it when that wallet sells (half or more of what it bought)" : null,
-    r.takeProfit ? (r.takeProfit < 2 ? `sell it all when it's up ${Math.round((r.takeProfit - 1) * 100)}%` : `sell it all at ${r.takeProfit}× the price I paid`) : null,
+    r.takeProfitSteps?.length
+      ? r.takeProfitSteps.map((_, i, all) => tpStepWords(all, i)).join(" and ")
+      : r.takeProfit
+        ? r.takeProfit < 2
+          ? `sell it all when it's up ${Math.round((r.takeProfit - 1) * 100)}%`
+          : `sell it all at ${r.takeProfit}× the price I paid`
+        : null,
     r.stopLossPct ? `sell it all if it drops ${r.stopLossPct}%` : null,
   ].filter(Boolean);
   return [

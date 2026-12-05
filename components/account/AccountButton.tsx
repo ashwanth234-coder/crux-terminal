@@ -100,9 +100,10 @@ export function AccountButton({ today = false }: { /** The "Today" score pill: o
         <span className={`h-1.5 w-1.5 rounded-full ${moving.kind === "moving" ? "animate-pulse bg-signal" : protectedNow ? "bg-up" : "bg-down"}`} aria-hidden="true" />
         {/* Says what it opens: the CRUX Account page (balance, deposit, withdraw, holdings, creator rewards). */}
         <span className="hidden font-sans uppercase tracking-[0.14em] text-dim min-[1800px]:inline">Account</span>
-        {a.usdc === null ? (
+        {/* The balance shows whether or not the Savings Vault's read came back (founder 2026-12-05: it read "Account"). */}
+        {one.testnet && a.usdc === null ? (
           "Account"
-        ) : one.testnet ? (
+        ) : one.testnet && a.usdc !== null ? (
           <>
             ${fmtUsdc(a.usdc)}
             <span className="font-sans text-[10px] uppercase tracking-[0.12em] text-dim">test</span>
