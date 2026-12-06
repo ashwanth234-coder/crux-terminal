@@ -336,10 +336,15 @@ export function deepestPair(network: ChartNetwork, token: string): Promise<DexPa
     // The market trading right now (last 5 minutes, then the hour, then today; the server's live feed picks the same):
     // a coin that just moved from its pump.fun curve to PumpSwap still shows the curve as today's busiest.
     const v = (p: DexPair) => [p.volume?.m5 ?? 0, p.volume?.h1 ?? 0, p.volume?.h24 ?? 0, p.liquidity?.usd ?? 0];
+    // A launch curve (pump.fun, four.meme, flap.sh) goes last once the coin has a real pool with money in it: it
+    // graduated, though the curve's last minutes still rank first (live 2026-12-06: a flap.sh coin's chart froze).
+    const curve = (p: DexPair) => p.dexId === "pumpfun" || p.dexId === "fourmeme" || p.dexId === "flapsh";
+    const graduated = pairs.some((p) => !curve(p) && (p.liquidity?.usd ?? 0) > 0);
+    const last = (p: DexPair) => (graduated && curve(p) ? 1 : 0);
     return pairs.sort((x, y) => {
       const a = v(x);
       const b = v(y);
-      return b[0] - a[0] || b[1] - a[1] || b[2] - a[2] || b[3] - a[3];
+      return last(x) - last(y) || b[0] - a[0] || b[1] - a[1] || b[2] - a[2] || b[3] - a[3];
     })[0] ?? (network === "base" ? await cruxPair(token) : null);
   })();
   pairCache.set(key, { at: Date.now(), pair });
