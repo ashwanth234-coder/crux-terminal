@@ -9,7 +9,9 @@ import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { type CoinOrderView } from "@/hooks/useCoinOrders";
 import { type ServerScan } from "@/hooks/useServerScans";
 import { IS_TESTNET } from "@/lib/network";
-import { fmtPrice } from "@/lib/solanaCoins";
+import { solanaCoins } from "@/lib/solanaCoins";
+import { bnbCoin } from "@/lib/bnbCoins";
+import { atPrice } from "@/components/coin/CoinOrderForm";
 import { play } from "@/lib/sound";
 import { usePositions } from "@/hooks/usePositions";
 import { closedTrades, pnlText, type ClosedTrade } from "@/lib/pnl";
@@ -33,22 +35,31 @@ const readSeen = () => {
 const explorer = (o: CoinOrderView) =>
   o.tx ? (o.chain === "solana" ? `https://solscan.io/tx/${o.tx}` : o.chain === "bsc" ? `https://bscscan.com/tx/${o.tx}` : `https://basescan.org/tx/${o.tx}`) : undefined;
 
-/** What an order did, in one plain line (and why, when the price ran straight through a stop). Pure. */
-export function activityLine(o: Pick<CoinOrderView, "kind" | "status" | "symbol" | "amount" | "firedPrice" | "trigger" | "error">): string {
+/**
+ * What an order did, in one plain line (and why, when the price ran straight through a stop). Prices read as market cap
+ * ("at $36.1K MC") when the coin's supply is known; a sell also says where it was bought (founder 2026-12-06: "show at
+ * what mc it bought and sold"). Pure.
+ */
+export function activityLine(
+  o: Pick<CoinOrderView, "kind" | "status" | "symbol" | "amount" | "firedPrice" | "trigger" | "error">,
+  supply?: number,
+  boughtPrice?: number,
+): string {
   const sym = `$${o.symbol}`;
   if (o.status === "failed") return `${WORDS[o.kind]} on ${sym} didn't go through: ${o.error ?? "open the coin to see why."}`;
-  const at = o.firedPrice ? ` at ${fmtPrice(o.firedPrice)}` : "";
-  if (o.kind === "dip") return `${WORDS.dip} bought ${sym}${at}.`;
+  const at = o.firedPrice ? ` at ${atPrice(o.firedPrice, supply)}` : "";
+  if (o.kind === "dip" || o.kind === "rise") return `${WORDS[o.kind]} bought ${sym}${at}.`;
   const what = o.amount === "all" ? `all your ${sym}` : `some of your ${sym}`;
+  const bought = boughtPrice ? ` (bought at ${atPrice(boughtPrice, supply)})` : "";
   // A stop that filled far under its trigger: the price fell through it in one go (often a rug: the pool was emptied).
   const crashed = o.kind === "stopLoss" && o.trigger && o.firedPrice !== undefined && o.firedPrice < o.trigger * 0.5;
-  return `${WORDS[o.kind]} sold ${what}${at}.${crashed ? " The price collapsed in seconds, past your stop: its pool was likely emptied (a rug)." : ""}`;
+  return `${WORDS[o.kind]} sold ${what}${at}${bought}.${crashed ? " The price collapsed in seconds, past your stop: its pool was likely emptied (a rug)." : ""}`;
 }
 
 /** What a server scan did, in one plain line. Pure. */
-export function scanLine(s: Pick<ServerScan, "status" | "coin" | "bought" | "rule" | "exits" | "error">): string {
+export function scanLine(s: Pick<ServerScan, "status" | "coin" | "bought" | "rule" | "exits" | "error">, supply?: number): string {
   const sym = s.coin ? `$${s.coin.symbol}` : "a coin";
-  if (s.status === "bought") return `Your scan bought $${s.bought?.usd ?? s.rule.usd} of ${sym}${s.bought ? ` at ${fmtPrice(s.bought.price)}` : ""}.${s.exits?.length ? ` Then: ${s.exits.join(", ")}.` : ""}`;
+  if (s.status === "bought") return `Your scan bought $${s.bought?.usd ?? s.rule.usd} of ${sym}${s.bought ? ` at ${atPrice(s.bought.price, supply)}` : ""}.${s.exits?.length ? ` Then: ${s.exits.join(", ")}.` : ""}`;
   if (s.status === "failed") return `Your scan stopped: ${s.error ?? "its buy didn't go through"}.`;
   return "Your scan ended: no coin passed your rules and the safety checks, so nothing was bought.";
 }
@@ -108,6 +119,33 @@ export function OrderActivity() {
       : undefined;
   const fresh = (q.data ?? []).filter((o) => (o.status === "filled" || o.status === "failed") && (o.firedAt ?? 0) > seenAt).slice(0, 4);
   const scans = (scansQ.data ?? []).filter((s) => (s.status === "bought" || s.status === "expired" || s.status === "failed") && (s.endedAt ?? 0) > seenAt).slice(0, 3);
+  // Each coin's supply (its market cap over its price), so prices read as market cap like the chart. Supply doesn't move
+  // with the price, so today's supply gives the market cap at the fill.
+  const coins = [
+    ...fresh.filter((o) => o.status === "filled").map((o) => ({ chain: o.chain as string, coin: o.coin })),
+    ...scans.flatMap((x) => (x.status === "bought" && x.coin ? [{ chain: x.coin.chain === "bnb" ? "bsc" : x.coin.chain, coin: x.coin.address }] : [])),
+  ];
+  const supplies = useQuery({
+    queryKey: ["order-activity-supply", coins.map((c) => `${c.chain}:${c.coin}`).sort().join()],
+    enabled: coins.length > 0,
+    staleTime: 300_000,
+    queryFn: async () => {
+      const out = new Map<string, number>();
+      const sol = [...new Set(coins.filter((c) => c.chain === "solana").map((c) => c.coin))];
+      const evm = [...new Map(coins.filter((c) => c.chain !== "solana").map((c) => [`${c.chain}:${c.coin.toLowerCase()}`, c])).values()];
+      const put = (chain: string, coin: string, mcap?: number, price?: number) => {
+        if (mcap && price) out.set(`${chain}:${coin.toLowerCase()}`, mcap / price);
+      };
+      await Promise.all([
+        sol.length ? solanaCoins(sol).then((l) => l.forEach((f) => put("solana", f.mint, f.mcap, f.price))).catch(() => undefined) : undefined,
+        ...evm.map((c) => bnbCoin(c.coin, c.chain as "bsc" | "base" | "robinhood").then((f) => put(c.chain, c.coin, f?.mcap, f?.price)).catch(() => undefined)),
+      ]);
+      return out;
+    },
+  });
+  const supplyOf = (chain: string, coin: string) => supplies.data?.get(`${chain}:${coin.toLowerCase()}`);
+  // Where a sell's coins were bought: the dip buy it waited on.
+  const boughtAt = (o: CoinOrderView) => (o.after ? (q.data ?? []).find((d) => d.id === o.after)?.firedPrice : undefined);
   if (fresh.length + scans.length === 0) return null;
   const dismiss = () => {
     // Seen up to the newest trade shown (a later one still shows).
@@ -130,13 +168,13 @@ export function OrderActivity() {
       <ul className="mt-2 space-y-2 text-[13px] text-chrome">
         {scans.map((s) => (
           <li key={s.id}>
-            <span className={s.status === "bought" ? "text-up" : s.status === "failed" ? "text-down" : ""}>{scanLine(s)}</span>
+            <span className={s.status === "bought" ? "text-up" : s.status === "failed" ? "text-down" : ""}>{scanLine(s, s.coin ? supplyOf(s.coin.chain === "bnb" ? "bsc" : s.coin.chain, s.coin.address) : undefined)}</span>
             {s.endedAt && <span className="text-dim"> · {new Date(s.endedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>}
           </li>
         ))}
         {fresh.map((o) => (
           <li key={o.id}>
-            <span className={o.status === "failed" ? "text-down" : o.kind === "dip" ? "text-up" : ""}>{activityLine(o)}</span>
+            <span className={o.status === "failed" ? "text-down" : o.kind === "dip" ? "text-up" : ""}>{activityLine(o, supplyOf(o.chain, o.coin), boughtAt(o))}</span>
             {resultOf(o) && <span className={`ml-1.5 font-mono ${resultOf(o)!.pnl.pct >= 50 ? "text-gold" : "text-up"}`}>{pnlText(resultOf(o)!.pnl)}</span>}
             {o.firedAt && <span className="text-dim"> · {new Date(o.firedAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>}
             {explorer(o) && (
