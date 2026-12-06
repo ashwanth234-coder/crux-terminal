@@ -360,6 +360,10 @@ function SafetyPanel({ check, symbol, asking, note, onAccept, onCancel }: { chec
     );
   }
   if (check.warnings.length === 0) return <p className="mt-2 text-[12px] text-up">✓ No warning signs found. No check can rule out a rug, so size your buy.</p>;
+  const rug = check.rug ?? [];
+  if (!asking && rug.length > 0) {
+    return <p className="mt-2 text-[12px] text-down">{`⚠ Rug signs: ${rug[0]}${rug.length > 1 ? `, and ${rug.length - 1} more` : ""}. You'll be asked before buying.`}</p>;
+  }
   if (!asking) {
     return (
       <p className="mt-2 text-[12px] text-gold">
@@ -368,11 +372,13 @@ function SafetyPanel({ check, symbol, asking, note, onAccept, onCancel }: { chec
     );
   }
   return (
-    <div className="mt-3 rounded-lg border border-gold/60 px-3 py-2 text-[12.5px]">
-      <p className="font-medium text-gold">{`Before you buy $${symbol}, look at these warning signs:`}</p>
+    <div className={`mt-3 rounded-lg border px-3 py-2 text-[12.5px] ${rug.length ? "border-down/60" : "border-gold/60"}`}>
+      <p className={`font-medium ${rug.length ? "text-down" : "text-gold"}`}>{rug.length ? `$${symbol} looks like a set-up. Before you buy:` : `Before you buy $${symbol}, look at these warning signs:`}</p>
       <ul className="mt-1 space-y-0.5 text-chrome">
         {check.warnings.map((w) => (
-          <li key={w}>⚠ {w}</li>
+          <li key={w} className={rug.includes(w) ? "text-down" : ""}>
+            ⚠ {w}
+          </li>
         ))}
       </ul>
       <div className="mt-2 flex gap-2">

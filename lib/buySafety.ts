@@ -11,6 +11,8 @@ export type BuyCheck = {
   warnings: string[];
   /** False when the coin couldn't be checked (then the trader is told, and must accept that too). */
   checked: boolean;
+  /** The warnings that are rug signs (lib/rugSigns): shown first, in red. */
+  rug?: string[];
 };
 
 export const NOT_CHECKED = "Crux couldn't check this coin's safety yet";

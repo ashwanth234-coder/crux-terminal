@@ -1,6 +1,7 @@
 import { isStable } from "./solanaCoins.ts";
 import { onPumpCurve, pumpCurveProgress } from "./pumpCurve.ts";
 import type { ScanPool } from "./coinMarket.ts";
+import { TOO_FAST_MS } from "./rugSigns.ts";
 
 /**
  * The command bar's scan (lib/commandChat ScanRule): new Solana coins from Jupiter's free lists (newest launches and
@@ -29,6 +30,10 @@ export type ScanCoin = {
   /** Its price change over the last hour, in percent. */
   change1h?: number;
   holders?: number;
+  /** Real people's share of its last hour's trading, in percent (Jupiter's organic volume). */
+  organicPct?: number;
+  /** When it graduated from its launch curve (ms), when it has. */
+  graduatedAt?: number;
   /** A pump.fun coin still on its curve: how far along it is, in percent (100: it graduates). */
   curvePct?: number;
 };
@@ -47,7 +52,7 @@ type Jup = {
   firstPool?: { createdAt?: string };
   organicScoreLabel?: string;
   holderCount?: number;
-  stats1h?: { buyVolume?: number; sellVolume?: number; priceChange?: number };
+  stats1h?: { buyVolume?: number; sellVolume?: number; buyOrganicVolume?: number; sellOrganicVolume?: number; priceChange?: number };
   stats24h?: { priceChange?: number };
   stats5m?: { priceChange?: number };
   audit?: { mintAuthorityDisabled?: boolean; freezeAuthorityDisabled?: boolean; devBalancePercentage?: number; topHoldersPercentage?: number; devMints?: number };
@@ -97,6 +102,13 @@ export const SCAN_RELAXED_TEXT = `Relaxed checks: nobody can print more or freez
 export const RELAXED_WARNING = "Relaxed checks: higher rug risk, no automatic stop loss, and buys fill even if the price moves up to 50%. Only use money you can lose.";
 export const SCAN_SAFETY_TEXT = `Safety checks: nobody can print more or freeze coins, at least $${SCAN_SAFETY.minLiquidity / 1000}k in its pool and ${SCAN_SAFETY.minHolders} holders (counted, not guessed), on Base and BNB Chain ${SCAN_SAFETY.minLpLockedPct}% of its pool money locked so its creator can't pull it, the creator holds under ${SCAN_SAFETY.maxCreatorPct}% and hasn't launched ${SCAN_SAFETY.maxCreatorLaunches}+ other coins, the top holders own under ${SCAN_SAFETY.maxTopHoldersPct}%, real (not bot) trading, and not mid-spike (under a day old: not up ${SCAN_SAFETY.maxSpike5mPct}%+ in the last 5 minutes; older: not up ${SCAN_SAFETY.maxPump24hPct}%+ today).`;
 
+/** Real people's share of the hour's trading, when Jupiter gives both figures. */
+const organicOf = (t: Jup): { organicPct?: number } => {
+  const all = (t.stats1h?.buyVolume ?? 0) + (t.stats1h?.sellVolume ?? 0);
+  const real = t.stats1h?.buyOrganicVolume;
+  return all > 0 && real !== undefined ? { organicPct: ((real + (t.stats1h?.sellOrganicVolume ?? 0)) / all) * 100 } : {};
+};
+
 const toScan = (t: Jup, solUsd?: number): ScanCoin => ({
   mint: t.id,
   symbol: t.symbol ?? "",
@@ -116,6 +128,8 @@ const toScan = (t: Jup, solUsd?: number): ScanCoin => ({
   change5m: t.stats5m?.priceChange,
   change1h: t.stats1h?.priceChange,
   holders: t.holderCount,
+  ...organicOf(t),
+  ...(t.graduatedAt && Date.parse(t.graduatedAt) ? { graduatedAt: Date.parse(t.graduatedAt) } : {}),
   ...(onPumpCurve(t) && pumpCurveProgress(t.usdPrice, solUsd) !== undefined ? { curvePct: pumpCurveProgress(t.usdPrice, solUsd)! * 100 } : {}),
 });
 
@@ -242,6 +256,8 @@ export function scanRefusal(c: ScanCoin, rule: AgeRule, now: number): string | n
   const pumped = pumpRefusal(c, now, rule.relaxed);
   if (pumped) return pumped;
   if (L.noBots && c.organic === "low") return "its trading looks like bots";
+  // Graduated minutes after launch: bought up by bots (a set-up, $CALIMERO 2026-12-06).
+  if (L.noBots && c.graduatedAt && c.createdAt && c.graduatedAt - c.createdAt < TOO_FAST_MS) return "it graduated too fast after launch (bots)";
   // Holders not counted yet: too new to judge (unknown is a no).
   if (c.holders === undefined) return "too new to count its holders";
   if (c.holders < L.minHolders) return "too few holders";

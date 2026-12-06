@@ -8,6 +8,7 @@ import { relay } from "@/hooks/useSolanaTrading";
 import { solanaFacts } from "@/lib/coinScan";
 import { evmSafety } from "@/lib/tokenSafety";
 import { RISKY, stripOf, type Liquidity } from "@/lib/safetyStrip";
+import { creatorSoldOut, rugSigns, type RugFacts } from "@/lib/rugSigns";
 import type { CoinTrade } from "@/lib/coinMarket";
 import type { LaunchHistory } from "@/lib/launchHistory";
 import type { ChartNetwork } from "@/lib/solanaCoins";
@@ -19,12 +20,12 @@ function useOwnership(network: ChartNetwork, token: string) {
   return useQuery({
     queryKey: ["coin-ownership", network, token],
     staleTime: 5 * 60_000,
-    queryFn: async (): Promise<{ devPct?: number; liquidity?: Liquidity }> => {
+    queryFn: async (): Promise<{ devPct?: number; liquidity?: Liquidity; rug?: RugFacts }> => {
       if (network === "solana") {
         const f = await solanaFacts(token);
         // pump.fun coins: the launch curve holds the money until graduation, then the new pool's shares are burned.
         const liquidity: Liquidity | undefined = token.endsWith("pump") ? { kind: "locked", why: "pump.fun coin: its pool money can't be pulled by anyone" } : undefined;
-        return { devPct: f?.creatorPct, liquidity };
+        return { devPct: f?.creatorPct, liquidity, rug: f ? { organicPct: f.organicPct, volume1h: f.volume1h, createdAt: f.createdAt, graduatedAt: f.graduatedAt } : undefined };
       }
       if (network === "base" && (await isCruxV4Coin(token))) return { liquidity: { kind: "locked", why: "Crux launch: its pool money is locked forever" } };
       const s = (await evmSafety(network, [token]))[token.toLowerCase()];
@@ -66,13 +67,21 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
     () => stripOf({ holders: holders.data, devPct: own.data?.devPct, trades: all, startedAt, supply, creator, liquidity }),
     [holders.data, own.data, all, startedAt, supply, creator, liquidity],
   );
+  // Rug signs (lib/rugSigns): one red line under the numbers, only when there are any.
+  const sold = useMemo(() => (launch.data && !launch.data.loading && !launch.data.none ? creatorSoldOut(all, creator) : null), [launch.data, all, creator]);
+  const rug = useMemo(() => rugSigns({ ...own.data?.rug, creatorSold: sold }), [own.data?.rug, sold]);
   const sn = s.snipers;
   const p = (v: number) => `${v >= 10 ? v.toFixed(0) : v.toFixed(1)}%`;
   const liq = s.liquidity;
   return (
-    <dl aria-label="Who holds this coin" className="flex flex-wrap gap-x-5 gap-y-1 border-b border-line px-4 py-2 font-mono text-[12.5px] sm:px-5">
+    <div className="border-b border-line">
+    <dl aria-label="Who holds this coin" className="flex flex-wrap gap-x-5 gap-y-1 px-4 py-2 font-mono text-[12.5px] sm:px-5">
       <Item label="Top 10 hold" title="How much the 10 biggest wallets hold (pools left out)" value={s.top10 !== undefined ? p(s.top10) : "—"} risky={(s.top10 ?? 0) >= RISKY.top10} />
-      <Item label="Creator holds" title="How much the coin's creator still holds" value={s.dev !== undefined ? p(s.dev) : "—"} risky={(s.dev ?? 0) >= RISKY.dev} />
+      {sold ? (
+        <Item label="Creator holds" title="The creator bought at launch and has sold it all" value="sold out" risky danger />
+      ) : (
+        <Item label="Creator holds" title="How much the coin's creator still holds" value={s.dev !== undefined ? p(s.dev) : "—"} risky={(s.dev ?? 0) >= RISKY.dev} />
+      )}
       <Item
         label="Early bots"
         title={
@@ -100,14 +109,21 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
         risky={liq?.kind === "pct" && liq.pct < RISKY.liquidityPct}
       />
     </dl>
+    {rug.length > 0 && (
+      <p role="alert" className="flex items-baseline gap-2 border-t border-down/20 bg-down/[0.06] px-4 py-1.5 text-[12.5px] text-down sm:px-5">
+        <span className="shrink-0 font-semibold uppercase tracking-[0.08em] text-[11px]">Rug signs</span>
+        <span className="text-down/90">{rug.join(" · ")}</span>
+      </p>
+    )}
+    </div>
   );
 }
 
-function Item({ label, value, title, risky }: { label: string; value: string; title: string; risky: boolean }) {
+function Item({ label, value, title, risky, danger }: { label: string; value: string; title: string; risky: boolean; danger?: boolean }) {
   return (
     <div className="flex items-baseline gap-1.5" title={title}>
       <dt className="font-sans text-[12px] text-muted">{label}</dt>
-      <dd className={`font-semibold ${risky ? "text-gold" : "text-chrome"}`}>{value}</dd>
+      <dd className={`font-semibold ${danger ? "text-down" : risky ? "text-gold" : "text-chrome"}`}>{value}</dd>
     </div>
   );
 }

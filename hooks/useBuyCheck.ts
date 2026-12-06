@@ -5,6 +5,8 @@ import { classify, type BuyCheck } from "@/lib/buySafety";
 import { bundleWarning, findBundle, type MapHolder } from "@/lib/holderMap";
 import { relay } from "@/hooks/useSolanaTrading";
 import { solanaFacts, solanaWarnings } from "@/lib/coinScan";
+import { creatorSoldOut, rugSigns } from "@/lib/rugSigns";
+import type { LaunchHistory } from "@/lib/launchHistory";
 import { evmSafety } from "@/lib/tokenSafety";
 import { erc20Abi, isAddress, type Address } from "viem";
 import { baseReads as baseClient } from "@/lib/baseReads";
@@ -97,14 +99,31 @@ async function bundleSign(chain: CheckChain, coin: string): Promise<string[]> {
   return b ? [bundleWarning(b)] : [];
 }
 
+/** Whether a Solana coin's creator sold out (lib/rugSigns), from its launch trades; null when that can't be told yet. */
+async function creatorSoldOf(coin: string) {
+  try {
+    const [c, l] = await Promise.all([
+      relay<{ creator: string | null }>("/v1/creator", { chain: "solana", address: coin }),
+      relay<LaunchHistory>("/v1/launch-history", { chain: "solana", coin }),
+    ]);
+    return l.loading || l.none ? null : creatorSoldOut(l.trades, c.creator);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * A coin's buy check (lib/buySafety), read as soon as its page opens so it's ready by the click; kept 5 minutes.
  * `null` while it's still being read.
  */
 export async function buyCheckOf(chain: CheckChain, coin: string): Promise<BuyCheck> {
   if (chain === "solana") {
-    const [f, bundle] = await Promise.all([solanaFacts(coin), bundleSign(chain, coin)]);
-    return classify(f ? [...solanaWarnings(f), ...bundle] : null, f?.liquidity);
+    const [f, bundle, sold] = await Promise.all([solanaFacts(coin), bundleSign(chain, coin), creatorSoldOf(coin)]);
+    if (!f) return classify(null);
+    const rug = rugSigns({ creatorSold: sold, organicPct: f.organicPct, volume1h: f.volume1h, createdAt: f.createdAt, graduatedAt: f.graduatedAt });
+    // The bots sign says it more plainly than the general one.
+    const rest = solanaWarnings(f).filter((w) => !(w === "Its trading looks like bots" && rug.some((r) => r.includes("bots"))));
+    return { ...classify([...rug, ...rest, ...bundle], f.liquidity), rug };
   }
   // Crux's own V4 coins: nothing for an outside scanner to find (and it may not have looked yet: the first minutes).
   if (chain === "base" && (await isCruxV4Coin(coin))) return { blocks: [], warnings: [], checked: true };
