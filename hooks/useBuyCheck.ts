@@ -7,6 +7,7 @@ import { relay } from "@/hooks/useSolanaTrading";
 import { solanaFacts, solanaWarnings } from "@/lib/coinScan";
 import { creatorSoldOut, rugSigns } from "@/lib/rugSigns";
 import type { LaunchHistory } from "@/lib/launchHistory";
+import { evmRugFacts } from "@/lib/evmRug";
 import { evmSafety } from "@/lib/tokenSafety";
 import { erc20Abi, isAddress, type Address } from "viem";
 import { baseReads as baseClient } from "@/lib/baseReads";
@@ -127,8 +128,12 @@ export async function buyCheckOf(chain: CheckChain, coin: string): Promise<BuyCh
   }
   // Crux's own V4 coins: nothing for an outside scanner to find (and it may not have looked yet: the first minutes).
   if (chain === "base" && (await isCruxV4Coin(coin))) return { blocks: [], warnings: [], checked: true };
-  const s = (await evmSafety(chain === "bnb" ? "bsc" : chain, [coin]).catch(() => ({}) as Record<string, null>))[coin.toLowerCase()];
+  const net = chain === "bnb" ? "bsc" : chain;
+  const [all, facts] = await Promise.all([evmSafety(net, [coin]).catch(() => ({}) as Record<string, null>), evmRugFacts(net, coin).catch(() => null)]);
+  const s = all[coin.toLowerCase()];
   const b = s?.top ? findBundle(s.top) : null;
+  // Rug signs (lib/rugSigns): the creator sold out, bump-bot volume, graduated too fast. Shown first, in red.
+  const signs = facts ? rugSigns(facts) : [];
   // The rug signs a code scan can't see (live 2026-11-29: BEA, rugged 36 s after it was bought): pool money the creator
   // can pull, and a coin too new for its holders and pool lock to be read.
   const rug = s
@@ -137,7 +142,8 @@ export async function buyCheckOf(chain: CheckChain, coin: string): Promise<BuyCh
         ...(s.holders === undefined || s.lpLockedPct === undefined ? ["Too new to check fully: its holders and whether its pool money is locked can't be read yet"] : []),
       ]
     : [];
-  return classify(s ? [...s.warnings, ...rug, ...(b ? [bundleWarning(b)] : [])] : null);
+  const checked = classify(s ? [...signs, ...s.warnings, ...rug, ...(b ? [bundleWarning(b)] : [])] : null);
+  return signs.length ? { ...checked, warnings: checked.checked ? checked.warnings : [...signs, ...checked.warnings], rug: signs } : checked;
 }
 
 export function useBuyCheck(chain: CheckChain, coin: string | null): BuyCheck | null {

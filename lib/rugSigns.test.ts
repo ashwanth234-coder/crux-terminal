@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { creatorSoldOut, rugSigns, spanWords } from "./rugSigns.ts";
+import { creatorSoldOut, rugSigns, spanWords, washShare } from "./rugSigns.ts";
 import type { CoinTrade } from "./coinMarket.ts";
 
 const DEV = "2sDhJp9dMeVFeAzhzihao4UdKHmM4ZreG1HhTrCZeEW9";
@@ -38,4 +38,17 @@ test("rug signs: spans read plainly", () => {
   assert.equal(spanWords(4 * 60_000), "4 minutes");
   assert.equal(spanWords(3 * 3_600_000), "3 hours");
   assert.deepEqual(rugSigns({ creatorSold: { afterMs: 3 * 86_400_000 } }), ["The creator has sold all their coins"]);
+});
+
+test("rug signs: BNB Chain / Base, bump bots buying and selling the same amounts read as fake volume", () => {
+  const bots = Array.from({ length: 40 }, (_, i) => [t(i * 10_000, "buy", 1_000, `bot${i % 4}`), t(i * 10_000 + 5_000, "sell", 1_010, `bot${i % 4}`)]).flat();
+  const real = Array.from({ length: 10 }, (_, i) => t(i * 7_000, "buy", 300 + i * 37, `person${i}`));
+  const w = washShare([...bots, ...real]);
+  assert.equal(w?.trades, 90);
+  assert.ok(w!.pct > 85, `bots ${w!.pct}%`);
+  assert.deepEqual(rugSigns({ wash: w }), [`${Math.floor(w!.pct)}% of its recent trading is bots, not real buyers`]);
+  // Real trading: nothing; too few trades: nothing; Solana's organic figure wins when known.
+  assert.equal(washShare(real)!.pct, 0);
+  assert.deepEqual(rugSigns({ wash: { pct: 95, trades: 20 } }), []);
+  assert.deepEqual(rugSigns({ organicPct: 60, volume1h: 9_000, wash: { pct: 95, trades: 300 } }), []);
 });

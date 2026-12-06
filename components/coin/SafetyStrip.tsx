@@ -9,6 +9,7 @@ import { solanaFacts } from "@/lib/coinScan";
 import { evmSafety } from "@/lib/tokenSafety";
 import { RISKY, stripOf, type Liquidity } from "@/lib/safetyStrip";
 import { creatorSoldOut, rugSigns, type RugFacts } from "@/lib/rugSigns";
+import { evmRugFacts } from "@/lib/evmRug";
 import type { CoinTrade } from "@/lib/coinMarket";
 import type { LaunchHistory } from "@/lib/launchHistory";
 import type { ChartNetwork } from "@/lib/solanaCoins";
@@ -67,9 +68,18 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
     () => stripOf({ holders: holders.data, devPct: own.data?.devPct, trades: all, startedAt, supply, creator, liquidity }),
     [holders.data, own.data, all, startedAt, supply, creator, liquidity],
   );
-  // Rug signs (lib/rugSigns): one red line under the numbers, only when there are any.
-  const sold = useMemo(() => (launch.data && !launch.data.loading && !launch.data.none ? creatorSoldOut(all, creator) : null), [launch.data, all, creator]);
-  const rug = useMemo(() => rugSigns({ ...own.data?.rug, creatorSold: sold }), [own.data?.rug, sold]);
+  // Rug signs (lib/rugSigns): one red line under the numbers, only when there are any. BNB Chain, Base and Robinhood
+  // Chain coins: read from their markets (lib/evmRug), every 2 minutes.
+  const evm = useQuery({
+    queryKey: ["evm-rug", network, token],
+    enabled: network !== "solana",
+    staleTime: 120_000,
+    refetchInterval: 120_000,
+    queryFn: () => evmRugFacts(network as "bsc" | "base" | "robinhood", token),
+  });
+  const solSold = useMemo(() => (network === "solana" && launch.data && !launch.data.loading && !launch.data.none ? creatorSoldOut(all, creator) : null), [network, launch.data, all, creator]);
+  const sold = network === "solana" ? solSold : (evm.data?.creatorSold ?? null);
+  const rug = useMemo(() => (network === "solana" ? rugSigns({ ...own.data?.rug, creatorSold: solSold }) : evm.data ? rugSigns(evm.data) : []), [network, own.data?.rug, solSold, evm.data]);
   const sn = s.snipers;
   const p = (v: number) => `${v >= 10 ? v.toFixed(0) : v.toFixed(1)}%`;
   const liq = s.liquidity;

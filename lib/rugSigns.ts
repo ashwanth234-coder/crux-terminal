@@ -16,6 +16,54 @@ export const MIN_ORGANIC_PCT = 10;
 /** Fake volume is only judged with at least this much traded in the hour (dollars). */
 export const MIN_VOLUME_FOR_ORGANIC = 1_000;
 
+/** Bump-bot share of the recent trades at or over this (percent), read from at least WASH_MIN_TRADES trades: fake volume. */
+export const MAX_WASH_PCT = 75;
+export const WASH_MIN_TRADES = 50;
+
+/**
+ * The share of `trades`' dollars that is the same wallet buying and selling about the same amount (in one transaction,
+ * or within 60 s): bump bots making volume. The site's copy of the server's check (crux-solver washcheck.ts), for BNB
+ * Chain, Base and Robinhood Chain coins, where Jupiter's organic volume doesn't reach. Null with no trades. Pure.
+ */
+export function washShare(trades: readonly CoinTrade[]): { pct: number; trades: number } | null {
+  const list = trades.filter((t) => t.trader && Number.isFinite(t.usd) && t.usd >= 0 && t.amount > 0);
+  if (!list.length) return null;
+  const close = (a: number, b: number) => Math.abs(a - b) <= 0.05 * Math.max(a, b);
+  const marked = new Set<number>();
+  const mine = new Map<string, number[]>();
+  list.forEach((t, i) => {
+    const k = t.trader.toLowerCase();
+    mine.set(k, [...(mine.get(k) ?? []), i]);
+  });
+  const pair = (idx: number[], near: (a: number, b: number) => boolean) => {
+    for (const a of idx) {
+      if (marked.has(a) || list[a].side !== "buy") continue;
+      let best: number | null = null;
+      for (const b of idx) {
+        if (b === a || marked.has(b) || list[b].side !== "sell" || !near(a, b) || !close(list[a].amount, list[b].amount)) continue;
+        if (best === null || Math.abs(list[b].time - list[a].time) < Math.abs(list[best].time - list[a].time)) best = b;
+      }
+      if (best !== null) {
+        marked.add(a);
+        marked.add(best);
+      }
+    }
+  };
+  for (const idx of mine.values()) {
+    if (idx.length < 2) continue;
+    const byTx = new Map<string, number[]>();
+    for (const i of idx) byTx.set(list[i].tx, [...(byTx.get(list[i].tx) ?? []), i]);
+    for (const same of byTx.values()) pair(same, () => true);
+    pair(
+      [...idx].sort((a, b) => list[a].time - list[b].time),
+      (a, b) => Math.abs(list[a].time - list[b].time) <= 60_000,
+    );
+  }
+  const total = list.reduce((s, t) => s + t.usd, 0);
+  const wash = [...marked].reduce((s, i) => s + list[i].usd, 0);
+  return { pct: total > 0 ? (wash / total) * 100 : 0, trades: list.length };
+}
+
 /** "20 seconds", "4 minutes", "3 hours". Pure. */
 export function spanWords(ms: number): string {
   const s = Math.max(1, Math.round(ms / 1000));
@@ -57,6 +105,8 @@ export type RugFacts = {
   /** Real people's share of the last hour's trading, in percent. */
   organicPct?: number;
   volume1h?: number;
+  /** Bump-bot share of the recent trades (washShare), where organic volume isn't known. */
+  wash?: { pct: number; trades: number } | null;
   createdAt?: number;
   graduatedAt?: number;
 };
@@ -67,6 +117,8 @@ export function rugSigns(f: RugFacts): string[] {
   if (f.creatorSold) out.push(f.creatorSold.afterMs <= 86_400_000 ? `The creator sold everything ${spanWords(f.creatorSold.afterMs)} after launch` : "The creator has sold all their coins");
   if (f.organicPct !== undefined && f.organicPct < MIN_ORGANIC_PCT && (f.volume1h ?? 0) >= MIN_VOLUME_FOR_ORGANIC) {
     out.push(`${Math.min(99, Math.floor(100 - f.organicPct))}% of its trading is bots, not real buyers`);
+  } else if (f.organicPct === undefined && f.wash && f.wash.trades >= WASH_MIN_TRADES && f.wash.pct >= MAX_WASH_PCT) {
+    out.push(`${Math.min(99, Math.floor(f.wash.pct))}% of its recent trading is bots, not real buyers`);
   }
   if (f.createdAt && f.graduatedAt && f.graduatedAt > f.createdAt && f.graduatedAt - f.createdAt < TOO_FAST_MS) {
     out.push(`It graduated ${spanWords(f.graduatedAt - f.createdAt)} after launch: too fast for real buyers`);
