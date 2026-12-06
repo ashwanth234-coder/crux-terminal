@@ -688,7 +688,12 @@ function OrdersCard({ cancelAll }: { cancelAll: boolean }) {
   };
   return (
     <div>
-      <p>{`You have ${open.length} open order${open.length === 1 ? "" : "s"}. They run on Crux's server, even with this page closed.`}</p>
+      <p>
+        {`You have ${open.length} open order${open.length === 1 ? "" : "s"}. They run on Crux's server, even with this page closed. `}
+        <Link href="/portfolio#orders" className="text-signal underline">
+          See them all in Portfolio
+        </Link>
+      </p>
       <ul className="mt-2 space-y-1.5">
         {open.map((x) => (
           <li key={x.id} className="flex items-center justify-between gap-2 rounded-lg border border-line-2 px-3 py-1.5 text-[13px]">

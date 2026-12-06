@@ -32,6 +32,7 @@ import { USDC_WORD, USDC_WORD_CAP } from "@/lib/network";
 import { IS_TESTNET } from "@/lib/network";
 import { YourCoins } from "@/components/portfolio/YourCoins";
 import { ClosedTrades } from "@/components/portfolio/ClosedTrades";
+import { OpenOrders } from "@/components/portfolio/OpenOrders";
 import { SavedWalletsList } from "@/components/wallets/SavedWalletsList";
 
 const TEST_USDC_SOURCE = PAY_SOURCES.find((s) => s.id === "base-usdc") ?? PAY_SOURCES[0];
@@ -180,6 +181,8 @@ export function Portfolio() {
 
         {/* The one balance's coins on every chain, with profit / loss (Base mainnet). */}
         {crux.loggedIn && !IS_TESTNET && <YourCoins />}
+        {/* Every open buy-the-dip / take-profit / stop-loss order, by coin, with Cancel. */}
+        {crux.loggedIn && !IS_TESTNET && <OpenOrders />}
         {/* Coins bought and sold out, including sales orders made with the page closed. */}
         {crux.loggedIn && !IS_TESTNET && <ClosedTrades />}
 
