@@ -604,7 +604,11 @@ export function ProChart({
     })();
     return () => {
       disposed = true;
-      created?.remove();
+      // A page the site hides to keep (and shows again on Back) runs this too: the next show builds a new chart, and
+      // nothing uses this one meanwhile.
+      const old = created;
+      old?.remove();
+      setEngine((e) => (e === old ? null : e));
     };
   }, [hover, viewMoved]);
 

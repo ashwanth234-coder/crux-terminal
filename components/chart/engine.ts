@@ -218,9 +218,22 @@ export class ChartEngine {
     this.main.attachPrimitive(this.profile);
     this.main.attachPrimitive(this.badges);
     this.applySettings(settings);
+    // Once removed, every call is a no-op (live 2026-12-06: going back to a coin page the site had kept hidden re-ran
+    // its effects against the chart taken down when it was hidden: "Value is undefined" in removeSeries, page crashed).
+    return new Proxy(this, {
+      get(t, p, r) {
+        const v = Reflect.get(t, p, r);
+        return t.removed && typeof v === "function" && p !== "remove" ? () => undefined : v;
+      },
+    });
   }
 
+  /** Taken down (remove()): the chart is gone and nothing may touch it. */
+  removed = false;
+
   remove() {
+    if (this.removed) return;
+    this.removed = true;
     this.stopEase();
     this.chart.remove();
   }
