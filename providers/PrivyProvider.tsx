@@ -24,8 +24,10 @@ export function PrivyProvider({ children }: { children: ReactNode }) {
         loginMethods: ["email", "google"],
         appearance: { theme: "dark", accentColor: "#e35d2b", landingHeader: "Log in to Crux", walletChainType: "ethereum-only" },
         embeddedWallets: {
-          ethereum: { createOnLogin: "users-without-wallets" },
-          solana: { createOnLogin: "users-without-wallets" },
+          // Off: hooks/useCruxAccount makes both in the background, one after the other. Privy making them on login
+          // showed a "Creating your wallet" box that sat for minutes on a new Google login (demo recording 2026-12-07).
+          ethereum: { createOnLogin: "off" },
+          solana: { createOnLogin: "off" },
           showWalletUIs: false,
         },
         defaultChain: TESTNET,

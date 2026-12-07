@@ -159,39 +159,44 @@ export function useCruxAccount(): CruxAccountState {
   }, [user?.id, keyList, client, savedValid, pickRetry]);
   const loginKey = savedValid ? savedKey : pickedKey && pickedKey.user === user?.id ? pickedKey.key : null;
   const embedded = privyKeys.length < 2 ? privyKeys[0] : privyKeys.find((w) => loginKey !== null && w.address.toLowerCase() === loginKey.toLowerCase());
-  // Privy creates the login key on login, but a new email sometimes sits without one ("Setting up your login key…"
-  // for minutes). If it still has none 2 s after login, create it here, once.
+  // The login key is made here, right after login, in the background (PrivyProvider: Privy makes none on login; its
+  // own "Creating your wallet" box sat for minutes on a new Google login, demo recording 2026-12-07, racing the backup
+  // creation that used to run here too). One creation at a time; a failure is retried twice, 3 s apart.
   const hasKey = Boolean(user?.linkedAccounts.some((x) => x.type === "wallet" && "walletClientType" in x && x.walletClientType === "privy"));
-  const askedForKey = useRef(false);
+  const makingKey = useRef(false);
+  const keyTries = useRef(0);
+  const [keyRetry, setKeyRetry] = useState(0);
   useEffect(() => {
-    if (!ready || !authenticated || !walletsReady || embedded || hasKey || askedForKey.current) return;
-    const t = setTimeout(() => {
-      askedForKey.current = true;
-      void createWallet().catch(() => {
-        // It already has one (Privy finished meanwhile), or it failed: logging in again retries.
+    if (!ready || !authenticated || !walletsReady || embedded || hasKey || makingKey.current || keyTries.current >= 3) return;
+    makingKey.current = true;
+    keyTries.current += 1;
+    void createWallet()
+      .catch(() => void setTimeout(() => setKeyRetry((n) => n + 1), 3_000))
+      .finally(() => {
+        makingKey.current = false;
       });
-    }, 2000);
-    return () => clearTimeout(t);
-  }, [ready, authenticated, walletsReady, embedded, hasKey, createWallet]);
+  }, [ready, authenticated, walletsReady, embedded, hasKey, createWallet, keyRetry]);
   // One Crux account, every chain: the same login also holds a Solana wallet (Privy embedded, behind the one account;
-  // never shown as a separate account). New logins get it on login (PrivyProvider); a login from before then gets it
-  // here, once, after its EVM key exists (two creations at once can fail).
+  // never shown as a separate account). Made here, after the login key exists (two creations at once can fail), for new
+  // logins and logins from before alike; retried like the login key.
   const { wallets: solanaWallets, ready: solanaReady } = useSolanaWallets();
   const { createWallet: createSolanaWallet } = useCreateSolanaWallet();
   const hasSolanaKey = Boolean(
     user?.linkedAccounts.some((x) => x.type === "wallet" && "chainType" in x && x.chainType === "solana" && "walletClientType" in x && x.walletClientType === "privy"),
   );
-  const askedForSolana = useRef(false);
+  const makingSolana = useRef(false);
+  const solanaTries = useRef(0);
+  const [solanaRetry, setSolanaRetry] = useState(0);
   useEffect(() => {
-    if (!ready || !authenticated || !solanaReady || !embedded || hasSolanaKey || solanaWallets.length > 0 || askedForSolana.current) return;
-    const t = setTimeout(() => {
-      askedForSolana.current = true;
-      void createSolanaWallet().catch(() => {
-        // It has one already (Privy created it on login meanwhile), or it failed: logging in again retries.
+    if (!ready || !authenticated || !solanaReady || !embedded || hasSolanaKey || solanaWallets.length > 0 || makingSolana.current || solanaTries.current >= 3) return;
+    makingSolana.current = true;
+    solanaTries.current += 1;
+    void createSolanaWallet()
+      .catch(() => void setTimeout(() => setSolanaRetry((n) => n + 1), 3_000))
+      .finally(() => {
+        makingSolana.current = false;
       });
-    }, 2000);
-    return () => clearTimeout(t);
-  }, [ready, authenticated, solanaReady, embedded, hasSolanaKey, solanaWallets.length, createSolanaWallet]);
+  }, [ready, authenticated, solanaReady, embedded, hasSolanaKey, solanaWallets.length, createSolanaWallet, solanaRetry]);
   const owner = authenticated && embedded ? getAddress(embedded.address) : null;
   const on = { chainId: TESTNET.id } as const;
 
