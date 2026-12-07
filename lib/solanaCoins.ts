@@ -309,7 +309,7 @@ export function poolIdOk(network: ChartNetwork, id: string): boolean {
   if (/^0x[0-9a-fA-F]{40}$/.test(id)) return true;
   return (network === "base" || network === "robinhood") && /^0x[0-9a-fA-F]{64}$/.test(id);
 }
-const pairCache = new Map<string, { at: number; pair: Promise<DexPair | null> }>();
+const pairCache = new Map<string, { at: number; pair: Promise<DexPair | null>; none?: boolean }>();
 /**
  * The coin's deepest market (most money in it), with its live numbers: one read per coin every 15 s, shared by
  * everything on the page asking at once. Its address is the pool the chart and trades follow.
@@ -317,7 +317,9 @@ const pairCache = new Map<string, { at: number; pair: Promise<DexPair | null> }>
 export function deepestPair(network: ChartNetwork, token: string): Promise<DexPair | null> {
   const key = `${network}:${token.toLowerCase()}`;
   const hit = pairCache.get(key);
-  if (hit && Date.now() - hit.at < 15_000) return hit.pair;
+  // A coin with no market found is asked about again after 3 s: a launch opened seconds ago is found as soon as Crux's
+  // indexer has it (founder 2026-12-07: $QB's chart stayed empty for about a minute after launch).
+  if (hit && Date.now() - hit.at < (hit.none ? 3_000 : 15_000)) return hit.pair;
   const pair = (async () => {
     const r = await fetch(`https://api.dexscreener.com/token-pairs/v1/${DEX_CHAIN[network]}/${token}`).catch(() => null);
     // A Crux coin DexScreener doesn't list (a quiet or minutes-old pool): its own pool from Crux's indexer.
@@ -347,8 +349,9 @@ export function deepestPair(network: ChartNetwork, token: string): Promise<DexPa
       return last(x) - last(y) || b[0] - a[0] || b[1] - a[1] || b[2] - a[2] || b[3] - a[3];
     })[0] ?? (network === "base" ? await cruxPair(token) : null);
   })();
-  pairCache.set(key, { at: Date.now(), pair });
-  pair.catch(() => pairCache.delete(key));
+  const entry: { at: number; pair: Promise<DexPair | null>; none?: boolean } = { at: Date.now(), pair };
+  pairCache.set(key, entry);
+  pair.then((p) => void (entry.none = p === null), () => pairCache.delete(key));
   return pair;
 }
 
@@ -362,14 +365,20 @@ let cruxCoins: { at: number; rows: Promise<CruxCoinRow[]> } | null = null;
  * null for any other coin. The market data sites drop quiet pools and list new ones minutes late.
  */
 async function cruxPair(token: string): Promise<DexPair | null> {
-  if (!cruxCoins || Date.now() - cruxCoins.at > 30_000) {
+  const load = () => {
     const rows = fetch(`${RELAY_URL}/v1/crux-coins`, { signal: AbortSignal.timeout(4_000) })
       .then((r) => (r.ok ? (r.json() as Promise<{ coins?: CruxCoinRow[] }>) : { coins: [] }))
       .then((j) => j.coins ?? [])
       .catch(() => [] as CruxCoinRow[]);
     cruxCoins = { at: Date.now(), rows };
+  };
+  if (!cruxCoins || Date.now() - cruxCoins.at > 30_000) load();
+  let c = (await cruxCoins!.rows).find((x) => x.token === token.toLowerCase());
+  // Not in a list read before it launched: read the list again (at most every 3 s) rather than wait out the 30 s.
+  if (!c && Date.now() - cruxCoins!.at > 3_000) {
+    load();
+    c = (await cruxCoins!.rows).find((x) => x.token === token.toLowerCase());
   }
-  const c = (await cruxCoins.rows).find((x) => x.token === token.toLowerCase());
   if (!c?.pool || !c.quoteToken) return null;
   return {
     dexId: "uniswap",

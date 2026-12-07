@@ -85,7 +85,7 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
   // don't know a brand-new coin; founder 2026-12-07, $QB showed a blank circle).
   const meta = useTokenMeta(token as Address, network === "base" && looksLikeCrux(token) && !market?.icon);
   const coin = useMemo(() => (market && !market.icon && meta.image ? { ...market, icon: meta.image } : market), [market, meta.image]);
-  const stats = useQuery({ queryKey: ["coin-pool", network, token], queryFn: () => poolStats(network, token), refetchInterval: 20_000, staleTime: 10_000 });
+  const stats = useQuery({ queryKey: ["coin-pool", network, token], queryFn: () => poolStats(network, token), refetchInterval: (q) => (q.state.data ? 20_000 : 4_000), staleTime: 10_000 });
   const pool = stats.data?.pool;
   const trades = useQuery({
     // The same key the chart writes live trades to (the coin itself while it has no listed market).
