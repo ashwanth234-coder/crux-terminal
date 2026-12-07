@@ -17,3 +17,16 @@ test("saneCandles pulls a pool-opening wick back to the candle's body (live 2026
   assert.equal(out[1].high, 1.3e-4, "normal candles untouched");
   assert.equal(out[3].low, 1.2e-4, "a silly low too");
 });
+
+test("anchoredTrades drops live trades far off the coin's own record at that moment ($LAURA 2026-12-07)", async () => {
+  const { anchoredTrades } = await import("./saneTrades.ts");
+  const refs = [0, 20, 40, 60, 80].map((s) => ({ time: s * 1000, price: 3.6e-5 }));
+  const live = [
+    { time: 30_000, price: 3.8e-5 },
+    { time: 50_000, price: 1.1e-3 },
+    { time: 70_000, price: 0 },
+    // Nothing in the record near it: kept.
+    { time: 900_000, price: 1.1e-3 },
+  ];
+  assert.deepEqual(anchoredTrades(live, refs).map((t) => t.time), [30_000, 900_000]);
+});

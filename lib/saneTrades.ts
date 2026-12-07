@@ -12,6 +12,36 @@ export function saneTrades<T extends { price: number }>(fresh: T[], recent: read
 }
 
 /**
+ * Trades whose price agrees with the coin's own record at that moment (`refs`: its launch trades and the market's
+ * minute candles, any order): one priced over `factor`× off the median of the record's prices within two minutes of it
+ * is dropped. Without a record near it, a trade is kept. (2026-12-07: $LAURA's chart drew its last two minutes on its
+ * curve at $1.1M market cap while every record had it at $35-40K.) Pure.
+ */
+export function anchoredTrades<T extends { time: number; price: number }>(trades: readonly T[], refs: readonly { time: number; price: number }[], factor = 4, windowMs = 120_000): T[] {
+  const r = refs.filter((x) => Number.isFinite(x.price) && x.price > 0).sort((a, b) => a.time - b.time);
+  if (r.length === 0) return trades.filter((t) => t.price > 0);
+  const firstAtOrAfter = (time: number) => {
+    let lo = 0;
+    let hi = r.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (r[mid].time < time) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  return trades.filter((t) => {
+    if (!(t.price > 0)) return false;
+    const near: number[] = [];
+    for (let i = firstAtOrAfter(t.time - windowMs); i < r.length && r[i].time <= t.time + windowMs && near.length < 200; i++) near.push(r[i].price);
+    if (near.length < 3) return true;
+    near.sort((a, b) => a - b);
+    const mid = near[near.length >> 1];
+    return t.price <= mid * factor && t.price >= mid / factor;
+  });
+}
+
+/**
  * Candles with believable prices: a wick (or open / close) over 1,000× or under 1/1,000 of the candles' median close
  * is pulled in to the candle's own body (live 2026-12-01: a BNB coin's first minute, when its pool opened, carried a
  * high of $350 decillion and squashed the 1-minute chart flat; a refresh only hid it until the history came back). Pure.

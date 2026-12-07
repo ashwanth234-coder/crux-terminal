@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { watchCoinTrades, type FeedStatus } from "@/lib/coinFeed";
 import { relay } from "@/hooks/useSolanaTrading";
 import { newestFirst, poolTrades, type CoinTrade } from "@/lib/coinMarket";
-import { saneCandles, saneTrades } from "@/lib/saneTrades";
+import { anchoredTrades, saneCandles, saneTrades } from "@/lib/saneTrades";
 import type { Address, Hex } from "viem";
 import { toCandles, type Candle } from "@/lib/candles";
 import { topPool, type ChartNetwork } from "@/lib/solanaCoins";
@@ -172,8 +172,15 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
 
   const swapData = useMemo(() => {
     if (!trades.data && !launchTrades) return undefined;
-    // The market's trades, then the launch phase's before them (each trade once), newest first.
-    const all = joinLaunch(trades.data ?? [], launchTrades);
+    // The live trades, checked against the coin's own record at the same moment (its launch trades and the market's
+    // minute candles): one far off it isn't drawn.
+    const refs = [
+      ...(launchTrades ?? []),
+      ...[...(bridge.data ?? []), ...(candles.data ?? [])].map((c) => ({ time: (c.time + 30) * 1000, price: c.close })),
+    ];
+    const market = anchoredTrades(trades.data ?? [], refs);
+    // The market's trades, then the launch phase's before them (each trade once), newest first; no unpriced ones.
+    const all = joinLaunch(market, launchTrades).filter((t) => t.price > 0);
     const list: PoolTrade[] = all.map((t) => ({
       side: t.side,
       usdc: BigInt(Math.round(t.usd * 1e6)),
@@ -189,7 +196,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       time: Math.floor(t.time / 1000),
     }));
     return { trades: list, truncated: false };
-  }, [trades.data, launchTrades]);
+  }, [trades.data, launchTrades, bridge.data, candles.data]);
 
   const base = useMemo(() => {
     // Under a minute, or a market with no stored candles (some markets aren't charted anywhere): from the trades.

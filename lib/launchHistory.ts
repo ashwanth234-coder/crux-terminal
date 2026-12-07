@@ -10,9 +10,14 @@ export type LaunchHistory = { loading?: boolean; none?: boolean; source?: string
 /** The market's trades and the launch phase's, newest first, each trade once (by transaction, else id). */
 export function joinLaunch(market: readonly CoinTrade[], launch: readonly CoinTrade[] | null): CoinTrade[] {
   if (!launch?.length) return [...market];
-  const seen = new Set(market.map((t) => t.tx || t.id));
+  // The live feed reads a curve's trades from its balances, with no transaction to match them by; the launch record
+  // has each of them with its transaction and trader. Up to the record's newest trade (and 2 s after, the feed timing
+  // a trade when it hears of it) only the record's copy is kept: else each curve trade was counted twice (2026-12-07).
+  const newest = launch.reduce((m, t) => Math.max(m, t.time), -Infinity) + 2_000;
+  const live = market.filter((t) => t.tx || t.time > newest);
+  const seen = new Set(live.map((t) => t.tx || t.id));
   const older = launch.filter((t) => !seen.has(t.tx || t.id) && !seen.has(t.id));
-  return [...market, ...older].sort((a, b) => b.time - a.time || (b.seq ?? 0) - (a.seq ?? 0));
+  return [...live, ...older].sort((a, b) => b.time - a.time || (b.seq ?? 0) - (a.seq ?? 0));
 }
 
 /**

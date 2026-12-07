@@ -168,6 +168,8 @@ const VENUES: [RegExp, string][] = [
   [/^raydium/, "Raydium"],
   [/^meteora/, "Meteora"],
   [/^orca/, "Orca"],
+  // A coin still on its pump.fun curve isn't on PumpSwap yet (2026-12-07: on-curve coins were labelled "PumpSwap").
+  [/^pump-?fun/, "pump.fun"],
   [/^pump/, "PumpSwap"],
   [/^four-meme/, "four.meme"],
   [/^uniswap/, "Uniswap"],

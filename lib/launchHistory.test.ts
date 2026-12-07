@@ -20,3 +20,10 @@ test("launch candles cover only the time before the market's first candle", () =
   // A trade with no dollar price (SOL's price unknown) is left out rather than drawn at zero.
   assert.equal(launchCandles([tr(0, "z", 0)], 120, 60).length, 0);
 });
+
+test("a curve trade read from balances (no transaction) isn't counted twice beside its launch record copy", () => {
+  const fromBalances = (sec: number): CoinTrade => ({ ...tr(sec, ""), id: `slot${sec}` });
+  const launch = [tr(100, "l1"), tr(200, "l2")];
+  const joined = joinLaunch([fromBalances(300), fromBalances(201), fromBalances(150)], launch);
+  assert.deepEqual(joined.map((t) => t.tx || t.id), ["slot300", "l2", "l1"]);
+});
