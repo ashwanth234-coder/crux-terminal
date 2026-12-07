@@ -26,6 +26,7 @@ import { coinLinks, launchpadOf, looksLikeCrux } from "@/lib/coinLinks";
 import type { CruxOrigin } from "@/lib/cruxOrigin";
 import { livePriceOf } from "@/lib/livePrice";
 import { CoinSupply, LivePrice } from "@/components/coin/livePriceContext";
+import { useTokenMeta } from "@/hooks/useTokenMeta";
 
 type JupiterToken = { id: string; website?: string; twitter?: string; telegram?: string; discord?: string; launchpad?: string };
 
@@ -79,7 +80,11 @@ function useNow(ms = 1_000) {
  *         └───────────────┴────────────┘
  *   The desk: live trades (click a trader to see only theirs) and the coin's details.
  */
-export function CoinTerminal({ network, token, coin, trade, path }: { network: ChartNetwork; token: string; coin: CoinFacts | null | undefined; trade: ReactNode; path: string }) {
+export function CoinTerminal({ network, token, coin: market, trade, path }: { network: ChartNetwork; token: string; coin: CoinFacts | null | undefined; trade: ReactNode; path: string }) {
+  // A coin launched on Crux carries its picture in its own contract: shown when the market sites have none yet (they
+  // don't know a brand-new coin; founder 2026-12-07, $QB showed a blank circle).
+  const meta = useTokenMeta(token as Address, network === "base" && looksLikeCrux(token) && !market?.icon);
+  const coin = useMemo(() => (market && !market.icon && meta.image ? { ...market, icon: meta.image } : market), [market, meta.image]);
   const stats = useQuery({ queryKey: ["coin-pool", network, token], queryFn: () => poolStats(network, token), refetchInterval: 20_000, staleTime: 10_000 });
   const pool = stats.data?.pool;
   const trades = useQuery({
