@@ -50,8 +50,12 @@ async function latestV9(): Promise<string | null> {
   return count > 0 ? `/launch/v9/${count - 1}` : null;
 }
 
-/** With no launch to open: Solana's own coin, always trading, in the coin terminal. */
-const DEFAULT_COIN = "/sol/So11111111111111111111111111111111111111112";
+/**
+ * With no coin of the trader's own to reopen: a big, always-trading Base coin (Virtuals, VIRTUAL) in the coin
+ * terminal, its left rail listing every chain's coins. Not the newest curve launch: that opened an old dead test launch
+ * ($BT) on the founder's demo (2026-12-07).
+ */
+const DEFAULT_COIN = "/base/0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b";
 
 /** The coin the trader last had open (set by the coin terminal), if it's a coin page path. */
 function lastCoin(request: Request): string | null {
@@ -63,7 +67,7 @@ function lastCoin(request: Request): string | null {
   } catch {
     return null;
   }
-  return /^\/(sol\/[1-9A-HJ-NP-Za-km-z]{32,44}|bnb\/0x[0-9a-fA-F]{40})$/.test(path) ? path : null;
+  return /^\/(sol\/[1-9A-HJ-NP-Za-km-z]{32,44}|(bnb|base|rh)\/0x[0-9a-fA-F]{40})$/.test(path) ? path : null;
 }
 
 async function latestTerminal(): Promise<string> {
@@ -84,8 +88,9 @@ async function latestTerminal(): Promise<string> {
 export async function GET(request: Request) {
   await connection();
   const last = lastCoin(request);
-  let path = last ?? (V9_ON ? DEFAULT_COIN : FALLBACK);
-  if (!last) {
+  // Mainnet: the coin last open, else the default coin. Base Sepolia keeps opening its newest test launch.
+  let path = last ?? (V9_ON || !NETWORK.testnet ? DEFAULT_COIN : FALLBACK);
+  if (!last && NETWORK.testnet) {
     try {
       path = await latestTerminal();
     } catch {
