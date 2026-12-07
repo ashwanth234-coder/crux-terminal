@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
+import { usePrivy } from "@privy-io/react-auth";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { useSolanaTrading } from "@/hooks/useSolanaTrading";
 import { IS_TESTNET } from "@/lib/network";
@@ -39,13 +40,20 @@ export function AddMoneyButton({ className = "" }: { className?: string }) {
 function AddMoneySheet({ onClose }: { onClose: () => void }) {
   const crux = useCruxAccount();
   const { holdings } = useSolanaTrading(null);
+  // The login's Solana wallet is on its Privy login already: shown at once, not after the server's balance read (which
+  // took a while, and refuses a brand-new login until its wallet exists). The server uses this same wallet.
+  const { user } = usePrivy();
+  // With more than one (none known, but early logins got two 0x keys) the server's pick is waited for.
+  const solanaKeys = (user?.linkedAccounts ?? []).filter((x) => x.type === "wallet" && "chainType" in x && x.chainType === "solana" && "walletClientType" in x && x.walletClientType === "privy");
+  const onlyKey = solanaKeys.length === 1 && "address" in solanaKeys[0] ? solanaKeys[0].address : null;
+  const solanaAddress = holdings?.wallet ?? onlyKey;
   const [net, setNet] = useState<Net>("base");
   const rhLive = useChainLive("robinhoodTrading") === true;
   // BNB Chain: the login's own wallet (Crux's account contract can't trade there); its USDT is the BNB-side cash.
   // Base mainnet (Option A): the same login wallet, so Base cash trades at Base speed; the Crux account is the optional
   // Protected Savings Vault, funded from the account page. Base Sepolia keeps the account (test USDC).
   // Robinhood Chain: the same login wallet as BNB Chain and Base mainnet (one 0x address); its USDG is the cash there.
-  const address = net === "base" ? (IS_TESTNET ? crux.account : crux.owner) : net === "bnb" || net === "robinhood" ? crux.owner : (holdings?.wallet ?? null);
+  const address = net === "base" ? (IS_TESTNET ? crux.account : crux.owner) : net === "bnb" || net === "robinhood" ? crux.owner : solanaAddress;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
