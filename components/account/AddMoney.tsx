@@ -17,7 +17,9 @@ type Net = "base" | "solana" | "bnb" | "robinhood";
 export function AddMoneyButton({ className = "" }: { className?: string }) {
   const crux = useCruxAccount();
   const [open, setOpen] = useState(false);
-  if (!crux.loggedIn || !crux.account) return null;
+  // Mainnet cash goes to the login's own wallets, so the Savings Vault isn't needed (founder 2026-12-07: a login with no
+  // vault saw no way to add money anywhere). Base Sepolia still deposits into the account.
+  if (!crux.loggedIn || !(IS_TESTNET ? crux.account : crux.owner)) return null;
   return (
     <>
       <button

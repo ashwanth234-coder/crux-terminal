@@ -180,11 +180,18 @@ export function AccountPanel() {
         {/* The one balance can be withdrawn without a Savings Vault. */}
         {!IS_TESTNET && (
           <div className="mx-auto mb-6 max-w-[560px]">
+            <section className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-line p-6">
+              <div>
+                <h2 className="text-[17px] font-medium text-chrome">Add money</h2>
+                <p className="mt-1 text-[13px] text-muted">USDC on Base or Solana, USDT on BNB Chain, or USDG on Robinhood Chain. It all lands in your one balance.</p>
+              </div>
+              <AddMoneyButton className="shrink-0" />
+            </section>
             <WithdrawBalance />
           </div>
         )}
         <section className="mx-auto max-w-[560px] rounded-xl border border-line p-6">
-          <h2 className="text-[17px] font-medium text-chrome">Create your Crux account</h2>
+          <h2 className="text-[17px] font-medium text-chrome">{IS_TESTNET ? "Create your Crux account" : "Savings Vault (optional)"}</h2>
           {/* Which login key was checked for an earlier account, so "I had one" can be told apart from a different key. */}
           {a.owner && <p className="mt-1 font-mono text-[10.5px] text-dim">No earlier Crux account for login key {a.owner.slice(0, 6)}…{a.owner.slice(-4)}</p>}
           <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
