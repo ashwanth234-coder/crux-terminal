@@ -41,11 +41,12 @@ test("a real crash (a rug) stays on the chart; a one-off spike is still cut (202
   assert.equal(out[14].close, 3e-9, "and the chart stays down after");
   const spike = saneCandles([...before, c(1e-12), ...before]);
   assert.equal(spike[12].close, 4e-5, "a single bad candle between normal ones is still pulled in");
+  assert.equal(saneCandles([...before, c(3e-9)])[12].close, 3e-9, "a rug's one last candle (the coin never traded again) is shown");
 
   // Trades: after a rug, trades keep landing far below; from the third one on they're believed.
   const recent = Array.from({ length: 10 }, () => ({ price: 4e-5 }));
   const offs: { price: number; at: number }[] = [];
   const seen = [3e-9, 3.1e-9, 2.9e-9, 3e-9].map((price) => saneTrades([{ price }], recent, offs).length);
-  assert.deepEqual(seen, [0, 0, 1, 1]);
+  assert.deepEqual(seen, [0, 1, 1, 1]);
   assert.deepEqual(saneTrades([{ price: 4e26 }], recent, []), [], "one silly print is still dropped");
 });

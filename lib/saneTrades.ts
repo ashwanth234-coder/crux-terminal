@@ -6,7 +6,7 @@
  * A real crash isn't a glitch: when trades keep landing at the new level, they're real (2026-12-07: copycat $LAURA
  * coins whose creators pulled the pool fell 10,000×, and the chart kept them at the old price and dropped every trade
  * after, hiding the rug). `offs` (kept by the caller, per coin) remembers the far-off prices seen: a far-off trade with
- * two others within 10× of it in the last two minutes is kept.
+ * another within 10× of it in the last two minutes is kept (a dead coin may trade only once or twice after its rug).
  */
 export function saneTrades<T extends { price: number; time?: number }>(fresh: T[], recent: readonly { price: number }[] = [], offs?: { price: number; at: number }[]): T[] {
   const ok = fresh.filter((t) => Number.isFinite(t.price) && t.price > 0);
@@ -20,7 +20,7 @@ export function saneTrades<T extends { price: number; time?: number }>(fresh: T[
     while (offs.length && (offs.length > 50 || now - offs[0].at > 120_000)) offs.shift();
     const agree = offs.filter((o) => o.price <= t.price * 10 && o.price >= t.price / 10).length;
     offs.push({ price: t.price, at: now });
-    return agree >= 2;
+    return agree >= 1;
   });
 }
 
@@ -70,11 +70,12 @@ export function saneCandles<T extends { open: number; high: number; low: number;
     const w = closes.slice(Math.max(0, i - 10), i + 11).filter(real).sort((a, b) => a - b);
     return w[w.length >> 1];
   };
-  // A close far off its neighbours is still real when the next candle closes near it (the move held).
+  // A close far off its neighbours is still real when the next candle closes near it (the move held), and the newest
+  // candle is drawn as it is (its trades passed saneTrades; a coin dead after its rug may never trade again).
   const closeOk = (i: number) => {
     const p = closes[i];
     if (!real(p)) return false;
-    if (within(p, localMid(i), 1_000)) return true;
+    if (within(p, localMid(i), 1_000) || i === closes.length - 1) return true;
     const next = closes[i + 1];
     return real(next) && within(next, p, 10);
   };
