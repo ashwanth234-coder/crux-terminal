@@ -155,22 +155,33 @@ export function useCruxAccount(): CruxAccountState {
     if (!userId || privyKeys.length < 2 || !client || savedValid || pickingFor.current === `${userId}|${keyList}`) return;
     pickingFor.current = `${userId}|${keyList}`;
     void (async () => {
+      // 1. A Crux account remembered on this device; 2. the wallet the server trades from (one quick call: a launch's
+      // 5afe address is mined for the wallet that sends it, and cash moved to Base lands where the page looks);
+      // 3. only if the server can't say, a Crux account found on chain (a slow scan per key: with five keys the top bar
+      // sat on "…", founder 2026-12-07).
       let pick: Address | null = null;
       for (const w of privyKeys) {
         const k = getAddress(w.address);
-        if (loadV3(k) || loadV3(k, previousKey) || (await hasCruxAccount(client as never, k))) {
+        if (loadV3(k) || loadV3(k, previousKey)) {
           pick = k;
           break;
         }
       }
-      // No Crux account on any: the one the server trades from, so a launch's 5afe address is mined for the wallet that
-      // sends it (and cash moved to Base lands where the page looks).
       if (!pick) {
         const token = await getAccessToken();
-        const server = token ? await serverWalletOf(token) : null;
-        if (!server) throw new Error("server wallet unknown");
-        pick = privyKeys.some((w) => w.address.toLowerCase() === server.toLowerCase()) ? getAddress(server) : getAddress(privyKeys[0].address);
+        const server = token ? await serverWalletOf(token).catch(() => null) : null;
+        if (server && privyKeys.some((w) => w.address.toLowerCase() === server.toLowerCase())) pick = getAddress(server);
       }
+      if (!pick) {
+        for (const w of privyKeys) {
+          const k = getAddress(w.address);
+          if (await hasCruxAccount(client as never, k)) {
+            pick = k;
+            break;
+          }
+        }
+      }
+      if (!pick) pick = getAddress(privyKeys[0].address);
       try {
         localStorage.setItem(`crux.loginkey2.${userId}`, pick);
       } catch {
