@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useCreateWallet, usePrivy, useSigners, useSignTypedData, useWallets } from "@privy-io/react-auth";
 import { serverHealth } from "@/lib/serverHealth";
+import { RELAY_URL } from "@/lib/readCache";
 import { useCreateWallet as useCreateSolanaWallet, useWallets as useSolanaWallets } from "@privy-io/react-auth/solana";
 import { erc20Abi, getAddress, zeroAddress, type Address, type Hex } from "viem";
 import { useBytecode, usePublicClient, useReadContract, useReadContracts } from "wagmi";
@@ -111,10 +112,24 @@ function loadV3(owner: Address, key = v3Key): V3Account | null {
 
 /** Solana wallets whose server signer is being added on this page (every useCruxAccount shares one attempt). */
 const signerAdding = new Set<string>();
+/**
+ * Logins whose login key / Solana wallet is being made on this page. Shared by every useCruxAccount on the page: with a
+ * flag per hook, each mounted copy made its own and a new login got five 0x keys in 3 s (founder 2026-12-07), so the
+ * server traded from one and the page launched from another ("Something changed. Please try launching again").
+ */
+const makingKeyFor = new Set<string>();
+const makingSolanaFor = new Set<string>();
+
+/** The 0x wallet Crux's server trades and launches from for this login (it takes the first Privy lists), or null. */
+async function serverWalletOf(token: string): Promise<string | null> {
+  const res = await fetch(`${RELAY_URL}/v1/base/holdings`, { method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify({ token }) });
+  const j = (await res.json().catch(() => ({}))) as { ok?: boolean; wallet?: string };
+  return j.ok && j.wallet ? j.wallet : null;
+}
 
 /** The logged-in trader's Crux account (lib/account.ts): login state, addresses, protection and balance. */
 export function useCruxAccount(): CruxAccountState {
-  const { ready, authenticated, login, logout, user } = usePrivy();
+  const { ready, authenticated, login, logout, user, getAccessToken } = usePrivy();
   const { ready: walletsReady, wallets } = useWallets();
   const { signTypedData } = useSignTypedData();
   const { createWallet } = useCreateWallet();
@@ -123,7 +138,7 @@ export function useCruxAccount(): CruxAccountState {
   // listed them the other way round, and the page asked to create an account the login already had).
   const privyKeys = wallets.filter((w) => w.walletClientType === "privy");
   const keyList = privyKeys.map((w) => w.address.toLowerCase()).join(",");
-  const keyStore = user?.id ? `crux.loginkey.${user.id}` : null;
+  const keyStore = user?.id ? `crux.loginkey2.${user.id}` : null;
   let savedKey: string | null = null;
   try {
     savedKey = keyStore ? localStorage.getItem(keyStore) : null;
@@ -140,7 +155,7 @@ export function useCruxAccount(): CruxAccountState {
     if (!userId || privyKeys.length < 2 || !client || savedValid || pickingFor.current === `${userId}|${keyList}`) return;
     pickingFor.current = `${userId}|${keyList}`;
     void (async () => {
-      let pick = getAddress(privyKeys[0].address);
+      let pick: Address | null = null;
       for (const w of privyKeys) {
         const k = getAddress(w.address);
         if (loadV3(k) || loadV3(k, previousKey) || (await hasCruxAccount(client as never, k))) {
@@ -148,8 +163,16 @@ export function useCruxAccount(): CruxAccountState {
           break;
         }
       }
+      // No Crux account on any: the one the server trades from, so a launch's 5afe address is mined for the wallet that
+      // sends it (and cash moved to Base lands where the page looks).
+      if (!pick) {
+        const token = await getAccessToken();
+        const server = token ? await serverWalletOf(token) : null;
+        if (!server) throw new Error("server wallet unknown");
+        pick = privyKeys.some((w) => w.address.toLowerCase() === server.toLowerCase()) ? getAddress(server) : getAddress(privyKeys[0].address);
+      }
       try {
-        localStorage.setItem(`crux.loginkey.${userId}`, pick);
+        localStorage.setItem(`crux.loginkey2.${userId}`, pick);
       } catch {
         // Private mode: found again next visit.
       }
@@ -167,19 +190,20 @@ export function useCruxAccount(): CruxAccountState {
   // own "Creating your wallet" box sat for minutes on a new Google login, demo recording 2026-12-07, racing the backup
   // creation that used to run here too). One creation at a time; a failure is retried twice, 3 s apart.
   const hasKey = Boolean(user?.linkedAccounts.some((x) => x.type === "wallet" && "walletClientType" in x && x.walletClientType === "privy"));
-  const makingKey = useRef(false);
   const keyTries = useRef(0);
   const [keyRetry, setKeyRetry] = useState(0);
   useEffect(() => {
-    if (!ready || !authenticated || !walletsReady || embedded || hasKey || makingKey.current || keyTries.current >= 3) return;
-    makingKey.current = true;
+    const id = user?.id;
+    if (!id || !ready || !authenticated || !walletsReady || privyKeys.length > 0 || hasKey || makingKeyFor.has(id) || keyTries.current >= 3) return;
+    makingKeyFor.add(id);
     keyTries.current += 1;
     void createWallet()
-      .catch(() => void setTimeout(() => setKeyRetry((n) => n + 1), 3_000))
-      .finally(() => {
-        makingKey.current = false;
+      .then(() => undefined, () => {
+        // Failed: free to try again in 3 s. (After a success it stays taken: Privy's user lists it a moment later.)
+        makingKeyFor.delete(id);
+        setTimeout(() => setKeyRetry((n) => n + 1), 3_000);
       });
-  }, [ready, authenticated, walletsReady, embedded, hasKey, createWallet, keyRetry]);
+  }, [user?.id, ready, authenticated, walletsReady, privyKeys.length, hasKey, createWallet, keyRetry]);
   // One Crux account, every chain: the same login also holds a Solana wallet (Privy embedded, behind the one account;
   // never shown as a separate account). Made here, after the login key exists (two creations at once can fail), for new
   // logins and logins from before alike; retried like the login key.
@@ -188,19 +212,18 @@ export function useCruxAccount(): CruxAccountState {
   const hasSolanaKey = Boolean(
     user?.linkedAccounts.some((x) => x.type === "wallet" && "chainType" in x && x.chainType === "solana" && "walletClientType" in x && x.walletClientType === "privy"),
   );
-  const makingSolana = useRef(false);
   const solanaTries = useRef(0);
   const [solanaRetry, setSolanaRetry] = useState(0);
   useEffect(() => {
-    if (!ready || !authenticated || !solanaReady || !embedded || hasSolanaKey || solanaWallets.length > 0 || makingSolana.current || solanaTries.current >= 3) return;
-    makingSolana.current = true;
+    const id = user?.id;
+    if (!id || !ready || !authenticated || !solanaReady || !embedded || hasSolanaKey || solanaWallets.length > 0 || makingSolanaFor.has(id) || solanaTries.current >= 3) return;
+    makingSolanaFor.add(id);
     solanaTries.current += 1;
-    void createSolanaWallet()
-      .catch(() => void setTimeout(() => setSolanaRetry((n) => n + 1), 3_000))
-      .finally(() => {
-        makingSolana.current = false;
-      });
-  }, [ready, authenticated, solanaReady, embedded, hasSolanaKey, solanaWallets.length, createSolanaWallet, solanaRetry]);
+    void createSolanaWallet().then(() => undefined, () => {
+      makingSolanaFor.delete(id);
+      setTimeout(() => setSolanaRetry((n) => n + 1), 3_000);
+    });
+  }, [user?.id, ready, authenticated, solanaReady, embedded, hasSolanaKey, solanaWallets.length, createSolanaWallet, solanaRetry]);
   // Once per Solana wallet: add Crux's server signer under its deposits-and-trades policy (the relay names both), so the
   // login's Solana buys, sells and cash moves can be signed. It used to be added only with the Savings Vault, so a new
   // login's first launch from Solana cash failed: "Privy wouldn't sign the move: 401" (founder 2026-12-07).
