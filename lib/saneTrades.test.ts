@@ -30,3 +30,22 @@ test("anchoredTrades drops live trades far off the coin's own record at that mom
   ];
   assert.deepEqual(anchoredTrades(live, refs).map((t) => t.time), [30_000, 900_000]);
 });
+
+test("a real crash (a rug) stays on the chart; a one-off spike is still cut (2026-12-07)", () => {
+  const c = (close: number, low = close) => ({ open: close, high: close, low, close });
+  const before = Array.from({ length: 12 }, () => c(4e-5));
+  const rug = [{ open: 4.3e-5, high: 4.35e-5, low: 8.2e-10, close: 3.4e-9 }, c(3e-9), c(3e-9)];
+  const out = saneCandles([...before, ...rug]);
+  assert.equal(out[12].close, 3.4e-9, "the rug candle closes where it really did");
+  assert.equal(out[12].low, 8.2e-10);
+  assert.equal(out[14].close, 3e-9, "and the chart stays down after");
+  const spike = saneCandles([...before, c(1e-12), ...before]);
+  assert.equal(spike[12].close, 4e-5, "a single bad candle between normal ones is still pulled in");
+
+  // Trades: after a rug, trades keep landing far below; from the third one on they're believed.
+  const recent = Array.from({ length: 10 }, () => ({ price: 4e-5 }));
+  const offs: { price: number; at: number }[] = [];
+  const seen = [3e-9, 3.1e-9, 2.9e-9, 3e-9].map((price) => saneTrades([{ price }], recent, offs).length);
+  assert.deepEqual(seen, [0, 0, 1, 1]);
+  assert.deepEqual(saneTrades([{ price: 4e26 }], recent, []), [], "one silly print is still dropped");
+});

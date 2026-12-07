@@ -101,6 +101,8 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     const key = ["coin-trades", coin.network, addr ?? coin.token];
     const me = `${coin.network}:${coin.token}`;
     let first = true;
+    // Far-off prices seen on this coin, so a real crash is believed once trades keep landing there (lib/saneTrades).
+    const offs: { price: number; at: number }[] = [];
     return watchCoinTrades(
       coin.network,
       coin.token,
@@ -115,7 +117,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
         // A trade read from a market's balances carries no transaction: its own id keeps it apart.
         const keyOf = (t: CoinTrade) => t.tx || t.id;
         const have = new Set((old ?? []).map(keyOf));
-        const add = saneTrades(fresh.filter((t) => !have.has(keyOf(t))), old ?? []);
+        const add = saneTrades(fresh.filter((t) => !have.has(keyOf(t))), old ?? [], offs);
         if (add.length === 0) return old;
         return [...add, ...(old ?? [])].sort(newestFirst).slice(0, 600);
       });

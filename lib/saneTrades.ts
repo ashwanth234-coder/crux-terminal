@@ -1,14 +1,27 @@
 /**
  * Trades with a believable price: one priced over 1,000× or under 1/1,000 of the coin's recent median is dropped (live
  * 2026-12-01: one dust swap on a BNB coin drew a wick to $400 decillion and squashed its chart flat). `recent`: the
- * trades already shown (newest first); with none, the new batch's own median. Pure.
+ * trades already shown (newest first); with none, the new batch's own median.
+ *
+ * A real crash isn't a glitch: when trades keep landing at the new level, they're real (2026-12-07: copycat $LAURA
+ * coins whose creators pulled the pool fell 10,000×, and the chart kept them at the old price and dropped every trade
+ * after, hiding the rug). `offs` (kept by the caller, per coin) remembers the far-off prices seen: a far-off trade with
+ * two others within 10× of it in the last two minutes is kept.
  */
-export function saneTrades<T extends { price: number }>(fresh: T[], recent: readonly { price: number }[] = []): T[] {
+export function saneTrades<T extends { price: number; time?: number }>(fresh: T[], recent: readonly { price: number }[] = [], offs?: { price: number; at: number }[]): T[] {
   const ok = fresh.filter((t) => Number.isFinite(t.price) && t.price > 0);
   const base = (recent.length >= 5 ? recent.slice(0, 50) : ok).map((t) => t.price).filter((p) => Number.isFinite(p) && p > 0).sort((a, b) => a - b);
   if (base.length < 3) return ok;
   const mid = base[Math.floor(base.length / 2)];
-  return ok.filter((t) => t.price <= mid * 1_000 && t.price >= mid / 1_000);
+  const now = Date.now();
+  return ok.filter((t) => {
+    if (t.price <= mid * 1_000 && t.price >= mid / 1_000) return true;
+    if (!offs) return false;
+    while (offs.length && (offs.length > 50 || now - offs[0].at > 120_000)) offs.shift();
+    const agree = offs.filter((o) => o.price <= t.price * 10 && o.price >= t.price / 10).length;
+    offs.push({ price: t.price, at: now });
+    return agree >= 2;
+  });
 }
 
 /**
@@ -17,7 +30,7 @@ export function saneTrades<T extends { price: number }>(fresh: T[], recent: read
  * is dropped. Without a record near it, a trade is kept. (2026-12-07: $LAURA's chart drew its last two minutes on its
  * curve at $1.1M market cap while every record had it at $35-40K.) Pure.
  */
-export function anchoredTrades<T extends { time: number; price: number }>(trades: readonly T[], refs: readonly { time: number; price: number }[], factor = 4, windowMs = 120_000): T[] {
+export function anchoredTrades<T extends { time: number; price: number }>(trades: readonly T[], refs: readonly { time: number; price: number }[], factor = 10, windowMs = 120_000): T[] {
   const r = refs.filter((x) => Number.isFinite(x.price) && x.price > 0).sort((a, b) => a.time - b.time);
   if (r.length === 0) return trades.filter((t) => t.price > 0);
   const firstAtOrAfter = (time: number) => {
@@ -47,17 +60,34 @@ export function anchoredTrades<T extends { time: number; price: number }>(trades
  * high of $350 decillion and squashed the 1-minute chart flat; a refresh only hid it until the history came back). Pure.
  */
 export function saneCandles<T extends { open: number; high: number; low: number; close: number }>(candles: T[]): T[] {
-  const closes = candles.map((c) => c.close).filter((p) => Number.isFinite(p) && p > 0).sort((a, b) => a - b);
-  if (closes.length < 3) return candles;
-  const mid = closes[Math.floor(closes.length / 2)];
-  const ok = (p: number) => Number.isFinite(p) && p > 0 && p <= mid * 1_000 && p >= mid / 1_000;
-  let prev = mid;
-  return candles.map((c) => {
-    const close = ok(c.close) ? c.close : prev;
-    const open = ok(c.open) ? c.open : close;
+  const closes = candles.map((c) => c.close);
+  if (closes.filter((p) => Number.isFinite(p) && p > 0).length < 3) return candles;
+  const real = (p: number) => Number.isFinite(p) && p > 0;
+  const within = (p: number, ref: number, x: number) => p <= ref * x && p >= ref / x;
+  // Judged against the closes around it (ten each side), not the whole chart: a coin that really fell 10,000× (a rug)
+  // stays fallen, and the candles after it carry the new level (2026-12-07: a rug was drawn as if nothing happened).
+  const localMid = (i: number) => {
+    const w = closes.slice(Math.max(0, i - 10), i + 11).filter(real).sort((a, b) => a - b);
+    return w[w.length >> 1];
+  };
+  // A close far off its neighbours is still real when the next candle closes near it (the move held).
+  const closeOk = (i: number) => {
+    const p = closes[i];
+    if (!real(p)) return false;
+    if (within(p, localMid(i), 1_000)) return true;
+    const next = closes[i + 1];
+    return real(next) && within(next, p, 10);
+  };
+  let prev = localMid(0);
+  return candles.map((c, i) => {
+    const close = closeOk(i) ? c.close : prev;
+    // Open and wicks: believable next to the candle's own close (and the close before it).
+    const open = real(c.open) && (within(c.open, close, 1_000) || within(c.open, prev, 1_000)) ? c.open : close;
     prev = close;
-    const high = ok(c.high) ? Math.max(c.high, open, close) : Math.max(open, close);
-    const low = ok(c.low) ? Math.min(c.low, open, close) : Math.min(open, close);
+    const top = Math.max(open, close);
+    const bottom = Math.min(open, close);
+    const high = real(c.high) && c.high <= top * 1_000 ? Math.max(c.high, top) : top;
+    const low = real(c.low) && c.low >= bottom / 1_000 ? Math.min(c.low, bottom) : bottom;
     return high === c.high && low === c.low && open === c.open && close === c.close ? c : { ...c, open, high, low, close };
   });
 }
