@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useCreateWallet, usePrivy, useSignTypedData, useWallets } from "@privy-io/react-auth";
+import { useCreateWallet, usePrivy, useSigners, useSignTypedData, useWallets } from "@privy-io/react-auth";
+import { serverHealth } from "@/lib/serverHealth";
 import { useCreateWallet as useCreateSolanaWallet, useWallets as useSolanaWallets } from "@privy-io/react-auth/solana";
 import { erc20Abi, getAddress, zeroAddress, type Address, type Hex } from "viem";
 import { useBytecode, usePublicClient, useReadContract, useReadContracts } from "wagmi";
@@ -108,6 +109,9 @@ function loadV3(owner: Address, key = v3Key): V3Account | null {
   }
 }
 
+/** Solana wallets whose server signer is being added on this page (every useCruxAccount shares one attempt). */
+const signerAdding = new Set<string>();
+
 /** The logged-in trader's Crux account (lib/account.ts): login state, addresses, protection and balance. */
 export function useCruxAccount(): CruxAccountState {
   const { ready, authenticated, login, logout, user } = usePrivy();
@@ -197,6 +201,38 @@ export function useCruxAccount(): CruxAccountState {
         makingSolana.current = false;
       });
   }, [ready, authenticated, solanaReady, embedded, hasSolanaKey, solanaWallets.length, createSolanaWallet, solanaRetry]);
+  // Once per Solana wallet: add Crux's server signer under its deposits-and-trades policy (the relay names both), so the
+  // login's Solana buys, sells and cash moves can be signed. It used to be added only with the Savings Vault, so a new
+  // login's first launch from Solana cash failed: "Privy wouldn't sign the move: 401" (founder 2026-12-07).
+  const { addSigners } = useSigners();
+  const solanaKey = user?.linkedAccounts.find((x) => x.type === "wallet" && "chainType" in x && x.chainType === "solana" && "walletClientType" in x && x.walletClientType === "privy");
+  const solanaAddress = solanaKey && "address" in solanaKey ? solanaKey.address : null;
+  const [signerRetry, setSignerRetry] = useState(0);
+  useEffect(() => {
+    if (!ready || !authenticated || !solanaAddress || signerAdding.has(solanaAddress)) return;
+    try {
+      if (localStorage.getItem(`crux.solsigner.${solanaAddress}`)) return;
+    } catch {
+      // Private mode: added again (Privy answers "already") each visit.
+    }
+    signerAdding.add(solanaAddress);
+    void (async () => {
+      const s = (await serverHealth()).solanaSigner as { signerId: string; policyId: string } | undefined;
+      if (!s) return;
+      try {
+        await addSigners({ address: solanaAddress, signers: [{ signerId: s.signerId, policyIds: [s.policyId] }] });
+      } catch (e) {
+        if (!/already|exist|duplicate/i.test((e as Error).message ?? "")) throw e;
+      }
+      try {
+        localStorage.setItem(`crux.solsigner.${solanaAddress}`, "1");
+      } catch {}
+    })().catch((e: Error) => {
+      console.warn("Crux: Solana signer not added yet:", e.message);
+      signerAdding.delete(solanaAddress);
+      setTimeout(() => setSignerRetry((n) => n + 1), 30_000);
+    });
+  }, [ready, authenticated, solanaAddress, addSigners, signerRetry]);
   const owner = authenticated && embedded ? getAddress(embedded.address) : null;
   const on = { chainId: TESTNET.id } as const;
 
