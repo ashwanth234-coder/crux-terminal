@@ -24,6 +24,7 @@ import {
   type WithdrawNetwork,
 } from "@/lib/account";
 import { ExportWallets } from "@/components/account/ExportWallets";
+import { EmergencyExit } from "@/components/account/EmergencyExit";
 import { WithdrawBalance } from "@/components/account/WithdrawBalance";
 import { ProfilePic } from "@/components/account/Avatar";
 import { ProfileDialog } from "@/components/account/ProfileDialog";
@@ -180,6 +181,9 @@ export function AccountPanel() {
         {!IS_TESTNET && (
           <div className="mx-auto mb-6 max-w-[560px]">
             <WithdrawBalance asAccount />
+            <div className="mt-6">
+              <EmergencyExit />
+            </div>
           </div>
         )}
         {/* Mainnet: the one balance does everything (trade, launch, Desk, withdraw), so a login without a Savings Vault isn't
@@ -662,7 +666,7 @@ export function AccountPanel() {
 
           {bound && showVault && (
             // The emergency exit, out of the way until it's needed: open on its own while an address change is pending.
-            <Fold title="Emergency exit" hint="Pull everything out in one go" open={Boolean(pending)} danger>
+            <Fold title={IS_TESTNET ? "Emergency exit" : "Earlier account: emergency exit"} hint="Pull everything out of it in one go" open={Boolean(pending)} danger>
                 <p className="text-[12px] leading-relaxed text-dim">
                   Connected as {short(bound)}, you can cancel any pending change and pull everything out of the account to that
                   wallet in one transaction (you pay its gas).
@@ -679,7 +683,8 @@ export function AccountPanel() {
             </Fold>
           )}
 
-          <ExportWallets />
+          {/* Mainnet: the one account's Emergency card (stop everything, withdraw all, cancel a change; key export inside). */}
+          {IS_TESTNET ? <ExportWallets /> : <EmergencyExit />}
 
           <Fold title="How your account works" hint="Balance, speed and safety">
             {IS_TESTNET ? (
