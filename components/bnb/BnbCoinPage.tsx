@@ -102,7 +102,7 @@ export function BnbTradePanel({ address, symbol = "coin", price }: { address: st
           ))}
         </div>
       </div>
-      <p className="text-[11.5px] text-dim">Paid from your Crux balance (its BNB Chain cash). {bnbFeeText} Crux pays the gas.</p>
+      <p className="text-[11.5px] text-dim">Paid from your Crux balance (its BNB Chain cash). {bnbFeeText} Crux pays the network fee.</p>
       {t.result.kind === "busy" && <p className="text-[13px] text-muted">{t.result.label}</p>}
       {t.result.kind === "error" && <p className="rounded-lg border border-down/50 px-3 py-2 text-[13px] text-down">{t.result.message}</p>}
       {done && (

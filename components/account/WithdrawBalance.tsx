@@ -207,7 +207,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
           <p className="mt-2 text-[11.5px] leading-relaxed text-dim">
             {crossing > BigInt(0)
               ? `$${dollars(crossing)} comes over from your other chains: Relay keeps about 1% of that plus a few cents, so a little less arrives. Cash already on ${ARRIVE[to].label} goes free.`
-              : `Cash already on ${ARRIVE[to].label} goes straight over, free: Crux pays the gas.`}
+              : `Cash already on ${ARRIVE[to].label} goes straight over, free: Crux pays the network fee.`}
           </p>
           <button
             type="button"

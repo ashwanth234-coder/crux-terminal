@@ -531,7 +531,7 @@ export function BnbTicket({ address, symbol, price }: { address: string; symbol?
       buy={(d, slippageBps) => void one.buy(BigInt(Math.round(d * 1e6)), () => void t.buy(units(d), slippageBps))}
       sell={(a, slippageBps) => void t.sell(a, slippageBps)}
       status={one.status ?? <Result r={r} receipt={r.kind === "done" ? `https://bscscan.com/tx/${r.hash}` : undefined} />}
-      footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the gas.`}
+      footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the network fee.`}
     />
   );
 }
@@ -578,7 +578,7 @@ export function RobinhoodTicket({ address, symbol, price }: { address: string; s
       buy={(d, slippageBps) => void one.buy(units(d), () => void t.buy(units(d), slippageBps))}
       sell={(a, slippageBps) => void t.sell(a, slippageBps)}
       status={one.status ?? <Result r={r} receipt={r.kind === "done" ? `https://robinhoodchain.blockscout.com/tx/${r.hash}` : undefined} />}
-      footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the gas.`}
+      footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the network fee.`}
     />
   );
 }
@@ -616,7 +616,7 @@ export function BaseTicket({ address, symbol, price }: { address: string; symbol
       buy={(d, slippageBps, acceptEarlyBps) => void one.buy(units(d), () => void t.buy(units(d), slippageBps, undefined, acceptEarlyBps))}
       sell={(a, slippageBps) => void t.sell(a, slippageBps)}
       status={one.status ?? <Result r={r} receipt={r.kind === "done" ? `https://basescan.org/tx/${r.hash}` : undefined} />}
-      footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the gas.`}
+      footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the network fee.`}
     />
   );
 }

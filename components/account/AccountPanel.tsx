@@ -44,6 +44,8 @@ import { USDC_WORD, USDC_WORD_CAP } from "@/lib/network";
 import { IS_TESTNET } from "@/lib/network";
 
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
+/** The login email, mostly hidden (k•••@gmail.com): it shows in screen recordings of this page (founder 2026-12-08). */
+const maskEmail = (e: string) => e.replace(/^([^@])[^@]*@/, "$1•••@");
 
 function Card({ title, sub, children, aside, id }: { title: string; sub?: string; children: ReactNode; aside?: ReactNode; id?: string }) {
   return (
@@ -527,7 +529,7 @@ export function AccountPanel() {
                   To your wallet <span className="font-mono text-chrome">{short(bound)}</span> on {withdrawNet.label}, the same address there. It arrives in seconds as {withdrawNet.coin}
                   {units ? <>: you get <span className="font-mono text-chrome">${fmtUsdc(units > withdrawNetworkFee(units) ? units - withdrawNetworkFee(units) : BigInt(0))}</span></> : null}.
                 </>
-              ) : <>{USDC_WORD_CAP} to <span className="font-mono text-chrome">{short(bound)}</span>, the only place it can go. Free: Crux pays the gas.</>) : (
+              ) : <>{USDC_WORD_CAP} to <span className="font-mono text-chrome">{short(bound)}</span>, the only place it can go. Free: Crux pays the network fee.</>) : (
                 <>
                   Set where withdrawals go first:{" "}
                   <a href="#withdrawal-wallet" className="text-chrome underline decoration-line-2 hover:text-signal">
@@ -689,7 +691,7 @@ export function AccountPanel() {
           <Fold title="How your account works" hint="Balance, speed and safety">
             {IS_TESTNET ? (
               <p className="text-[11.5px] leading-relaxed text-dim">
-                How it&apos;s protected: your login signs every trade and withdrawal, and Crux pays the gas. Your money can only be traded on Crux, with
+                How it&apos;s protected: your login signs every trade and withdrawal, and Crux pays the network fee. Your money can only be traded on Crux, with
                 every trade and refund coming back to this account, or sent to your own wallet. Someone who stole your login could trade but never take
                 funds out: changing the withdrawal wallet waits 48 hours, and you can cancel it. Testnet only.
               </p>
@@ -697,7 +699,7 @@ export function AccountPanel() {
               <div className="space-y-2 text-[11.5px] leading-relaxed text-dim">
                 <p>
                   Your balance: cash and coins sit in your own wallets on Base, Solana, BNB Chain and Robinhood Chain (you can export their keys). Crux&apos;s server
-                  signs trades for them within fixed rules: swaps that pay your own wallet, and moves between your own wallets. Crux pays the gas.
+                  signs trades for them within fixed rules: swaps that pay your own wallet, and moves between your own wallets. Crux pays the network fee.
                 </p>
                 <p>
                   Speed: a buy is instant when your cash is already on that coin&apos;s chain. Otherwise your cash moves there first, a few seconds and
@@ -800,7 +802,7 @@ function Frame({ children, label, onLogout, status }: { children: ReactNode; lab
           {onLogout && (
             <div className="flex flex-wrap items-center gap-3 text-[12px] text-muted">
               <ProfileChip />
-              {label && <span className="font-mono text-dim">{label}</span>}
+              {label && <span className="font-mono text-dim" title="Your login email">{maskEmail(label)}</span>}
               <button type="button" onClick={onLogout} className={buttonClass("outline", "sm")}>
                 Log out
               </button>
