@@ -9,6 +9,7 @@ import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { relay, useOneBalance } from "@/hooks/useSolanaTrading";
 import { describeOther } from "@/lib/otherMoney";
 import { serverHealth } from "@/lib/serverHealth";
+import { AddMoneyButton } from "@/components/account/AddMoney";
 
 type PayChain = "base" | "bnb" | "robinhood";
 type Binding = { wallet: Address | null; pending: { wallet: Address; eta: number } | null };
@@ -27,7 +28,12 @@ const MIN_LEG = BigInt(500_000);
  * withdrawal wallet, arriving on the chain picked. The first wallet is bound at once; changing it waits 48 hours (an
  * alert says so, and it can be cancelled), the Savings Vault's rule, so a stolen login can't send the money away.
  */
-export function WithdrawBalance() {
+/**
+ * `asAccount` (mainnet account page, founder 2026-12-08: "one Crux account"): the same card heads the page as the Crux
+ * account itself, its whole balance and Add money above the withdrawal, so money visibly comes in one way and leaves to
+ * one locked wallet. No separate vault card next to it.
+ */
+export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } = {}) {
   const crux = useCruxAccount();
   const one = useOneBalance();
   const { getAccessToken } = usePrivy();
@@ -93,8 +99,22 @@ export function WithdrawBalance() {
 
   return (
     <section className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+      {asAccount && (
+        <div className="mb-5 border-b border-line pb-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-[17px] font-medium text-chrome">Crux account</h2>
+              <p className="mt-1 max-w-[440px] text-[12.5px] leading-relaxed text-muted">
+                One balance for Base, Solana, BNB Chain and Robinhood Chain. Money comes in with Add money and leaves only to your locked wallet.
+              </p>
+            </div>
+            <span className="font-mono text-[24px] text-chrome">{one.total !== null ? `$${dollars(one.total)}` : "…"}</span>
+          </div>
+          <AddMoneyButton className="mt-4" />
+        </div>
+      )}
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-[15px] font-medium text-chrome">Withdraw</h2>
+        <h2 className={asAccount ? "text-[14px] font-medium text-chrome" : "text-[15px] font-medium text-chrome"}>Withdraw</h2>
         <span className="font-mono text-[15px] text-chrome">{one.total !== null ? `$${dollars(movable)}` : "…"}</span>
       </div>
       <p className="mt-1 text-[12px] text-dim">From your whole balance, every chain together, to your own wallet.</p>
@@ -120,7 +140,7 @@ export function WithdrawBalance() {
             onChange={(e) => setTyped(e.target.value.trim())}
             className="mt-3 w-full rounded-lg border border-line bg-void/60 px-3 py-2.5 font-mono text-[12.5px] text-chrome outline-none focus:border-line-2"
           />
-          {!typed && !bound && suggested && <p className="mt-1 text-[11.5px] text-dim">Your Savings Vault&apos;s withdrawal wallet.</p>}
+          {!typed && !bound && suggested && <p className="mt-1 text-[11.5px] text-dim">The wallet your earlier Crux account withdraws to.</p>}
           <div className="mt-3 flex gap-2">
             <button type="button" disabled={!targetOk || busy !== null || (bound !== null && target.toLowerCase() === bound.toLowerCase())} onClick={bind} className={buttonClass("primary", "sm", "font-semibold")}>
               {busy === "bind" ? "Saving…" : bound ? "Request change" : "Bind withdrawal wallet"}

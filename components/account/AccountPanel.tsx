@@ -7,7 +7,6 @@ import { waitForTransactionReceipt } from "wagmi/actions";
 import { buttonClass } from "@/components/ui/Button";
 import { Shell } from "@/components/launch/LaunchView";
 import { CrossChainDeposit } from "@/components/account/CrossChainDeposit";
-import { AddMoneyButton } from "@/components/account/AddMoney";
 import { sweepsToTrading } from "@/lib/vaultSweep";
 import { useNow } from "@/hooks/useLaunchAuction";
 import { useAllLaunches } from "@/hooks/useLaunches";
@@ -180,14 +179,7 @@ export function AccountPanel() {
         {/* The one balance can be withdrawn without a Savings Vault. */}
         {!IS_TESTNET && (
           <div className="mx-auto mb-6 max-w-[560px]">
-            <section className="mb-6 flex items-center justify-between gap-4 rounded-xl border border-line p-6">
-              <div>
-                <h2 className="text-[17px] font-medium text-chrome">Add money</h2>
-                <p className="mt-1 text-[13px] text-muted">USDC on Base or Solana, USDT on BNB Chain, or USDG on Robinhood Chain. It all lands in your one balance.</p>
-              </div>
-              <AddMoneyButton className="shrink-0" />
-            </section>
-            <WithdrawBalance />
+            <WithdrawBalance asAccount />
           </div>
         )}
         {/* Mainnet: the one balance does everything (trade, launch, Desk, withdraw), so a login without a Savings Vault isn't
@@ -288,7 +280,7 @@ export function AccountPanel() {
             await new Promise((r) => setTimeout(r, 2_000));
             have = (await walletUsdc.refetch()).data ?? have;
           }
-          if (have < before + vaultUnits) throw new Error("The vault sent it to your wallet, but it hasn't shown up yet. Press the button again in a minute to finish.");
+          if (have < before + vaultUnits) throw new Error("Your earlier account sent it to your wallet, but it hasn't shown up yet. Press the button again in a minute to finish.");
         }
         const send = (await walletUsdc.refetch()).data ?? BigInt(0);
         if (send <= BigInt(0)) throw new Error("Nothing to move yet.");
@@ -329,6 +321,11 @@ export function AccountPanel() {
       "Swept: everything in the account went to your bound wallet, and any pending change is cancelled.",
     );
 
+  // Mainnet: one Crux account (the card at the top). An earlier 5afe account shows only while it still holds something,
+  // so its money can be moved; an empty one isn't a second account to think about (founder 2026-12-08).
+  const oldHas = !IS_TESTNET && ((a.usdc ?? BigInt(0)) > BigInt(0) || held.length > 0 || v9.holdings.length > 0);
+  const showVault = IS_TESTNET || oldHas;
+
   // Protection, said once at the top: green while withdrawals are locked to one wallet, red until then.
   const status = (
     <div className="flex flex-wrap items-center gap-2">
@@ -352,7 +349,7 @@ export function AccountPanel() {
   );
 
   return (
-    <Frame label={a.label} onLogout={() => void a.logout()} status={status}>
+    <Frame label={a.label} onLogout={() => void a.logout()} status={IS_TESTNET ? status : undefined}>
       {legacyHeld.map((l) => (
         <section key={l.account} className="rounded-xl border border-signal/50 bg-signal/[0.04] p-4 text-[13px]">
           <h2 className="font-medium text-chrome">Move what&rsquo;s left in your {l.label === "previous" ? "previous" : l.label} account</h2>
@@ -411,11 +408,12 @@ export function AccountPanel() {
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
         <div className="flex min-w-0 flex-col gap-6">
           {/* Mainnet: withdraw from the one balance (every chain) to the bound wallet; the Vault's own withdraw is below. */}
-          {!IS_TESTNET && <WithdrawBalance />}
+          {!IS_TESTNET && <WithdrawBalance asAccount />}
 
+          {showVault && (
           <Card
-            title={IS_TESTNET ? "Deposit" : "Savings Vault"}
-            sub={IS_TESTNET ? undefined : "Money kept apart from trading, paid out only to your wallet."}
+            title={IS_TESTNET ? "Deposit" : "Money in your earlier account"}
+            sub={IS_TESTNET ? undefined : `An older Crux account (${account.slice(0, 6)}…${account.slice(-4)}) still holds this. Move it into your balance.`}
             aside={<span className="shrink-0 font-mono text-[15px] text-chrome">{a.usdc !== null ? `$${fmtUsdc(a.usdc)}` : "…"} <span className="text-[12px] text-dim">{USDC_WORD}</span></span>}
           >
             {IS_TESTNET ? (
@@ -444,10 +442,9 @@ export function AccountPanel() {
                         Connect {short(bound)} to move it to trading cash
                       </button>
                     )}
-                    <p className="mt-1.5 text-[11.5px] text-dim">The vault pays your wallet (free), then your wallet asks you once to send it on. Sending on Base needs a little ETH there for gas.</p>
+                    <p className="mt-1.5 text-[11.5px] text-dim">Your earlier account pays your wallet (free), then your wallet asks you once to send it on. Sending on Base needs a little ETH there for gas.</p>
                   </div>
                 )}
-                <AddMoneyButton className="mt-3" />
                 {/* No other way in: money goes in only through Add money, into trading cash (founder 2026-12-02). */}
               </>
             )}
@@ -574,6 +571,7 @@ export function AccountPanel() {
               </a>
             </div>
           </Card>
+          )}
 
           {V9_ON && (
             <Card title="Creator rewards" sub="Fees from the coins you launched.">
@@ -583,7 +581,8 @@ export function AccountPanel() {
         </div>
 
         <aside className="flex min-w-0 flex-col gap-6" aria-label="Security">
-          <Card id="withdrawal-wallet" title={IS_TESTNET ? "Withdrawal wallet" : "Vault withdrawal wallet"} sub="The only wallet the vault can pay out to.">
+          {showVault && (
+          <Card id="withdrawal-wallet" title={IS_TESTNET ? "Withdrawal wallet" : "Earlier account's withdrawal wallet"} sub="The only wallet that account can pay out to.">
               {!bound ? (
                 <>
                   <p className="text-[12.5px] leading-relaxed text-muted">
@@ -659,8 +658,9 @@ export function AccountPanel() {
               )}
             {bound && <p className="mt-3 text-[12px] text-dim">Changing it takes 48 hours, so a stolen login can&apos;t send your money away.</p>}
           </Card>
+          )}
 
-          {bound && (
+          {bound && showVault && (
             // The emergency exit, out of the way until it's needed: open on its own while an address change is pending.
             <Fold title="Emergency exit" hint="Pull everything out in one go" open={Boolean(pending)} danger>
                 <p className="text-[12px] leading-relaxed text-dim">
@@ -681,7 +681,7 @@ export function AccountPanel() {
 
           <ExportWallets />
 
-          <Fold title="How your account works" hint="Balance, speed and the vault">
+          <Fold title="How your account works" hint="Balance, speed and safety">
             {IS_TESTNET ? (
               <p className="text-[11.5px] leading-relaxed text-dim">
                 How it&apos;s protected: your login signs every trade and withdrawal, and Crux pays the gas. Your money can only be traded on Crux, with
@@ -699,8 +699,8 @@ export function AccountPanel() {
                   about $0.02–0.08, and opening a coin moves your first quick-buy size ahead of time.
                 </p>
                 <p>
-                  Protected Savings Vault (this Crux account on Base): stricter. Money in it can only be traded on Crux or sent to your bound wallet, and
-                  changing that wallet waits 48 hours. Launches are on Base for now.
+                  Safety: money leaves your Crux account only to your locked withdrawal wallet, and changing that wallet waits 48 hours (you get an alert
+                  and can cancel), so someone who got into your login couldn&apos;t send your money away.
                 </p>
               </div>
             )}

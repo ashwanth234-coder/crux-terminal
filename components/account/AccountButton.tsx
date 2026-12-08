@@ -84,7 +84,7 @@ export function AccountButton({ today = false }: { /** The "Today" score pill: o
           moving.kind === "moving"
             ? `Moving $${fmtUsdc(moving.usdc)} from Solana into your account…`
             : `${protectedNow ? "Your cash, ready to trade on every chain" : "Your cash, ready to trade on every chain. Not protected yet: bind a withdrawal address."}${
-                !one.testnet && a.usdc !== null && a.usdc > BigInt(0) ? ` Your Protected Savings Vault holds $${fmtUsdc(a.usdc)} more (open your account).` : ""
+                !one.testnet && a.usdc !== null && a.usdc > BigInt(0) ? ` An earlier Crux account holds $${fmtUsdc(a.usdc)} more (open your account to move it).` : ""
               }${
                 otherUsd > 0 ? ` You also sent ${describeOther(one.other)}. Crux trades with cash (USDC), so it isn't in this balance yet: open your account to see it.` : ""
               }`
