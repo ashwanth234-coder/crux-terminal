@@ -190,6 +190,9 @@ export function AccountPanel() {
             <WithdrawBalance />
           </div>
         )}
+        {/* Mainnet: the one balance does everything (trade, launch, Desk, withdraw), so a login without a Savings Vault isn't
+            offered one: "Create my account" read as if their account didn't exist yet (founder, 2026-12-08). */}
+        {IS_TESTNET && (
         <section className="mx-auto max-w-[560px] rounded-xl border border-line p-6">
           <h2 className="text-[17px] font-medium text-chrome">{IS_TESTNET ? "Create your Crux account" : "Savings Vault (optional)"}</h2>
           {/* Which login key was checked for an earlier account, so "I had one" can be told apart from a different key. */}
@@ -236,6 +239,7 @@ export function AccountPanel() {
             {busy === "create" ? "Finding your …5afe address…" : "Create my account"}
           </button>
         </section>
+        )}
       </Frame>
     );
   }
