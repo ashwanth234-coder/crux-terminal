@@ -5,7 +5,19 @@ import type { CoinTrade } from "./coinMarket.ts";
  * A coin's launch phase from Crux's server (crux-solver launchhistory.ts): a Solana coin's pump.fun curve trades,
  * which the market data sites never recorded. `loading` while a first read runs; `none` for a coin with no such phase.
  */
-export type LaunchHistory = { loading?: boolean; none?: boolean; source?: string; complete?: boolean; graduatedAt?: number; trades: CoinTrade[] };
+export type LaunchHistory = {
+  loading?: boolean;
+  none?: boolean;
+  source?: string;
+  complete?: boolean;
+  graduatedAt?: number;
+  trades: CoinTrade[];
+  /**
+   * The curve phase as one-minute candles ([unix s, open, high, low, close, volume in $]), when the server couldn't
+   * read its trades (Helius's allowance spent): the chart still starts at launch (founder 2026-12-10).
+   */
+  candles?: [number, number, number, number, number, number][];
+};
 
 /** The market's trades and the launch phase's, newest first, each trade once (by transaction, else id). */
 export function joinLaunch(market: readonly CoinTrade[], launch: readonly CoinTrade[] | null): CoinTrade[] {
@@ -24,6 +36,28 @@ export function joinLaunch(market: readonly CoinTrade[], launch: readonly CoinTr
  * Candles for the launch phase, at `interval` seconds, only before `before` (the first candle the market data has):
  * the chart puts them in front, so it starts at the coin's first trade. Trades without a dollar price are left out.
  */
+/**
+ * The launch phase's one-minute candles at the chart's timeframe, before `before` (unix s). Under a minute they're
+ * drawn as one-minute candles (the trades behind them weren't read).
+ */
+export function curveCandles(list: LaunchHistory["candles"] | null | undefined, before: number, interval: number): Candle[] {
+  if (!list?.length) return [];
+  const out: Candle[] = [];
+  for (const [t, open, high, low, close, volume] of [...list].sort((a, b) => a[0] - b[0])) {
+    if (t >= before || !(open > 0 && high > 0 && low > 0 && close > 0)) continue;
+    const time = interval > 60 ? Math.floor(t / interval) * interval : t;
+    const last = out[out.length - 1];
+    if (last && last.time === time) {
+      last.high = Math.max(last.high, high);
+      last.low = Math.min(last.low, low);
+      last.close = close;
+      last.volume += volume;
+      last.trades += 1;
+    } else out.push({ time, open, high, low, close, volume, trades: 1 });
+  }
+  return out.filter((c) => c.time < before);
+}
+
 export function launchCandles(launch: readonly CoinTrade[] | null, before: number, interval: number): Candle[] {
   if (!launch?.length) return [];
   const fills = launch

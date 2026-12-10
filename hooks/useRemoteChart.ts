@@ -10,7 +10,7 @@ import type { Address, Hex } from "viem";
 import { toCandles, type Candle } from "@/lib/candles";
 import { topPool, type ChartNetwork } from "@/lib/solanaCoins";
 import type { PoolTrade } from "@/hooks/usePoolSwaps";
-import { joinLaunch, launchCandles, type LaunchHistory } from "@/lib/launchHistory";
+import { curveCandles, joinLaunch, launchCandles, type LaunchHistory } from "@/lib/launchHistory";
 
 /** A Solana or BNB Chain coin the Crux pro chart draws (its busiest market; history and live trades from Crux's server). */
 export type RemoteCoin = { network: ChartNetwork; token: string };
@@ -75,6 +75,8 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     },
   });
   const launchTrades = launch.data && !launch.data.loading && !launch.data.none ? launch.data.trades : null;
+  // Its curve as one-minute candles instead, when the server couldn't read the trades (crux-solver launchhistory.ts).
+  const launchCurve = launch.data && !launch.data.loading && !launch.data.none && launch.data.candles?.length ? launch.data.candles : null;
 
   // When the coin graduated from its launchpad (pump.fun, LetsBonk / Raydium LaunchLab, Moonshot…), as Jupiter has it:
   // the "Graduated" marker for launchpads whose curve Crux doesn't read. Asked again every minute until it graduates.
@@ -178,6 +180,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     // minute candles): one far off it isn't drawn.
     const refs = [
       ...(launchTrades ?? []),
+      ...(launchCurve ?? []).map(([time, , , , close]) => ({ time: (time + 30) * 1000, price: close })),
       ...[...(bridge.data ?? []), ...(candles.data ?? [])].map((c) => ({ time: (c.time + 30) * 1000, price: c.close })),
     ];
     const market = anchoredTrades(trades.data ?? [], refs);
@@ -198,7 +201,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       time: Math.floor(t.time / 1000),
     }));
     return { trades: list, truncated: false };
-  }, [trades.data, launchTrades, bridge.data, candles.data]);
+  }, [trades.data, launchTrades, launchCurve, bridge.data, candles.data]);
 
   const base = useMemo(() => {
     // Under a minute, or a market with no stored candles (some markets aren't charted anywhere): from the trades.
@@ -209,14 +212,20 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       // The gap: minutes after the launch phase's last trade and before the oldest market trade loaded.
       const market = trades.data ?? [];
       const firstMarket = market.length ? Math.floor(market[market.length - 1].time / 1000) : Infinity;
-      const launchEnd = launchTrades?.length ? Math.max(...launchTrades.map((t) => Math.floor(t.time / 1000))) : -Infinity;
+      const curveEnd = launchCurve ? launchCurve[launchCurve.length - 1][0] + 59 : -Infinity;
+      const launchEnd = Math.max(curveEnd, launchTrades?.length ? Math.max(...launchTrades.map((t) => Math.floor(t.time / 1000))) : -Infinity);
       const gap = fine && bridge.data ? bridge.data.filter((c) => c.time > launchEnd && c.time + 60 <= firstMarket) : [];
-      return saneCandles(gap.length ? [...fromTrades, ...gap.map((c) => ({ ...c }))].sort((a, b) => a.time - b.time) : fromTrades);
+      // The curve's minutes, before the market's first candle or trade.
+      const firstShown = Math.min(firstMarket, ...(fromTrades.length ? [fromTrades[0].time] : []), ...(gap.length ? [gap[0].time] : []));
+      const curve = curveCandles(launchCurve, firstShown, interval);
+      const extra = [...gap.map((c) => ({ ...c })), ...curve];
+      return saneCandles(extra.length ? [...fromTrades, ...extra].sort((a, b) => a.time - b.time) : fromTrades);
     }
     if (!candles.data) return undefined;
     // Trades that landed after GeckoTerminal last counted its candles move the newest one, and open the next ones.
     // The launch phase's candles go in front of the market's (GeckoTerminal never saw that phase).
-    const out = [...launchCandles(launchTrades, candles.data[0]?.time ?? Infinity, interval), ...candles.data.map((c) => ({ ...c }))];
+    const first = candles.data[0]?.time ?? Infinity;
+    const out = [...curveCandles(launchCurve, first, interval), ...launchCandles(launchTrades, first, interval), ...candles.data.map((c) => ({ ...c }))].sort((a, b) => a.time - b.time);
     if (out.length && swapData) {
       for (const t of [...swapData.trades].reverse()) {
         const last = out[out.length - 1];
@@ -233,7 +242,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     }
     // A pool-opening minute can carry an absurd wick: pulled in so it never flattens the chart.
     return saneCandles(out);
-  }, [fine, swapData, candles.data, interval, launchTrades, trades.data, bridge.data]);
+  }, [fine, swapData, candles.data, interval, launchTrades, launchCurve, trades.data, bridge.data]);
 
   // Only trades draw candles: a quoted price (Jupiter, DexScreener) trails the coin's own trades and isn't a trade.
   const busy = trades.isError || (!fine && candles.isError);

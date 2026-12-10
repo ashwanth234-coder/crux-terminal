@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { joinLaunch, launchCandles } from "./launchHistory.ts";
+import { curveCandles, joinLaunch, launchCandles } from "./launchHistory.ts";
 import type { CoinTrade } from "./coinMarket.ts";
 
 const tr = (sec: number, tx: string, price = 0.001, usd = 10): CoinTrade => ({ id: tx, time: sec * 1000, side: "buy", usd, amount: usd / price, price, trader: "w", tx });
@@ -26,4 +26,17 @@ test("a curve trade read from balances (no transaction) isn't counted twice besi
   const launch = [tr(100, "l1"), tr(200, "l2")];
   const joined = joinLaunch([fromBalances(300), fromBalances(201), fromBalances(150)], launch);
   assert.deepEqual(joined.map((t) => t.tx || t.id), ["slot300", "l2", "l1"]);
+});
+
+test("curve candles: the launch curve's minutes draw before the market's first candle, merged at longer timeframes (2026-12-10)", () => {
+  const list: [number, number, number, number, number, number][] = [
+    [600, 3, 4, 2, 3.5, 10],
+    [60, 1, 2, 0.5, 1.5, 5],
+    [120, 1.5, 3, 1.4, 2.8, 7],
+    [660, 3.5, 3.6, 3.4, 3.5, 1], // at/after the market's first candle: left out
+  ];
+  assert.deepEqual(curveCandles(list, 660, 1).map((c) => c.time), [60, 120, 600]);
+  const fives = curveCandles(list, 660, 300);
+  assert.deepEqual(fives.map((c) => [c.time, c.open, c.high, c.low, c.close, c.volume]), [[0, 1, 3, 0.5, 2.8, 12], [600, 3, 4, 2, 3.5, 10]]);
+  assert.deepEqual(curveCandles(undefined, 660, 60), []);
 });
