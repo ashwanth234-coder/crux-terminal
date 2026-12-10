@@ -93,6 +93,11 @@ export type CopyRule = {
   minWalletUsd?: number;
   /** Only coins with at least this many dollars traded in their last hour ("with vol of 50k"). */
   minVolume?: number;
+  /**
+   * The other way round: "buy <coin> when <wallet> sells" (founder 2026-12-10). Watch only this coin in the wallet and buy
+   * `usd` of it once when the wallet sells (a tenth or more of what it holds); then the exits. Crux's server only.
+   */
+  onSell?: { coin: string };
 };
 
 export type TpStep = { multiple: number; pct: number };
@@ -247,6 +252,8 @@ export function readMessage(raw: string, template?: string, last?: string): Repl
   }
   // Typos, trader shorthand and number words first, then everyday phrasing into the plain commands.
   const said = rephrase(numberWords(normalizeShorthand(fixTypos(raw.trim()))));
+  // "buy <coin> when <wallet> sells": before "it" becomes the first address in the message (here, maybe the wallet's).
+  if (isSellWatch(said)) return readSellWatch(said, last);
   // A coin named by its address in this very message is what "it" means here, never the coin from earlier in the chat
   // (live 2026-12-02: "buy <mint> when it dips 30k mc and sell it…" planned the trader's own wallet, talked about before).
   const ownCoin = said.match(/\b(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})\b/);
@@ -384,6 +391,8 @@ function readCommand(raw: string, template?: string): Reply {
   let text = fillTemplate(raw, template);
   if (!text) return { kind: "error", text: "Type what you want to do, or paste a coin's address." };
 
+  // "buy <coin> when <wallet> sells" (also the answer to its own "how much?").
+  if (isSellWatch(text)) return readSellWatch(text);
   // "When <wallet> buys a coin, buy it…", "copy <wallet>": copy-trading (checked first: it names an address too).
   if (isCopy(text)) return readCopy(text);
   // "copy a wallet", "copy trade": the copy form (wallet, amount, how long, limits).
@@ -660,6 +669,18 @@ const capWords = (r: { minMcap?: number; maxMcap?: number }) =>
 
 /** The copy's rules in plain words, for its card. */
 export function describeCopy(r: CopyRule, server = false): string[] {
+  if (r.onSell) {
+    const exits = [
+      r.takeProfitSteps?.length ? r.takeProfitSteps.map((_, i, all) => tpStepWords(all, i)).join(" and ") : r.takeProfit ? (r.takeProfit < 2 ? `sell it all when it's up ${Math.round((r.takeProfit - 1) * 100)}%` : `sell it all at ${r.takeProfit}× the price I paid`) : null,
+      r.stopLossPct ? `sell it all if it drops ${r.stopLossPct}%` : null,
+    ].filter(Boolean);
+    return [
+      `Watch wallet ${shortAddr(r.wallet)} for ${span(r.minutes)}. Crux does it, even with this page closed.`,
+      `When it sells coin ${shortAddr(r.onSell.coin)} (a tenth or more of what it holds), buy $${r.usd} of that coin, once.`,
+      exits.length > 1 ? `Then ${exits.join(", or ")}, whichever comes first.` : exits.length ? `Then ${exits[0]}.` : "No exit set: you sell it yourself.",
+      "You picked this coin, so I don't run the safety checks on it. If the wallet doesn't sell in that time, nothing is bought.",
+    ];
+  }
   const exits = [
     r.followSells ? "sell all of it when that wallet sells (half or more of what it bought)" : null,
     r.takeProfitSteps?.length
@@ -942,4 +963,77 @@ export function describeScan(r: ScanRule, onServer = false): string[] {
     exits ? `Then ${exits}. That part keeps running even with the page closed.` : "No exit set: you sell it yourself.",
     ...cant,
   ];
+}
+
+const shortAddr = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+/** Ways of saying a wallet sold. */
+const SELLS = String.raw`(?:sells?|sold|selling|dumps?|dumped|dumping|exits?|exited|exiting|offloads?|unloads?|jeets?|jeeted|starts?\s+selling|takes?\s+profits?|cashes?\s+out|rugs?|rugged)`;
+/** "when <wallet> sells", "when the wallet <W> dumps", "if W starts selling": the wallet as the one selling ("copy W sell at 2x" is an exit). */
+const WALLET_SELLS = new RegExp(String.raw`\b(?:when|whenever|if|once|after|as\s+soon\s+as|the\s+moment)\s+(?:the\s+|this\s+|that\s+)?(?:wallet\s+|trader\s+|whale\s+|dev\s+|kol\s+)?(${WALLET_ADDR})\s+(?:(?:has|have|just|then|starts?|begins?|is|it|they|he|she|wallet|also|really|finally|all)\s+){0,3}${SELLS}\b`, "i");
+/** Someone (no address) selling: "the dev sells", "when he dumps", "whale sells". */
+const SOMEONE_SELLS = new RegExp(String.raw`\b(?:when|whenever|if|once|after|as\s+soon\s+as)\s+(?:the\s+|this\s+|that\s+|a\s+)?(?:dev|developer|creator|deployer|whale|kol|wallet|insider|he|she|they|someone|somebody|guy)\s+(?:\w+\s+){0,2}${SELLS}\b`, "i");
+const BUYS = /\b(?:buy|ape|get|grab|enter|scoop|snipe|purchase)\b/i;
+
+/**
+ * Whether a message asks to buy a coin when a wallet sells it: "buy <coin> when <wallet> sells", "when <wallet> dumps
+ * <coin>, buy $5", "ape <coin> after <wallet> exits". Never a copy of its buys, never a sell of ours. Pure.
+ */
+export function isSellWatch(text: string): boolean {
+  if (!BUYS.test(text)) return false;
+  // "sell when <wallet> sells" is a copy's exit, not this.
+  if (/^\s*(?:sell|dump|exit)\b/i.test(text)) return false;
+  return WALLET_SELLS.test(text) || (SOMEONE_SELLS.test(text) && !/\b(?:copy|follow|mirror)\b/i.test(text) && !new RegExp(String.raw`\b${WALLET_ADDR}\b.*\b(?:buys?|bought|apes?)\b`, "i").test(text.replace(/^\s*(?:buy|ape|get|grab)\b/i, "")));
+}
+
+/**
+ * "buy <coin> when <wallet> sells": a watch on Crux's server that buys the coin once when the wallet sells it, with
+ * the exits named ("tp 2x", "sl 30%"). `pageCoin`: the coin the chat is about, for "buy it when <wallet> sells". Pure.
+ */
+export function readSellWatch(text: string, pageCoin?: string): Reply {
+  const w = text.match(WALLET_SELLS);
+  if (!w) return { kind: "ask", text: "Which wallet should I watch? Paste its address, like “buy <coin> when <wallet> sells”." };
+  const wallet = w[1];
+  const others = [...text.matchAll(new RegExp(String.raw`\b(${WALLET_ADDR})\b`, "g"))].map((m) => m[1]).filter((a) => a !== wallet);
+  const coin = others[0] ?? (pageCoin && ADDRESS.test(pageCoin) && pageCoin !== wallet ? pageCoin : undefined);
+  if (!coin) {
+    // A ticker can't be watched in a wallet: its address is.
+    return { kind: "ask", text: "Which coin should I buy when that wallet sells it? Paste the coin's address.", template: `${text.replace(/\s+$/, "")}, coin {}` };
+  }
+  const evmWallet = wallet.startsWith("0x");
+  if (evmWallet !== coin.startsWith("0x")) return { kind: "error", text: evmWallet ? "That wallet trades on Base, BNB Chain and Robinhood Chain, but the coin is a Solana coin. Paste a wallet and a coin from the same chain." : "That's a Solana wallet, but the coin is on another chain. Paste a wallet and a coin from the same chain." };
+  const lower = plainSymbols(text.replaceAll(wallet, " ").replaceAll(coin, " ")).toLowerCase();
+  const chains = copyChains(wallet, lower);
+  const dur = lower.match(new RegExp(`\\b(?:for|next|over|within)\\s+(?:the\\s+next\\s+)?(\\d+(?:\\.\\d+)?)\\s*${TIME_UNIT}\\b`));
+  const minutes = dur ? minutesOf(dur[1], dur[2]) : SCAN_LIMITS.maxMinutes;
+  const rest0 = dur ? lower.replace(dur[0], " ") : lower;
+  const tps = copyTakeProfitSteps(rest0);
+  if (typeof tps === "string") return { kind: "error", text: tps };
+  const tp = tps.steps.length ? tps : undefined;
+  const stopLossPct = copyStopLoss(tps.rest);
+  // A take profit named but not read is said, never dropped ("when it takes profit" is the wallet selling, not ours).
+  if (!tp && /\b(?:tp|take[- ]?profit)\b/.test(rest0.replace(/\btakes\s+profits?\b/g, " "))) return { kind: "error", text: "I couldn't read the take profit. Write it like “tp 30%” or “sell at 2x”." };
+  if (stopLossPct === undefined && /\b(?:sl|stop[- ]?loss)\b/.test(tps.rest)) return { kind: "error", text: "I couldn't read the stop loss. Write it like “sl 20%”." };
+  const usd = tps.rest.match(/\$\s?(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s?(?:usd[ct]?|dollars?|bucks)\b/);
+  if (!usd) {
+    return {
+      kind: "ask",
+      text: `How much of ${shortAddr(coin)} should I buy when ${shortAddr(wallet)} sells it?`,
+      options: BUY_SIZES.map((d) => ({ label: `$${d}`, command: `buy $${d} of ${coin} when ${wallet} sells${tp || stopLossPct ? `, ${text.slice(text.search(/\b(?:tp|take|sl|stop|sell\s+(?:at|half|all|it))\b/i)).trim()}` : ""}` })),
+      template: `buy $` + `{} of ${coin} when ${wallet} sells`,
+    };
+  }
+  const rule: CopyRule = {
+    wallet,
+    chains,
+    usd: num(usd[1] ?? usd[2]),
+    minutes,
+    maxCopies: 1,
+    atOnce: 1,
+    followSells: false,
+    ...(tp ? (tp.steps.length === 1 && tp.steps[0].pct === 100 ? { takeProfit: tp.steps[0].multiple } : { takeProfitSteps: tp.steps }) : {}),
+    ...(stopLossPct !== undefined ? { stopLossPct } : {}),
+    onSell: { coin },
+  };
+  const problem = copyRuleProblem(rule);
+  return problem ? { kind: "error", text: problem } : { kind: "copy", rule };
 }

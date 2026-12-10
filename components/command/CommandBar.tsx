@@ -2186,7 +2186,7 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
     };
   }, [phase, rule, endsAt]);
 
-  const serverOnly = rule.minMcap !== undefined || rule.maxMcap !== undefined || rule.minWalletUsd !== undefined || rule.minVolume !== undefined || !!rule.takeProfitSteps?.length;
+  const serverOnly = !!rule.onSell || rule.minMcap !== undefined || rule.maxMcap !== undefined || rule.minWalletUsd !== undefined || rule.minVolume !== undefined || !!rule.takeProfitSteps?.length;
   const problems = [
     rule.usd > BETA_MAX_BUY ? `During the beta, one buy can be at most $${BETA_MAX_BUY}.` : null,
     !crux.loggedIn ? "Log in first: I trade from your Crux balance." : null,
@@ -2195,15 +2195,16 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
   const left = Math.max(0, Math.ceil((endsAt - now) / 60_000));
   return (
     <div>
-      <p className="text-[12px] uppercase tracking-wide text-dim">Copy trades</p>
+      <p className="text-[12px] uppercase tracking-wide text-dim">{rule.onSell ? "Buy when a wallet sells" : "Copy trades"}</p>
       <ul className="mt-2 space-y-1">
         {describeCopy(rule, serverOn).map((l) => (
           <li key={l}>{l}</li>
         ))}
       </ul>
-      <p className="mt-2 text-[12px] text-muted">{relaxed ? SCAN_RELAXED_TEXT.replace("Relaxed checks:", "Each coin is checked first (relaxed):") : SCAN_SAFETY_TEXT.replace("Safety checks:", "Each coin is checked first:")}</p>
+      {/* A coin the trader named isn't run through the scans' checks (the card says so). */}
+      {!rule.onSell && <p className="mt-2 text-[12px] text-muted">{relaxed ? SCAN_RELAXED_TEXT.replace("Relaxed checks:", "Each coin is checked first (relaxed):") : SCAN_SAFETY_TEXT.replace("Safety checks:", "Each coin is checked first:")}</p>}
       {/* Relaxed is checked on Crux's server only (the page's own watch knows Strict alone). */}
-      {phase === "confirm" && serverOn && (
+      {phase === "confirm" && serverOn && !rule.onSell && (
         <div className="mt-2">
           <div className="flex gap-2" role="group" aria-label="Safety checks">
             {([["Strict checks", false], ["Relaxed checks", true]] as const).map(([label, on]) => (
