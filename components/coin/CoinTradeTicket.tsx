@@ -186,10 +186,13 @@ function Ticket(props: Venue) {
       <>
       <div className="mt-3">
         <div className="flex items-center justify-between gap-2">
-          <p className="whitespace-nowrap text-[12px] font-medium text-muted">
-            {side === "buy" ? "Quick buy" : "Quick sell"} <span className="text-dim">· {instant ? "one click" : "fills the box"}</span>
+          <p className="flex items-center gap-2 whitespace-nowrap">
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-chrome">{side === "buy" ? "Quick buy" : "Quick sell"}</span>
+            <span className={`rounded-full border px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.1em] ${instant ? (side === "buy" ? "border-up/40 bg-up/10 text-up" : "border-down/40 bg-down/10 text-down") : "border-line-2 text-dim"}`}>
+              {instant ? "1 click" : "fills the box"}
+            </span>
           </p>
-          <TradeSettingsButton side={side} />
+          <TradeSettingsButton side={side} look="chip" />
         </div>
         <div className="mt-1.5 grid grid-cols-4 gap-1.5">
           {side === "buy"

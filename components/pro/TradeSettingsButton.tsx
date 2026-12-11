@@ -12,7 +12,7 @@ const pctOf = (bps: number) => `${(bps / 100).toFixed(bps % 100 === 0 ? 0 : bps 
  * minimum, enforced on-chain), the four quick sizes (dollars to buy, shares of the bag to sell), and whether a quick
  * size trades in one click (or key 1–4). Saved in this browser; every ticket on the page follows it.
  */
-export function TradeSettingsButton({ side: ticketSide = "buy" }: { side?: "buy" | "sell" }) {
+export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }: { side?: "buy" | "sell"; /** "chip": the coin page's 3D ticket (a raised pill, the share in gold). */ look?: "plain" | "chip" }) {
   const settings = useTradeSettings();
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<"buy" | "sell">(ticketSide);
@@ -58,11 +58,15 @@ export function TradeSettingsButton({ side: ticketSide = "buy" }: { side?: "buy"
           pickSide(ticketSide);
         }}
         title="How far the price may move while a trade fills, quick sizes and one-click trading"
-        className={`inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2 text-[11px] transition-colors ${
-          shown > 2_000 ? "border-down/50 text-down" : "border-line-2 text-muted hover:border-chrome/50 hover:text-chrome"
-        }`}
+        className={
+          look === "chip"
+            ? `tt-key inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border pl-2.5 pr-1 text-[11.5px] transition-colors ${shown > 2_000 ? "border-down/50 text-down" : "border-line-2 text-muted hover:border-gold/50 hover:text-chrome"}`
+            : `inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2 text-[11px] transition-colors ${
+                shown > 2_000 ? "border-down/50 text-down" : "border-line-2 text-muted hover:border-chrome/50 hover:text-chrome"
+              }`
+        }
       >
-        <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">
+        <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 ${look === "chip" && shown <= 2_000 ? "text-gold" : ""}`} aria-hidden="true">
           <path
             d="M8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Zm5.2 3.3.1-.9-.1-.9 1.4-1.1-1.4-2.4-1.7.6a5 5 0 0 0-1.5-.9L9.7 1.5H6.3L6 3.3a5 5 0 0 0-1.5.9l-1.7-.6-1.4 2.4 1.4 1.1-.1.9.1.9-1.4 1.1 1.4 2.4 1.7-.6c.5.4 1 .7 1.5.9l.3 1.8h3.4l.3-1.8c.6-.2 1-.5 1.5-.9l1.7.6 1.4-2.4-1.4-1.1Z"
             fill="none"
@@ -71,7 +75,8 @@ export function TradeSettingsButton({ side: ticketSide = "buy" }: { side?: "buy"
             strokeLinejoin="round"
           />
         </svg>
-        Price can move <span className="font-mono">{pctOf(shown)}</span>
+        Price can move{" "}
+        <span className={look === "chip" ? `rounded-full px-1.5 py-0.5 font-mono text-[11px] ${shown > 2_000 ? "bg-down/15 text-down" : "bg-gold/15 text-gold"}` : "font-mono"}>{pctOf(shown)}</span>
       </button>
 
       {open && (
