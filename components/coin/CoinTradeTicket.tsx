@@ -147,7 +147,7 @@ function Ticket(props: Venue) {
 
   return (
     <>
-    <section className="tt-panel relative rounded-2xl border border-line-2 p-4">
+    <section className="tt-panel @container relative min-w-0 rounded-2xl border border-line-2 p-4">
       {tabs}
 
       <Menu<OrderKind>
@@ -185,14 +185,18 @@ function Ticket(props: Venue) {
       ) : (
       <>
       <div className="mt-3">
-        <div className="flex items-center justify-between gap-2">
+        {/* Never wider than the box (live 2026-12-11: the pill ran off a narrow side column): the 1-click tag shows only
+            where it fits, and the pill drops below the label if it still can't. */}
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
           <p className="flex items-center gap-2 whitespace-nowrap">
             <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-chrome">{side === "buy" ? "Quick buy" : "Quick sell"}</span>
-            <span className={`rounded-full border px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.1em] ${instant ? (side === "buy" ? "border-up/40 bg-up/10 text-up" : "border-down/40 bg-down/10 text-down") : "border-line-2 text-dim"}`}>
+            <span className={`hidden rounded-full border px-1.5 py-0.5 font-mono text-[9.5px] @[22rem]:inline-block uppercase tracking-[0.1em] ${instant ? (side === "buy" ? "border-up/40 bg-up/10 text-up" : "border-down/40 bg-down/10 text-down") : "border-line-2 text-dim"}`}>
               {instant ? "1 click" : "fills the box"}
             </span>
           </p>
-          <TradeSettingsButton side={side} look="chip" />
+          <span className="ml-auto">
+            <TradeSettingsButton side={side} look="chip" />
+          </span>
         </div>
         <div className="mt-1.5 grid grid-cols-4 gap-1.5">
           {side === "buy"
