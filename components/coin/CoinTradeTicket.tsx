@@ -77,14 +77,16 @@ function Ticket(props: Venue) {
   // A Crux V4 coin's early fee: the buyer ticks it before any buy while it's on (nobody pays 40% by surprise).
   const [earlyOk, setEarlyOk] = useState(false);
   const earlyBlocked = !!v.earlyLoading || (!!v.early && !earlyOk);
-  const safeBuy = (dollars: number, slippageBps: number) => {
+  // oneClick: a one-click quick buy goes straight through on warning signs (founder 2026-12-11: "dont bring this when
+  // i click immediate buy"); the signs stay listed under the button, and a coin that can't be sold is still refused.
+  const safeBuy = (dollars: number, slippageBps: number, oneClick = false) => {
     setGateNote(null);
     if (v.earlyLoading) return setGateNote("Reading this coin's launch rules first… try again in a second.");
     if (v.early && !earlyOk) return setGateNote("Check the early fee box first.");
     const ae = v.early?.bps;
     if (v.check === null) return setGateNote("Checking this coin's safety first… try again in a second.");
     if (v.check.blocks.length > 0) return setGate({ run: () => undefined });
-    if (buyClear(v.check, accepted)) return v.buy(dollars, slippageBps, ae);
+    if (oneClick || buyClear(v.check, accepted)) return v.buy(dollars, slippageBps, ae);
     setGate({ run: () => v.buy(dollars, slippageBps, ae) });
   };
   const settings = useTradeSettings();
@@ -206,7 +208,7 @@ function Ticket(props: Venue) {
                   type="button"
                   disabled={v.busy || earlyBlocked || (v.cash !== null && v.cash < d)}
                   onPointerEnter={() => v.prepare("buy", BigInt(Math.round(d * 1e6)), bps)}
-                  onClick={() => (instant ? safeBuy(d, bps) : setAmount(String(d)))}
+                  onClick={() => (instant ? safeBuy(d, bps, true) : setAmount(String(d)))}
                   className="tt-key tt-key-buy h-10 rounded-lg border border-line-2 font-mono text-[13px] font-semibold text-bright transition-[color,background-color,border-color,box-shadow,transform] duration-150 enabled:hover:border-up enabled:hover:text-up disabled:opacity-35"
                 >
                   ${d}
@@ -294,6 +296,7 @@ function Ticket(props: Venue) {
           check={v.check}
           symbol={v.symbol}
           asking={gate !== null}
+          oneClick={instant}
           note={gateNote}
           onAccept={() => {
             setAccepted(true);
@@ -352,7 +355,8 @@ function Result({ r, receipt, testRun }: { r: { kind: string; label?: string; me
  * The coin's safety, under the buy button: a one-line verdict, and when a buy needs it, the warning signs with "Buy
  * anyway" (or, for a trap, why Crux won't buy it).
  */
-function SafetyPanel({ check, symbol, asking, note, onAccept, onCancel }: { check: BuyCheck | null; symbol: string; asking: boolean; note: string | null; onAccept: () => void; onCancel: () => void }) {
+function SafetyPanel({ check, symbol, asking, note, oneClick = false, onAccept, onCancel }: { check: BuyCheck | null; symbol: string; asking: boolean; note: string | null; oneClick?: boolean; onAccept: () => void; onCancel: () => void }) {
+  const ask = oneClick ? "One-click buys go straight through; the Buy button asks first." : "You'll be asked before buying.";
   if (check === null) return <p className="mt-2 text-[12px] text-dim">{note ?? "Checking this coin's safety…"}</p>;
   if (check.blocks.length > 0) {
     return (
@@ -369,12 +373,12 @@ function SafetyPanel({ check, symbol, asking, note, onAccept, onCancel }: { chec
   if (check.warnings.length === 0) return <p className="mt-2 text-[12px] text-up">✓ No warning signs found. No check can rule out a rug, so size your buy.</p>;
   const rug = check.rug ?? [];
   if (!asking && rug.length > 0) {
-    return <p className="mt-2 text-[12px] text-down">{`⚠ Rug signs: ${rug[0]}${rug.length > 1 ? `, and ${rug.length - 1} more` : ""}. You'll be asked before buying.`}</p>;
+    return <p className="mt-2 text-[12px] text-down">{`⚠ Rug signs: ${rug[0]}${rug.length > 1 ? `, and ${rug.length - 1} more` : ""}. ${ask}`}</p>;
   }
   if (!asking) {
     return (
       <p className="mt-2 text-[12px] text-gold">
-        {`⚠ ${check.warnings.length} warning sign${check.warnings.length === 1 ? "" : "s"}: ${check.warnings[0]}${check.warnings.length > 1 ? `, and ${check.warnings.length - 1} more` : ""}. You'll be asked before buying.`}
+        {`⚠ ${check.warnings.length} warning sign${check.warnings.length === 1 ? "" : "s"}: ${check.warnings[0]}${check.warnings.length > 1 ? `, and ${check.warnings.length - 1} more` : ""}. ${ask}`}
       </p>
     );
   }
