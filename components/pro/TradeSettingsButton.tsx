@@ -58,7 +58,7 @@ export function TradeSettingsButton({ side: ticketSide = "buy" }: { side?: "buy"
           pickSide(ticketSide);
         }}
         title="How far the price may move while a trade fills, quick sizes and one-click trading"
-        className={`inline-flex h-6 items-center gap-1.5 rounded-[4px] border px-2 text-[11px] transition-colors ${
+        className={`inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2 text-[11px] transition-colors ${
           shown > 2_000 ? "border-down/50 text-down" : "border-line-2 text-muted hover:border-chrome/50 hover:text-chrome"
         }`}
       >

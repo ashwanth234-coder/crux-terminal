@@ -777,3 +777,72 @@ a {
   transform: translateY(4px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 0 #9a3a00, 0 8px 16px -10px var(--signal);
 }
+
+/* The coin page's buy / sell box (components/coin/CoinTradeTicket), in the launch page's 3D casino look (founder
+   2026-12-11): a raised slab, a recessed Buy / Sell track with the picked side as a lit key, chip-like quick sizes with
+   an edge that press down, a pressed-in amount box and a thick Buy key (neutral until the pointer is on it). */
+.tt-panel {
+  background:
+    radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--gold) 6%, transparent), transparent 60%),
+    radial-gradient(90% 60% at 0% 100%, color-mix(in srgb, var(--up) 4%, transparent), transparent 60%),
+    var(--panel);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 5px 0 -1px color-mix(in srgb, var(--gold) 9%, var(--panel-2)),
+    0 22px 34px -20px rgba(0, 0, 0, 0.95);
+}
+.tt-track {
+  background: color-mix(in srgb, black 30%, var(--panel));
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.tt-tab-buy,
+.tt-tab-sell {
+  background: linear-gradient(180deg, color-mix(in srgb, white 6%, var(--panel-2)), var(--panel-2));
+}
+.tt-tab-buy {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 0 color-mix(in srgb, var(--up) 45%, black), 0 0 18px -8px var(--up);
+}
+.tt-tab-sell {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 3px 0 color-mix(in srgb, var(--down) 45%, black), 0 0 18px -8px var(--down);
+}
+.tt-key {
+  background: linear-gradient(180deg, color-mix(in srgb, white 5%, var(--panel-2)), var(--panel-2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 3px 0 var(--line-2), 0 6px 10px -6px rgba(0, 0, 0, 0.8);
+}
+.tt-key:disabled {
+  box-shadow: none;
+  transform: translateY(3px);
+}
+.tt-key-buy:not(:disabled):hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 3px 0 color-mix(in srgb, var(--up) 50%, black), 0 0 16px -6px var(--up);
+}
+.tt-key-sell:not(:disabled):hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 3px 0 color-mix(in srgb, var(--down) 50%, black), 0 0 16px -6px var(--down);
+}
+.tt-key:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 1px 0 var(--line-2);
+}
+.tt-field {
+  background: color-mix(in srgb, black 28%, transparent);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.tt-go {
+  background: linear-gradient(180deg, color-mix(in srgb, white 6%, var(--panel-2)), var(--panel-2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 4px 0 var(--line-2), 0 12px 18px -12px rgba(0, 0, 0, 0.9);
+}
+.tt-go:disabled {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 2px 0 var(--line-2);
+}
+.tt-go-buy:not(:disabled):hover {
+  background: var(--up);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 4px 0 color-mix(in srgb, var(--up) 45%, black), 0 0 24px -6px var(--up);
+}
+.tt-go-sell:not(:disabled):hover {
+  background: var(--down);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 0 color-mix(in srgb, var(--down) 45%, black), 0 0 24px -6px var(--down);
+}
+.tt-go:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 0 var(--line-2);
+}
