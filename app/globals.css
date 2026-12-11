@@ -629,3 +629,89 @@ a {
     transition-duration: 0.001ms !important;
   }
 }
+/* The landing page's Launchpad door (components/site/LaunchDoor): a casino-table feel. A gold edge that turns, a felt
+   surface, chips for the facts, a coin riding its curve to graduation and a shine across the button. Still when the
+   visitor asks for less motion. */
+.launch-door-edge {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 220%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    color-mix(in srgb, var(--gold) 90%, transparent) 40deg,
+    var(--signal) 80deg,
+    transparent 130deg,
+    transparent 180deg,
+    color-mix(in srgb, var(--gold) 55%, transparent) 225deg,
+    transparent 270deg
+  );
+  opacity: 0.75;
+  transition: opacity 300ms ease;
+}
+.group:hover .launch-door-edge,
+.group:focus-visible .launch-door-edge {
+  opacity: 1;
+}
+.launch-door-felt {
+  background:
+    radial-gradient(120% 90% at 90% -15%, color-mix(in srgb, var(--gold) 15%, transparent), transparent 55%),
+    radial-gradient(90% 70% at -5% 115%, color-mix(in srgb, var(--signal) 17%, transparent), transparent 60%),
+    radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--gold) 10%, transparent) 1px, transparent 1.5px) 0 0 / 14px 14px;
+}
+.launch-door-coin {
+  filter: drop-shadow(0 0 4px var(--gold)) drop-shadow(0 0 10px color-mix(in srgb, var(--signal) 60%, transparent));
+}
+.launch-door-trail {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--gold) 55%, transparent));
+}
+/* A casino chip: a dashed inner ring on a warm disc. */
+.launch-door-chip {
+  background: color-mix(in srgb, var(--gold) 10%, var(--panel-2));
+  border: 1px solid color-mix(in srgb, var(--gold) 40%, transparent);
+  box-shadow: inset 0 0 0 2px var(--panel-2), inset 0 0 0 3px color-mix(in srgb, var(--gold) 30%, transparent);
+  outline: 1px dashed color-mix(in srgb, var(--gold) 35%, transparent);
+  outline-offset: -5px;
+}
+.launch-door-cta {
+  background: linear-gradient(100deg, var(--signal), var(--gold));
+  box-shadow: 0 0 22px -6px var(--signal);
+  transition: box-shadow 250ms ease;
+}
+.group:hover .launch-door-cta,
+.group:focus-visible .launch-door-cta {
+  box-shadow: 0 0 30px -4px var(--gold);
+}
+.launch-door-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.6) 50%, transparent 70%);
+  transform: translateX(-130%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .launch-door-edge {
+    animation: launch-door-turn 7s linear infinite;
+  }
+  .launch-door-cta::after {
+    animation: launch-door-shine 5s ease-in-out infinite;
+  }
+}
+@keyframes launch-door-turn {
+  to {
+    rotate: 360deg;
+  }
+}
+@keyframes launch-door-shine {
+  0%,
+  70% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
+}
