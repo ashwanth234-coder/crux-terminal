@@ -4,8 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowUpRight } from "@/components/ui/Button";
 import { CruxMark } from "./Logo";
-import { TERMINAL_HREF } from "@/lib/site";
-import { LaunchDoor } from "./LaunchDoor";
+import { LAUNCH_HREF, TERMINAL_HREF } from "@/lib/site";
 
 /**
  * The three ways in, as big doors on the landing page: launch a coin, trade in the terminal, tell Crux Desk what to
@@ -89,8 +88,9 @@ export function ProductDoors({ className = "" }: { className?: string }) {
       {DOORS.map((d) => (
         <li key={d.key} className="flex">
           {d.key === "launch" ? (
-            // Its own look: a casino-table feel (components/site/LaunchDoor).
-            <LaunchDoor />
+            <Link href={LAUNCH_HREF} className={`${card} ${d.ring} w-full`}>
+              <Inside d={d} />
+            </Link>
           ) : d.key === "terminal" ? (
             // A plain anchor: /terminal is a redirect.
             <a href={TERMINAL_HREF} className={`${card} ${d.ring} w-full`}>
