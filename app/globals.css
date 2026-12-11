@@ -629,3 +629,151 @@ a {
     transition-duration: 0.001ms !important;
   }
 }
+/* Launch a coin page (components/launch/V4Create, CoinPreview): a calm casino-table feel. Panels with a warm felt
+   glow, a gold-rimmed coin chip that fills in as you type, and a glowing Launch button. */
+.launch-panel {
+  background:
+    radial-gradient(110% 80% at 100% 0%, color-mix(in srgb, var(--gold) 7%, transparent), transparent 60%),
+    radial-gradient(90% 70% at 0% 100%, color-mix(in srgb, var(--signal) 6%, transparent), transparent 60%),
+    var(--panel);
+}
+.coin-chip {
+  background: conic-gradient(from 210deg, var(--gold), var(--signal), #fff1c2, var(--gold), var(--signal), var(--gold));
+  box-shadow:
+    0 0 26px -6px color-mix(in srgb, var(--gold) 70%, transparent),
+    0 10px 30px -12px var(--signal);
+}
+.coin-chip-face {
+  background: radial-gradient(circle at 35% 30%, var(--panel-2), var(--panel) 70%);
+  box-shadow:
+    inset 0 0 0 4px var(--panel),
+    inset 0 0 0 5px color-mix(in srgb, var(--gold) 55%, transparent);
+  outline: 1.5px dashed color-mix(in srgb, var(--gold) 45%, transparent);
+  outline-offset: -9px;
+}
+.coin-chip-shine {
+  background: linear-gradient(125deg, rgba(255, 255, 255, 0.18), transparent 40%);
+}
+.launch-go {
+  background: linear-gradient(100deg, var(--signal), var(--gold));
+  box-shadow: 0 0 26px -8px var(--signal);
+}
+.launch-go:not(:disabled):hover {
+  box-shadow: 0 0 34px -6px var(--gold);
+}
+.launch-go::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
+  transform: translateX(-130%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .launch-go:not(:disabled)::after {
+    animation: launch-go-shine 6s ease-in-out infinite;
+  }
+}
+@keyframes launch-go-shine {
+  0%,
+  80% {
+    transform: translateX(-130%);
+  }
+  100% {
+    transform: translateX(130%);
+  }
+}
+
+/* A 3D look for the launch page (founder 2026-12-11: "how it will look if it looks a bit 3d"): the coin tilts and
+   sways with a thick gold edge and a shadow on the table, panels are raised slabs, fields are pressed in, and options
+   and the Launch button are keys with an edge that press down. */
+.coin-stage {
+  perspective: 700px;
+  padding-bottom: 14px;
+}
+.coin-3d {
+  transform: rotateX(16deg) rotateY(-16deg);
+  transform-style: preserve-3d;
+  box-shadow:
+    0 1px 0 #d38a00,
+    0 2px 0 #c27b00,
+    0 3px 0 #b06c00,
+    0 4px 0 #9d5d00,
+    0 5px 0 #8a4f00,
+    0 6px 0 #774300,
+    0 0 26px -6px color-mix(in srgb, var(--gold) 70%, transparent);
+}
+.coin-floor {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 80%;
+  height: 14px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.75), transparent);
+  filter: blur(2px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .coin-3d {
+    animation: coin-sway 6s ease-in-out infinite;
+  }
+  .coin-floor {
+    animation: coin-floor 6s ease-in-out infinite;
+  }
+}
+@keyframes coin-sway {
+  0%,
+  100% {
+    transform: rotateX(16deg) rotateY(-22deg) translateY(0);
+  }
+  50% {
+    transform: rotateX(12deg) rotateY(22deg) translateY(-5px);
+  }
+}
+@keyframes coin-floor {
+  0%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+  50% {
+    opacity: 0.6;
+    scale: 0.85;
+  }
+}
+.launch-panel {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.07),
+    0 1px 0 rgba(0, 0, 0, 0.6),
+    0 5px 0 -1px color-mix(in srgb, var(--gold) 10%, var(--panel-2)),
+    0 22px 34px -20px rgba(0, 0, 0, 0.95);
+}
+.launch-field {
+  background: color-mix(in srgb, black 25%, transparent);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.chip-3d {
+  background: var(--panel-2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 3px 0 var(--line-2);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.chip-3d:not(:disabled):active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 1px 0 var(--line-2);
+}
+.chip-3d-on {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 2px 0 color-mix(in srgb, var(--gold) 55%, black), 0 0 14px -6px var(--gold);
+}
+.launch-go {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 5px 0 #9a3a00, 0 16px 26px -12px var(--signal);
+  transition: transform 120ms ease, box-shadow 120ms ease;
+}
+.launch-go:not(:disabled):hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 5px 0 #9a3a00, 0 18px 30px -10px var(--gold);
+}
+.launch-go:not(:disabled):active {
+  transform: translateY(4px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 1px 0 #9a3a00, 0 8px 16px -10px var(--signal);
+}

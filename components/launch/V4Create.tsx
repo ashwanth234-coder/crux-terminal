@@ -7,7 +7,6 @@ import { useQuery } from "@tanstack/react-query";
 import { createPublicClient, fallback, http, type Address } from "viem";
 import { base } from "viem/chains";
 import { Header } from "@/components/site/Header";
-import { buttonClass } from "@/components/ui/Button";
 import { RESERVED_TEXT, checkCopycat, metadataOf, squareImage } from "@/components/launch/V9Create";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { relay } from "@/hooks/useSolanaTrading";
@@ -19,6 +18,7 @@ import { RELAY_URL, postRelay } from "@/lib/session";
 import { BASE_USDC, dollarCoins } from "@/lib/dollarCoins";
 import { rulesText } from "@/lib/v4launch";
 import { LaunchGuide, LaunchPromises } from "@/components/launch/LaunchGuide";
+import { CoinPreview } from "@/components/launch/CoinPreview";
 import { DEFAULT_MIX, DEFAULT_WINDOW, DESCRIPTION_MAX_CHARS, ETH_USD_FEED, ethUsdFeedAbi, firstBuyFunds, MAX_FIRST_BUY_USD, NAME_MAX_BYTES, TICKER_MAX_BYTES, V4_FACTORY, V4_WINDOWS, fitBytes, makeSaltKeeper, mixBps, mixProblem, previewLaunch, v4FactoryAbi, type Mix } from "@/lib/v4create";
 
 const client = createPublicClient({ chain: base, transport: fallback(BASE_RPCS.map((u) => http(u, { timeout: 8_000 }))) });
@@ -197,21 +197,37 @@ export function V4Create() {
     }
   };
 
-  const field = "mt-1 w-full rounded-lg border border-line-2 bg-transparent px-3 py-2 text-[14px] text-chrome outline-none focus:border-chrome/50";
-  const chip = (on: boolean) => `h-9 rounded-lg border px-3 text-[12.5px] transition-colors ${on ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:border-chrome/40"}`;
+  const field = "launch-field mt-1 w-full rounded-lg border border-line-2 bg-transparent px-3 py-2 text-[14px] text-chrome outline-none focus:border-chrome/50";
+  // A picked option glows gold, like a chip placed on the table.
+  const chip = (on: boolean) => `chip-3d ${on ? "chip-3d-on" : ""} h-9 rounded-lg border px-3 text-[12.5px] transition-colors ${on ? "border-gold/70 bg-gold/10 text-bright shadow-[0_0_14px_-6px_var(--gold)]" : "border-line-2 text-muted hover:border-gold/40"}`;
+  // The form's three parts, each a panel with a numbered heading.
+  const panel = "launch-panel relative space-y-4 overflow-hidden rounded-xl border border-line-2 p-4 md:p-5";
+  const part = (n: string, title: string) => (
+    <p className="relative flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-gold">
+      <span className="grid h-5 w-5 place-items-center rounded-full border border-gold/50 text-[10px]">{n}</span>
+      {title}
+    </p>
+  );
   return (
     <>
       <Header />
       {/* The form, with how a launch works beside it (a fold-out above it on phones). */}
       <main className="mx-auto max-w-5xl px-4 pb-16 pt-24 lg:grid lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:gap-10">
         <div className="mx-auto w-full max-w-xl lg:mx-0">
-        <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.4rem)] text-bright">Launch a coin</h1>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
-          From your Crux wallet on Base. Free to launch: Crux pays the network fee. Its liquidity is locked forever.
-        </p>
+        <div className="flex items-start justify-between gap-5">
+          <div>
+            <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.4rem)] text-bright">Launch a coin</h1>
+            <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
+              From your Crux wallet on Base. Free to launch: Crux pays the network fee. Its liquidity is locked forever.
+            </p>
+          </div>
+          <CoinPreview name={name} symbol={symbol} image={image} />
+        </div>
         <LaunchGuide variant="fold" />
 
         <div className="mt-6 space-y-4 text-[13px]">
+          <section className={panel}>
+          {part("1", "Your coin")}
           <label className="block text-muted">
             Name
             <input value={name} onChange={(e) => setName(fitBytes(e.target.value, NAME_MAX_BYTES))} className={field} />
@@ -260,6 +276,10 @@ export function V4Create() {
             X link <span className="text-dim">(optional)</span>
             <input value={x} onChange={(e) => setX(e.target.value)} placeholder="https://x.com/…" className={field} />
           </label>
+          </section>
+
+          <section className={panel}>
+          {part("2", "How it trades")}
 
           {dollar.data && (
             <div className="text-muted">
@@ -315,6 +335,10 @@ export function V4Create() {
             </div>
           )}
 
+          </section>
+
+          <section className={panel}>
+          {part("3", "Your first buy")}
           <div className="text-muted">
             <label className="block">
               Your first buy <span className="text-dim">($0 to ${MAX_FIRST_BUY_USD}, from your cash{pair === "usdc" ? "" : " or ETH already in your wallet"})</span>
@@ -326,6 +350,7 @@ export function V4Create() {
             {!buyOk && <p className="mt-1 text-[12px] text-down">A first buy is $1 to ${MAX_FIRST_BUY_USD}, or $0 for none.</p>}
             {buyOk && !enoughCash && <p className="mt-1 text-[12px] text-down">{pair === "usdc" ? "You don't have that much cash." : "You don't have that much in cash or ETH."}</p>}
           </div>
+          </section>
 
           <div className="rounded-lg border border-line p-3 text-muted">
             <p className="text-chrome">Your coin&apos;s rules</p>
@@ -335,7 +360,7 @@ export function V4Create() {
           </div>
 
           <LaunchPromises />
-          <button type="button" disabled={!ready || busy !== null} onClick={() => void launch()} className={`${buttonClass("primary", "md", "rounded-lg")} w-full`}>
+          <button type="button" disabled={!ready || busy !== null} onClick={() => void launch()} className="launch-go relative h-12 w-full overflow-hidden rounded-xl text-[15px] font-semibold text-[#160b00] transition disabled:cursor-not-allowed disabled:opacity-50">
             {busy ?? (crux.loggedIn ? "Launch" : "Log in to launch")}
           </button>
           {error && <p className="text-[12.5px] text-down">{error}</p>}
