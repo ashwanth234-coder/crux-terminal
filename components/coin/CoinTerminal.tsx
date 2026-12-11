@@ -2,7 +2,7 @@
 
 import { useCoinTab } from "@/hooks/useCoinTab";
 import { NotOfficial } from "@/components/ui/NotOfficial";
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { PaneHandle } from "@/components/pro/PaneHandle";
 import { usePaneSizes } from "@/hooks/usePaneSizes";
 import { useQuery } from "@tanstack/react-query";
@@ -383,7 +383,8 @@ function Desk({
   const now = useNow();
   const [tab, setTab] = useState<Tab>("trades");
   const [focus, setFocus] = useState<string | null>(null);
-  const [bigOnly, setBigOnly] = useState(false);
+  // The smallest trade shown, in dollars (0: all). Set by the trader (founder 2026-12-11: "$500 alone is there").
+  const [minUsd, setMinUsd] = useMinTradeUsd();
   const [savedOnly, setSavedOnly] = useState(false);
   const x = explorer(network);
   const wchain = chainOf(network);
@@ -394,7 +395,7 @@ function Desk({
   const kolFeed = useKolTrades(network, token);
   const kolsBy = kolIndex(kolFeed.trades);
   const kolOf = (trader: string) => (trader ? kolsBy.get(trader.startsWith("0x") ? trader.toLowerCase() : trader) : undefined);
-  const shown = trades.filter((t) => (!focus || t.trader === focus) && (!bigOnly || t.usd >= 500) && (!savedOnly || !!savedOf(t.trader))).slice(0, 100);
+  const shown = trades.filter((t) => (!focus || t.trader === focus) && (!minUsd || t.usd >= minUsd) && (!savedOnly || !!savedOf(t.trader))).slice(0, 100);
   const tabs: [Tab, string][] = [
     ["trades", "Trades"],
     ["holders", "Holder map"],
@@ -426,10 +427,7 @@ function Desk({
                 {short(focus)} ✕
               </button>
             )}
-            <label className="flex items-center gap-1.5 text-dim">
-              <input type="checkbox" checked={bigOnly} onChange={(e) => setBigOnly(e.target.checked)} />
-              $500+ only
-            </label>
+            <MinTradeFilter value={minUsd} onChange={setMinUsd} />
             <StarsOnChart />
             {kolFeed.on && <KolsOnChart count={kolFeed.trades.length} />}
             {saved.size > 0 && (
@@ -479,7 +477,7 @@ function Desk({
       ) : busy ? (
         <p className="px-2 py-4 text-[12.5px] text-dim">Trades are busy for a moment. Trying again…</p>
       ) : shown.length === 0 ? (
-        <p className="px-2 py-4 text-[12.5px] text-dim">No trades to show{focus || bigOnly || savedOnly ? " with this filter" : " yet"}.</p>
+        <p className="px-2 py-4 text-[12.5px] text-dim">No trades to show{focus || minUsd || savedOnly ? " with this filter" : " yet"}.</p>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[560px] text-left">
@@ -547,6 +545,129 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /** The trades list's switch for saved wallets' buys and sells on the chart (the chart's Overlays has the same one). */
+/** The trades list's smallest trade, kept in this browser for every coin. */
+const MIN_TRADE_KEY = "crux:min-trade-usd";
+const MIN_TRADE_PICKS = [0, 50, 100, 500, 1_000, 5_000];
+const usdLabel = (n: number) => (n >= 1_000 ? `$${+(n / 1_000).toFixed(1)}k` : `$${n}`);
+
+const MIN_TRADE_EVENT = "crux:min-trade-usd";
+/** Kept for this visit when the browser won't store it (private mode). */
+let minTradeMemory = 0;
+function readMinTrade(): number {
+  try {
+    const saved = Number(localStorage.getItem(MIN_TRADE_KEY));
+    return Number.isFinite(saved) && saved > 0 ? saved : 0;
+  } catch {
+    return minTradeMemory;
+  }
+}
+function onMinTrade(cb: () => void) {
+  window.addEventListener(MIN_TRADE_EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(MIN_TRADE_EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+function useMinTradeUsd(): [number, (n: number) => void] {
+  const min = useSyncExternalStore(onMinTrade, readMinTrade, () => 0);
+  const set = useCallback((n: number) => {
+    const v = Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : 0;
+    minTradeMemory = v;
+    try {
+      if (v) localStorage.setItem(MIN_TRADE_KEY, String(v));
+      else localStorage.removeItem(MIN_TRADE_KEY);
+    } catch {
+      // Private mode: kept for this visit only (readMinTrade).
+    }
+    window.dispatchEvent(new Event(MIN_TRADE_EVENT));
+  }, []);
+  return [min, set];
+}
+
+/**
+ * "Min $500": only buys and sells of at least this many dollars in the trades list. Quick picks and a box to type any
+ * amount (founder 2026-12-11: traders set their own size, not only $500).
+ */
+function MinTradeFilter({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  const pick = (n: number) => {
+    onChange(n);
+    setOpen(false);
+    setTyped("");
+  };
+  const typedUsd = Number(typed);
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        title="Only show buys and sells of at least this many dollars"
+        className={`inline-flex items-center gap-1 rounded-[4px] border px-2 py-0.5 transition-colors ${value ? "border-gold/50 bg-gold/10 text-gold" : "border-line-2 text-dim hover:text-chrome"}`}
+      >
+        {value ? `Min ${usdLabel(value)}` : "Min size"}
+        <span aria-hidden="true">▾</span>
+      </button>
+      {open && (
+        <div role="dialog" aria-label="Smallest trade shown" className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-line-2 bg-panel p-3 shadow-[0_16px_30px_-12px_rgba(0,0,0,0.9)]">
+          <p className="text-[11.5px] text-muted">Show buys and sells of at least:</p>
+          <div className="mt-2 grid grid-cols-3 gap-1.5">
+            {MIN_TRADE_PICKS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={value === n}
+                onClick={() => pick(n)}
+                className={`h-7 rounded-md border font-mono text-[11.5px] transition-colors ${value === n ? "border-gold/60 bg-gold/10 text-gold" : "border-line-2 text-chrome hover:border-chrome/50"}`}
+              >
+                {n ? usdLabel(n) : "Any"}
+              </button>
+            ))}
+          </div>
+          <form
+            className="mt-2 flex gap-1.5"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (typedUsd > 0) pick(typedUsd);
+            }}
+          >
+            <label className="flex min-w-0 flex-1 items-center gap-1 rounded-md border border-line-2 px-2 focus-within:border-gold/60">
+              <span className="font-mono text-[11.5px] text-dim">$</span>
+              <input
+                inputMode="decimal"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value.replace(/[^\d.]/g, ""))}
+                placeholder="Any amount"
+                aria-label="Smallest trade in dollars"
+                className="h-7 w-full min-w-0 bg-transparent font-mono text-[11.5px] text-chrome outline-none"
+              />
+            </label>
+            <button type="submit" disabled={!(typedUsd > 0)} className="h-7 rounded-md border border-line-2 px-2 text-[11.5px] text-chrome enabled:hover:border-gold/60 enabled:hover:text-gold disabled:opacity-40">
+              Set
+            </button>
+          </form>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function StarsOnChart() {
   const [on, setOn] = useState(true);
   useEffect(() => {
