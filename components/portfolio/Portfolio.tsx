@@ -185,6 +185,9 @@ export function Portfolio() {
         {crux.loggedIn && !IS_TESTNET && <OpenOrders />}
         {/* Coins bought and sold out, including sales orders made with the page closed. */}
         {crux.loggedIn && !IS_TESTNET && <ClosedTrades />}
+        {/* Saved wallets live on the login, so they show whenever you're logged in, wallet connected or not
+            (founder 2026-12-12: they were hidden behind "Connect a wallet"). */}
+        <SavedWalletsList />
 
         {!isConnected ? (
           <div className="rounded-xl border border-line px-6 py-12 text-center">
@@ -301,8 +304,6 @@ export function Portfolio() {
                 </ul>
               </section>
             )}
-
-            <SavedWalletsList />
 
             <p className="text-[11.5px] leading-relaxed text-dim">
               {viaAccount ? "Account sells sign silently with your login (no gas) and pay back into the account. " : ""}Sells are signed orders: Crux fills them in the next 10-second batch at no worse than your signed minimum, or
