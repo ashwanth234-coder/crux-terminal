@@ -12,7 +12,7 @@ import type { CopyRule } from "@/lib/commandChat";
 /** Copy trading Crux's server runs (crux-solver copies.ts), as the list shows it. */
 export type ServerCopy = {
   id: string;
-  rule: { wallet: string; chains: string[]; usd: number; minutes: number; maxCopies: number; atOnce: number; followSells: boolean; takeProfit?: number; takeProfitSteps?: { multiple: number; pct: number }[]; stopLossPct?: number; minMcap?: number; maxMcap?: number; safety?: "relaxed"; minWalletUsd?: number; minVolume?: number; onSell?: { coin: string }; firstBuys?: boolean };
+  rule: { wallet: string; chains: string[]; usd: number; minutes: number; maxCopies: number; atOnce: number; followSells: boolean; takeProfit?: number; takeProfitSteps?: { multiple: number; pct: number }[]; stopLossPct?: number; minMcap?: number; maxMcap?: number; safety?: "relaxed" | "degen"; minWalletUsd?: number; minVolume?: number; onSell?: { coin: string }; firstBuys?: boolean };
   createdAt: number;
   endsAt: number;
   endedAt?: number;
@@ -69,7 +69,7 @@ export function useServerCopies(enabled = true) {
           ...(rule.stopLossPct !== undefined ? { stopLossPct: rule.stopLossPct } : {}),
           ...(rule.minMcap !== undefined ? { minMcap: rule.minMcap } : {}),
           ...(rule.maxMcap !== undefined ? { maxMcap: rule.maxMcap } : {}),
-          ...(rule.relaxed ? { safety: "relaxed" } : {}),
+          ...(rule.degen ? { safety: "degen" } : rule.relaxed ? { safety: "relaxed" } : {}),
           ...(rule.minWalletUsd !== undefined ? { minWalletUsd: rule.minWalletUsd } : {}),
           ...(rule.minVolume !== undefined ? { minVolume: rule.minVolume } : {}),
           ...(rule.onSell ? { onSell: rule.onSell } : {}),

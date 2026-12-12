@@ -87,8 +87,14 @@ export type CopyRule = {
   /** Only coins whose market cap is inside these when the wallet buys ("buy when the mc is under 20k"). */
   minMcap?: number;
   maxMcap?: number;
-  /** Relaxed safety checks: said ("relaxed", "risky", "degen") or picked on the card, with a warning. */
+  /** Relaxed safety checks: said ("relaxed", "risky") or picked on the card, with a warning. */
   relaxed?: boolean;
+  /**
+   * Degen checks (copies only, founder 2026-12-12: early buys pump 20-50% and Relaxed skipped them): only the can't-sell
+   * traps; any pool, holders uncounted, a pump.fun coin bought before it's listed. Said ("degen", "yolo", "early buys")
+   * or picked on the card, with a warning. Crux's server only.
+   */
+  degen?: boolean;
   /** Only when the wallet's own buy is at least this many dollars ("when he buys above 200 usd"). */
   minWalletUsd?: number;
   /** Only coins with at least this many dollars traded in their last hour ("with vol of 50k"). */
@@ -614,10 +620,13 @@ export function readCopy(text: string): Reply {
       template: text + ", buy $" + "{}",
     };
   }
-  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.steps.length === 1 && tp.steps[0].pct === 100 ? tp.steps[0].multiple : undefined, ...(tp && !(tp.steps.length === 1 && tp.steps[0].pct === 100) ? { takeProfitSteps: tp.steps } : {}), stopLossPct, ...(cap.minMcap !== undefined ? { minMcap: cap.minMcap } : {}), ...(cap.maxMcap !== undefined ? { maxMcap: cap.maxMcap } : {}), ...(/\b(relaxed|relax|looser?|risky|degen|yolo)\b/.test(lower) ? { relaxed: true } : {}), ...(sized.minWalletUsd !== undefined ? { minWalletUsd: sized.minWalletUsd } : {}), ...(vol.minVolume !== undefined ? { minVolume: vol.minVolume } : {}), ...(firstBuys ? { firstBuys: true } : {}) };
+  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.steps.length === 1 && tp.steps[0].pct === 100 ? tp.steps[0].multiple : undefined, ...(tp && !(tp.steps.length === 1 && tp.steps[0].pct === 100) ? { takeProfitSteps: tp.steps } : {}), stopLossPct, ...(cap.minMcap !== undefined ? { minMcap: cap.minMcap } : {}), ...(cap.maxMcap !== undefined ? { maxMcap: cap.maxMcap } : {}), ...(COPY_DEGEN.test(lower) ? { degen: true } : /\b(relaxed|relax|looser?|risky)\b/.test(lower) ? { relaxed: true } : {}), ...(sized.minWalletUsd !== undefined ? { minWalletUsd: sized.minWalletUsd } : {}), ...(vol.minVolume !== undefined ? { minVolume: vol.minVolume } : {}), ...(firstBuys ? { firstBuys: true } : {}) };
   const problem = copyRuleProblem(rule);
   return problem ? { kind: "error", text: problem } : { kind: "copy", rule };
 }
+
+/** "degen", "yolo", "early buys", "no checks", "any pool": a copy's Degen checks. */
+const COPY_DEGEN = /\b(?:degen|yolo|early (?:buys?|entr(?:y|ies))|no (?:safety )?checks|any pool)\b/;
 
 /** "for the first time", "first-time buys", "its first buy", "first entries", "new coins", "fresh coins": first buys only. */
 const FIRST_BUYS = /\bfor the first time\b|\bfirst[- ]time\b|\bfirst (?:buys?|entr(?:y|ies))\b|\b(?:only |brand[- ])?new (?:coins?|tokens?)\b|\bfresh (?:coins?|tokens?|buys?|entr(?:y|ies))\b|\bnever (?:held|bought|had)\b/;

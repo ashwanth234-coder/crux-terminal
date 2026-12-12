@@ -42,8 +42,9 @@ test("readMcap: scans keep reading the number-first order", () => {
 test("copy: relaxed checks when said; strict otherwise", () => {
   const r = readMessage(`copy ${W} under 20k mc, relaxed checks, buy $2`);
   assert.equal(r.kind === "copy" && r.rule.relaxed, true);
+  // "degen" picks the copy's own Degen checks since 2026-12-12 (lib/firstBuys.test.ts).
   const d = readMessage(`degen copy ${W}, buy $2`);
-  assert.equal(d.kind === "copy" && d.rule.relaxed, true);
+  assert.equal(d.kind === "copy" && d.rule.degen, true);
   const s = readMessage(`copy ${W}, buy $2`);
   assert.equal(s.kind === "copy" && s.rule.relaxed, undefined);
 });

@@ -37,3 +37,16 @@ test("first buys: a plain copy copies every buy", () => {
     assert.equal(rule(readMessage(text)).firstBuys, undefined, text);
   }
 });
+
+test("copy checks: 'degen' / 'early buys' pick Degen, 'relaxed' / 'risky' pick Relaxed, nothing picks Strict", () => {
+  for (const text of [`copy ${WALLET} $5 degen`, `copy ${WALLET} early buys $5 tp 40%`, `copy ${WALLET} $5 yolo`, `copy ${WALLET} $5 no checks`]) {
+    const r = rule(readMessage(text));
+    assert.deepEqual([r.degen, r.relaxed], [true, undefined], text);
+  }
+  for (const text of [`copy ${WALLET} $5 relaxed`, `copy ${WALLET} $5 risky`]) {
+    const r = rule(readMessage(text));
+    assert.deepEqual([r.degen, r.relaxed], [undefined, true], text);
+  }
+  const r = rule(readMessage(`copy ${WALLET} $5`));
+  assert.deepEqual([r.degen, r.relaxed], [undefined, undefined]);
+});

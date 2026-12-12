@@ -1790,6 +1790,9 @@ function ServerCopyStatus({ copy, onStop }: { copy: ServerCopy | null; onStop: (
 }
 
 /** Copies have no automatic safety stop to drop and keep their usual price move, so only the rug risk is said. */
+const COPY_DEGEN_TEXT =
+  "Each coin is checked first (degen): only the traps you can't sell out of. Nobody can print more or freeze coins, no warning signs in its code on Base and BNB Chain, the creator holds under 20%. Any pool size and holder count; a brand-new pump.fun coin is bought before it's even listed.";
+const COPY_DEGEN_WARNING = "Degen: buys in a coin's first minutes, before pools, holders or trading can be judged. Most of these coins go to zero; set a take profit and stop loss, and only use money you can lose. Buys fill even if the price moves up to 50%.";
 const COPY_RELAXED_WARNING = "Relaxed checks: smaller pools, fewer holders, bot-like trading and coins mid-spike get through. Higher rug risk. Only use money you can lose.";
 
 /** "$20k", "1.5m", "200": dollars typed in a form box; undefined when empty; NaN when unreadable. Pure. */
@@ -2017,9 +2020,10 @@ function CopyFormCard({ onBusy }: { onBusy: (on: boolean) => void }) {
 }
 
 function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: (on: boolean) => void; onStarted?: () => void }) {
-  // Strict (default) or Relaxed checks: said in the prompt or picked on the card, with a warning, before it starts.
-  const [relaxed, setRelaxed] = useState(!!asked.relaxed);
-  const rule = useMemo(() => ({ ...asked, relaxed }), [asked, relaxed]);
+  // Strict (default), Relaxed or Degen checks: said in the prompt or picked on the card, with a warning, before it starts.
+  const [level, setLevel] = useState<"strict" | "relaxed" | "degen">(asked.degen ? "degen" : asked.relaxed ? "relaxed" : "strict");
+  const relaxed = level === "relaxed";
+  const rule = useMemo(() => ({ ...asked, relaxed, degen: level === "degen" }), [asked, relaxed, level]);
   const crux = useCruxAccount();
   const pos = usePositions();
   const [phase, setPhase] = useState<"confirm" | "watching" | "done" | "stopped" | "server">("confirm");
@@ -2186,7 +2190,7 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
     };
   }, [phase, rule, endsAt]);
 
-  const serverOnly = !!rule.onSell || !!rule.firstBuys || rule.minMcap !== undefined || rule.maxMcap !== undefined || rule.minWalletUsd !== undefined || rule.minVolume !== undefined || !!rule.takeProfitSteps?.length;
+  const serverOnly = !!rule.onSell || !!rule.firstBuys || !!rule.degen || rule.minMcap !== undefined || rule.maxMcap !== undefined || rule.minWalletUsd !== undefined || rule.minVolume !== undefined || !!rule.takeProfitSteps?.length;
   const problems = [
     rule.usd > BETA_MAX_BUY ? `During the beta, one buy can be at most $${BETA_MAX_BUY}.` : null,
     !crux.loggedIn ? "Log in first: I trade from your Crux balance." : null,
@@ -2202,18 +2206,19 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
         ))}
       </ul>
       {/* A coin the trader named isn't run through the scans' checks (the card says so). */}
-      {!rule.onSell && <p className="mt-2 text-[12px] text-muted">{relaxed ? SCAN_RELAXED_TEXT.replace("Relaxed checks:", "Each coin is checked first (relaxed):") : SCAN_SAFETY_TEXT.replace("Safety checks:", "Each coin is checked first:")}</p>}
+      {!rule.onSell && <p className="mt-2 text-[12px] text-muted">{level === "degen" ? COPY_DEGEN_TEXT : relaxed ? SCAN_RELAXED_TEXT.replace("Relaxed checks:", "Each coin is checked first (relaxed):") : SCAN_SAFETY_TEXT.replace("Safety checks:", "Each coin is checked first:")}</p>}
       {/* Relaxed is checked on Crux's server only (the page's own watch knows Strict alone). */}
       {phase === "confirm" && serverOn && !rule.onSell && (
         <div className="mt-2">
           <div className="flex gap-2" role="group" aria-label="Safety checks">
-            {([["Strict checks", false], ["Relaxed checks", true]] as const).map(([label, on]) => (
-              <button key={label} type="button" aria-pressed={relaxed === on} onClick={() => setRelaxed(on)} className={buttonClass(relaxed === on ? "primary" : "outline", "sm")}>
+            {([["Strict", "strict"], ["Relaxed", "relaxed"], ["Degen", "degen"]] as const).map(([label, v]) => (
+              <button key={v} type="button" aria-pressed={level === v} onClick={() => setLevel(v)} className={buttonClass(level === v ? "primary" : "outline", "sm")}>
                 {label}
               </button>
             ))}
           </div>
           {relaxed && <p className="mt-2 text-[12.5px] text-down">{COPY_RELAXED_WARNING}</p>}
+          {level === "degen" && <p className="mt-2 text-[12.5px] text-down">{COPY_DEGEN_WARNING}</p>}
         </div>
       )}
       {phase === "confirm" && (
