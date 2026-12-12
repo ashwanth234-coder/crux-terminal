@@ -2186,7 +2186,7 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
     };
   }, [phase, rule, endsAt]);
 
-  const serverOnly = !!rule.onSell || rule.minMcap !== undefined || rule.maxMcap !== undefined || rule.minWalletUsd !== undefined || rule.minVolume !== undefined || !!rule.takeProfitSteps?.length;
+  const serverOnly = !!rule.onSell || !!rule.firstBuys || rule.minMcap !== undefined || rule.maxMcap !== undefined || rule.minWalletUsd !== undefined || rule.minVolume !== undefined || !!rule.takeProfitSteps?.length;
   const problems = [
     rule.usd > BETA_MAX_BUY ? `During the beta, one buy can be at most $${BETA_MAX_BUY}.` : null,
     !crux.loggedIn ? "Log in first: I trade from your Crux balance." : null,

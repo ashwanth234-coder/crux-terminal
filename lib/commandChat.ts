@@ -98,6 +98,11 @@ export type CopyRule = {
    * `usd` of it once when the wallet sells (a tenth or more of what it holds); then the exits. Crux's server only.
    */
   onSell?: { coin: string };
+  /**
+   * Only the wallet's first buy of each coin ("buy when <wallet> buys a coin for the first time", "only new coins"):
+   * more of a coin it already had is never copied (founder 2026-12-12). Crux's server only.
+   */
+  firstBuys?: boolean;
 };
 
 export type TpStep = { multiple: number; pct: number };
@@ -569,6 +574,8 @@ export function readCopy(text: string): Reply {
   if (!w) return { kind: "error", text: "Paste the wallet's address to copy." };
   const lower = plainSymbols(text.replace(w[1], " ")).toLowerCase();
   const chains = copyChains(w[1], lower);
+  // "for the first time", "its first buy", "only new coins": copy only its first buy of each coin.
+  const firstBuys = FIRST_BUYS.test(lower);
 
   // The market cap limit first, so "mc over 1m" isn't read as "for 1 minute".
   const cap0 = readMcap(lower);
@@ -607,10 +614,13 @@ export function readCopy(text: string): Reply {
       template: text + ", buy $" + "{}",
     };
   }
-  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.steps.length === 1 && tp.steps[0].pct === 100 ? tp.steps[0].multiple : undefined, ...(tp && !(tp.steps.length === 1 && tp.steps[0].pct === 100) ? { takeProfitSteps: tp.steps } : {}), stopLossPct, ...(cap.minMcap !== undefined ? { minMcap: cap.minMcap } : {}), ...(cap.maxMcap !== undefined ? { maxMcap: cap.maxMcap } : {}), ...(/\b(relaxed|relax|looser?|risky|degen|yolo)\b/.test(lower) ? { relaxed: true } : {}), ...(sized.minWalletUsd !== undefined ? { minWalletUsd: sized.minWalletUsd } : {}), ...(vol.minVolume !== undefined ? { minVolume: vol.minVolume } : {}) };
+  const rule: CopyRule = { wallet: w[1], chains, usd: num(usd[1] ?? usd[2]), minutes, maxCopies, atOnce, followSells, takeProfit: tp?.steps.length === 1 && tp.steps[0].pct === 100 ? tp.steps[0].multiple : undefined, ...(tp && !(tp.steps.length === 1 && tp.steps[0].pct === 100) ? { takeProfitSteps: tp.steps } : {}), stopLossPct, ...(cap.minMcap !== undefined ? { minMcap: cap.minMcap } : {}), ...(cap.maxMcap !== undefined ? { maxMcap: cap.maxMcap } : {}), ...(/\b(relaxed|relax|looser?|risky|degen|yolo)\b/.test(lower) ? { relaxed: true } : {}), ...(sized.minWalletUsd !== undefined ? { minWalletUsd: sized.minWalletUsd } : {}), ...(vol.minVolume !== undefined ? { minVolume: vol.minVolume } : {}), ...(firstBuys ? { firstBuys: true } : {}) };
   const problem = copyRuleProblem(rule);
   return problem ? { kind: "error", text: problem } : { kind: "copy", rule };
 }
+
+/** "for the first time", "first-time buys", "its first buy", "first entries", "new coins", "fresh coins": first buys only. */
+const FIRST_BUYS = /\bfor the first time\b|\bfirst[- ]time\b|\bfirst (?:buys?|entr(?:y|ies))\b|\b(?:only |brand[- ])?new (?:coins?|tokens?)\b|\bfresh (?:coins?|tokens?|buys?|entr(?:y|ies))\b|\bnever (?:held|bought|had)\b/;
 
 /** What's wrong with a copy's rules (typed or from the copy form), or null. Pure. */
 export function copyRuleProblem(rule: CopyRule): string | null {
@@ -694,12 +704,13 @@ export function describeCopy(r: CopyRule, server = false): string[] {
   ].filter(Boolean);
   return [
     `Watch wallet ${r.wallet.slice(0, 4)}…${r.wallet.slice(-4)} on ${chainList(r.chains)} for ${span(r.minutes)}${server ? ". Crux does it, even with this page closed" : " (keep this page open)"}.`,
-    `Each time it buys${r.minWalletUsd ? ` $${r.minWalletUsd.toLocaleString("en-US")} or more of` : ""} a coin${capWords(r) ? ` with ${capWords(r)} at that moment` : ""}${r.minVolume ? `${capWords(r) ? " and" : " with"} at least ${moneyShort(r.minVolume)} traded in its last hour` : ""} that passes the safety checks, buy $${r.usd} of it.`,
+    `Each time it buys${r.minWalletUsd ? ` $${r.minWalletUsd.toLocaleString("en-US")} or more of` : ""} a coin${r.firstBuys ? " for the first time" : ""}${capWords(r) ? ` with ${capWords(r)} at that moment` : ""}${r.minVolume ? `${capWords(r) ? " and" : " with"} at least ${moneyShort(r.minVolume)} traded in its last hour` : ""} that passes the safety checks, buy $${r.usd} of it.`,
     exits.length > 1 ? `Then ${exits.join(", or ")}, whichever comes first.` : exits.length ? `Then ${exits[0]}.` : "No exit set: you sell them yourself.",
+    r.firstBuys ? "First buys only: if it buys more of a coin it already had, I skip it." : null,
     r.atOnce === 1
-      ? `One coin at a time: while I hold one, I skip its other buys. Once it's sold, I copy its next buy (at most ${r.maxCopies} coins in all).`
-      : `Up to ${r.atOnce} coins at a time; once one is sold, I copy its next buy (at most ${r.maxCopies} coins in all).`,
-  ];
+      ? `One coin at a time: while I hold one, I skip its other buys. Once it's sold, I copy its next ${r.firstBuys ? "new coin" : "buy"} (at most ${r.maxCopies} coins in all).`
+      : `Up to ${r.atOnce} coins at a time; once one is sold, I copy its next ${r.firstBuys ? "new coin" : "buy"} (at most ${r.maxCopies} coins in all).`,
+  ].filter((x): x is string => !!x);
 }
 
 /**
