@@ -115,8 +115,8 @@ function Ticket(props: Venue) {
     n <= 0 || v.price === undefined || v.price <= 0
       ? null
       : side === "buy"
-        ? `About ${coins((n / v.price) * afterEarly)} $${v.symbol} · at least ${coins((n / v.price) * afterEarly * slip)}`
-        : `About ${usd(n * v.price)} · at least ${usd(n * v.price * slip)}`;
+        ? `≈ ${coins((n / v.price) * afterEarly)} $${v.symbol} · min ${coins((n / v.price) * afterEarly * slip)}`
+        : `≈ ${usd(n * v.price)} · min ${usd(n * v.price * slip)}`;
   const tooMuch = side === "buy" ? v.cash !== null && n > v.cash + 1e-9 : n > heldCoins + 1e-12;
   const pct = (p: number): bigint | "all" => (p >= 100 ? "all" : (v.held * BigInt(Math.round(p * 100))) / BigInt(10_000));
   const instant = settings.instant;
@@ -266,7 +266,7 @@ function Ticket(props: Venue) {
 
       {estimate && (
         <p className="mt-2 text-[12px] leading-snug text-muted">
-          {estimate} (the price can move up to {(bps / 100).toFixed(bps % 100 === 0 ? 0 : 1)}% while it fills)
+          {estimate}
         </p>
       )}
 
