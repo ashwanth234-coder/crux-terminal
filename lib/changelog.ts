@@ -1,0 +1,119 @@
+// Crux's public changelog (/changelog): what shipped, by date, newest first, in plain words. Outside research sites
+// (HEY Research Lab and the like) read dated entries on our own domain as proof of shipping, so add an entry for every
+// release users can notice, on the day it goes live.
+
+export type ChangelogEntry = { date: string; title: string; items: string[] };
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    date: "2026-12-13",
+    title: "Contracts & safety page",
+    items: [
+      "A public page lists every Crux contract on Base with its published source code, who controls it, and what Crux charges.",
+      "The source code of every Crux contract on Base is now published and matched on Sourcify.",
+    ],
+  },
+  {
+    date: "2026-12-12",
+    title: "AI agents",
+    items: [
+      "Let your own AI agent (Claude Code, Codex, OpenClaw) trade for you with a Crux key: you set the most per buy and per day, it can never withdraw, and you can turn it off at any time.",
+      "Copy trades get a third check level, Degen, for copying a wallet's earliest buys.",
+      "Copies can follow only a wallet's first buy of each coin.",
+      "The trade ticket uses trader terms: Slippage, and the estimate as \"≈ amount · min amount\".",
+    ],
+  },
+  {
+    date: "2026-12-11",
+    title: "Quicker buys and a new trade card",
+    items: [
+      "One-click quick buys go straight through; coins that look like traps are still refused.",
+      "Share any trade as a card with its result.",
+      "The trades list can hide trades under a size you choose.",
+    ],
+  },
+  {
+    date: "2026-12-10",
+    title: "Buy when a wallet sells",
+    items: ["Crux Desk can watch a wallet and buy a coin once, the moment that wallet sells it."],
+  },
+  {
+    date: "2026-12-08",
+    title: "Emergency stop",
+    items: [
+      "The account page has an Emergency card: stop all automatic trading and withdraw all cash to your locked wallet in one place.",
+      "One Crux account card shows your balance, Add money and Withdraw.",
+    ],
+  },
+  {
+    date: "2026-12-07",
+    title: "Charts that tell the truth",
+    items: [
+      "A real crash stays on the chart instead of being smoothed away.",
+      "A new coin's chart finds its market within seconds of launch.",
+      "Logging in is faster: wallets are made in the background.",
+    ],
+  },
+  {
+    date: "2026-12-06",
+    title: "Rug signs",
+    items: [
+      "Coins on Base, BNB Chain and Robinhood Chain are flagged when the creator sold out, the volume looks fake or the coin graduated too fast.",
+      "Every buy and sell in your trades shows its profit or loss.",
+      "All your open orders in one place, with Cancel.",
+    ],
+  },
+  {
+    date: "2026-12-04",
+    title: "Copy trading form",
+    items: [
+      "Copy any wallet with your own amount, time limit, market cap and volume limits, take profit and stop loss.",
+      "Strict and Relaxed checks on copied buys.",
+      "Coin lists get real Trending, plus Bonding, Graduated and Stocks tabs.",
+    ],
+  },
+  {
+    date: "2026-12-03",
+    title: "Profiles and full charts",
+    items: [
+      "Pick a name and a pixel avatar on your first login.",
+      "Charts start at the coin's launch, including pump.fun, four.meme and flap coins.",
+    ],
+  },
+  {
+    date: "2026-12-02",
+    title: "Robinhood Chain and safer automatic trading",
+    items: [
+      "Trade on Robinhood Chain from the same account.",
+      "Copy trades run on Crux's servers, so they keep going when your browser is closed.",
+      "A daily loss limit and a fake-volume check protect automatic trades.",
+    ],
+  },
+  {
+    date: "2026-11-30",
+    title: "Automatic slippage",
+    items: ["Crux picks the price tolerance for each trade, so fast-moving coins stop failing."],
+  },
+  {
+    date: "2026-11-29",
+    title: "Crux Desk",
+    items: [
+      "Tell Crux Desk what you want in plain words (\"buy a coin launched in the last 15 minutes with $50k volume, take profit at 2x, stop loss 30%\") and it confirms the plan before it trades.",
+    ],
+  },
+  {
+    date: "2026-11-28",
+    title: "Dollar coins",
+    items: ["Launch a coin priced in USDC on Base, paid from your one balance."],
+  },
+  {
+    date: "2026-11-25",
+    title: "New Crux launchpad on Base",
+    items: ["Coins launch straight into an open market with their liquidity locked, owned by Crux's multi-signature wallet."],
+  },
+  {
+    date: "2026-11-19",
+    title: "Live on Base",
+    items: ["Crux opens on Base mainnet: launch and trade coins with real money."],
+  },
+];

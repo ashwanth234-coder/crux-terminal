@@ -15,7 +15,13 @@ const LINKS = [
   { label: "How launches work", href: "/launch/new#how-it-works" },
   ...(IS_TESTNET ? [{ label: "Docs", href: "/alpha-guide" }] : []),
   { label: "API", href: "/developers" },
-  { label: "Settler on Basescan", href: `${TESTNET_EXPLORER}/address/${SETTLER}` },
+  { label: "AI agents", href: "/agents" },
+  ...(IS_TESTNET
+    ? [{ label: "Settler on Basescan", href: `${TESTNET_EXPLORER}/address/${SETTLER}` }]
+    : [
+        { label: "Contracts & safety", href: "/security" },
+        { label: "Changelog", href: "/changelog" },
+      ]),
 ];
 
 export function Footer() {
