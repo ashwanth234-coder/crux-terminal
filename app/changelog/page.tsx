@@ -28,7 +28,7 @@ export default function ChangelogPage() {
 
       <ol className="border-t border-line">
         {CHANGELOG.map((e) => (
-          <li key={e.date + e.title} className="grid gap-3 border-b border-line py-8 sm:grid-cols-[12rem_1fr] sm:gap-8">
+          <li key={e.date + e.title} id={e.date} className="grid gap-3 border-b border-line py-8 sm:grid-cols-[12rem_1fr] sm:gap-8">
             <time dateTime={e.date} className="font-mono text-[12.5px] text-dim sm:pt-1">
               {day(e.date)}
             </time>

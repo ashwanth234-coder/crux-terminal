@@ -38,6 +38,7 @@ export const metadata: Metadata = {
     type: "website",
   },
   twitter: { card: "summary_large_image", site: "@crux_hq", creator: "@crux_hq" },
+  alternates: { types: { "application/rss+xml": [{ url: "/changelog/rss.xml", title: "Crux changelog" }] } },
   other: {
     // Farcaster Mini App embed: renders a launch card when the URL is shared in a cast.
     "fc:miniapp": JSON.stringify(miniAppEmbed),
