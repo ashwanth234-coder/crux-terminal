@@ -115,7 +115,7 @@ export default function SecurityPage() {
         </p>
         <p className="mt-3 text-[13.5px] text-chrome/55">Fake coins we know of:</p>
         <ul className="mt-2 space-y-1 font-mono text-[12.5px] text-chrome/70">
-          <li>Robinhood Chain · 0x96b48ed35fa51762d35cd9ef4feaf57d2c1f9ee8 (&quot;Crux protocol&quot;, CRUX)</li>
+          <li>Robinhood Chain Â· 0x96b48ed35fa51762d35cd9ef4feaf57d2c1f9ee8 (&quot;Crux protocol&quot;, CRUX)</li>
         </ul>
       </Section>
 
