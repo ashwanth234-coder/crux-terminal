@@ -107,6 +107,18 @@ export default function SecurityPage() {
         </ul>
       </Section>
 
+      <Section id="no-token" title="There is no Crux token">
+        <p>
+          Crux has not launched a coin. Any coin called Crux, CRUX or Crux Protocol is made by someone else, even if it shows our
+          logo, website or X account. If we ever launch one, it will be announced here and on{" "}
+          <a href={X_URL} target="_blank" rel="noopener noreferrer" className={link}>@crux_hq</a> first.
+        </p>
+        <p className="mt-3 text-[13.5px] text-chrome/55">Fake coins we know of:</p>
+        <ul className="mt-2 space-y-1 font-mono text-[12.5px] text-chrome/70">
+          <li>Robinhood Chain · 0x96b48ed35fa51762d35cd9ef4feaf57d2c1f9ee8 (&quot;Crux protocol&quot;, CRUX)</li>
+        </ul>
+      </Section>
+
       <Section id="contracts" title="Contracts on Base">
         <p>
           Launch contracts are controlled by Crux&apos;s multi-signature wallet (<Ext href={`https://basescan.org/address/${SAFE}`}>{short(SAFE)}</Ext>), so no single key can change them. Each
