@@ -3,7 +3,7 @@ import { CRUX_MARK_PATH, Logo } from "./Logo";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { TESTNET_EXPLORER } from "@/lib/chains";
 import { SETTLER } from "@/lib/intents";
-import { CONTACT_EMAIL } from "@/lib/site";
+import { CONTACT_EMAIL, X_URL } from "@/lib/site";
 import { NETWORK_NAME } from "@/lib/network";
 import { IS_TESTNET } from "@/lib/network";
 
@@ -21,6 +21,7 @@ const LINKS = [
     : [
         { label: "Contracts & safety", href: "/security" },
         { label: "Changelog", href: "/changelog" },
+        { label: "X @crux_hq", href: X_URL },
       ]),
 ];
 

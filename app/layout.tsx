@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     description: "Launchpad and terminal. One account for Base, Solana, BNB Chain and Robinhood Chain. Launch, trade, or tell Crux Desk what to buy.",
     type: "website",
   },
-  twitter: { card: "summary_large_image" },
+  twitter: { card: "summary_large_image", site: "@crux_hq", creator: "@crux_hq" },
   other: {
     // Farcaster Mini App embed: renders a launch card when the URL is shared in a cast.
     "fc:miniapp": JSON.stringify(miniAppEmbed),

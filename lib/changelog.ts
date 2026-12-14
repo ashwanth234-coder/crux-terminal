@@ -11,6 +11,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     items: [
       "A public page lists every Crux contract on Base with its published source code, who controls it, and what Crux charges.",
       "The source code of every Crux contract on Base is now published and matched on Sourcify.",
+      "Every Crux contract on Base now shows its verified source code on Basescan.",
+      "Wallets that connect through WalletConnect now see Crux by name, with its logo.",
+      "Crux's official X account is @crux_hq, linked in the footer and on the safety page.",
     ],
   },
   {

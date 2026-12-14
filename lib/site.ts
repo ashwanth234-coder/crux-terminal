@@ -3,6 +3,9 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:30
 
 /** Where people reach the team. */
 export const CONTACT_EMAIL = "info@cruxprotocol.xyz";
+/** The official Crux account on X. */
+export const X_HANDLE = "crux_hq";
+export const X_URL = `https://x.com/${X_HANDLE}`;
 
 /** Payload for the `fc:miniapp` meta tag (Mini App embed spec, version 1). */
 export const miniAppEmbed = {

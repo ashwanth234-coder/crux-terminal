@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { getAddress } from "viem";
 import { Shell } from "@/components/launch/LaunchView";
 import { BUILDER_CODE } from "@/lib/attribution";
-import { CONTACT_EMAIL } from "@/lib/site";
+import { CONTACT_EMAIL, X_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Contracts & safety · Crux",
@@ -152,7 +152,8 @@ export default function SecurityPage() {
       <Section id="report" title="Found a problem?">
         <p>
           Email <a href={`mailto:${CONTACT_EMAIL}`} className={link}>{CONTACT_EMAIL}</a> with what you found. Please don&apos;t post a
-          security problem publicly before we&apos;ve had a chance to fix it. What shipped and when is in the <a href="/changelog" className={link}>changelog</a>.
+          security problem publicly before we&apos;ve had a chance to fix it. What shipped and when is in the <a href="/changelog" className={link}>changelog</a>. Our only official X account is{" "}
+          <a href={X_URL} target="_blank" rel="noopener noreferrer" className={link}>@crux_hq</a>.
         </p>
         <p className="text-[13.5px] text-chrome/55">
           Crux is in beta and its contracts have not had a paid outside audit yet. Coins can lose all their value: only use money you can
