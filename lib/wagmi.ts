@@ -22,7 +22,7 @@ const connectors: CreateConnectorFn[] = [
     ? [
         walletConnect({
           projectId: wcProjectId,
-          metadata: { name: "Crux", description: "Omnichain execution protocol", url: SITE_URL, icons: [`${SITE_URL}/icon.svg`] },
+          metadata: { name: "Crux", description: "Launchpad and trading terminal", url: SITE_URL, icons: [`${SITE_URL}/icon-400.png`] },
           showQrModal: true,
         }),
       ]
