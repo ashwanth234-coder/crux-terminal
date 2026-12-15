@@ -174,6 +174,9 @@ const VENUES: [RegExp, string][] = [
   [/^pump/, "PumpSwap"],
   [/^four-meme/, "four.meme"],
   [/^uniswap/, "Uniswap"],
+  // Elysium: DexScreener names its launchpad by its pool contract (2026-12-15).
+  [/^0x5c54a7293d96b11a29a0256ee8dfdbc3059637da$/i, "Eleos"],
+  [/^montra/, "Montra"],
 ];
 export const venueName = (id?: string, labels?: string[]) =>
   id === "uniswap" && labels?.includes("v4") ? "Uniswap V4" : id ? (VENUES.find(([r]) => r.test(id))?.[1] ?? id.replace(/[-_]/g, " ")) : undefined;
