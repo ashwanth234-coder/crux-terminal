@@ -45,9 +45,9 @@ const GROUPS: { title: string; note: string; contracts: Contract[] }[] = [
     title: "Trading and accounts",
     note: "Fills your orders and creates your Crux account wallet.",
     contracts: [
-      { name: "Order settler", what: "Fills signed orders at the price you agreed", address: "0x57dab49ba43df7f99afb5e017b109aab1772cd63" },
-      { name: "Account factory", what: "Creates each login's account wallet", address: "0x94b774625be883f8d6cf0097cc664155da303dc1" },
-      { name: "Lister", what: "Lists coins for trading", address: "0xb7d2d6d0c8fbe484fd698642729a884451685b2a" },
+      { name: "Order settler", what: "Fills signed orders at the price you agreed", address: "0x6d9c7de77272e97f709c915ede5e0990168255e7" },
+      { name: "Account factory", what: "Creates each login's account wallet", address: "0x2c84a075c95b1ea276c134b1b724aa72a23e7071" },
+      { name: "Lister", what: "Lists coins for trading", address: "0x492971c2421b92a1bea2c400dff7aab8b2534d1c" },
     ],
   },
 ];

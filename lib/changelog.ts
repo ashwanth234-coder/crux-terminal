@@ -7,6 +7,14 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-15",
+    title: "Safer orders on Base",
+    items: [
+      "Orders on Base are now filled only by Crux. Before, anyone could fill an order at its lowest accepted price, so someone holding a stolen login or one-click key could have turned a trade into a payout to themselves. Now the worst a stolen key can do is trade at the market price, and money still only leaves to your own withdrawal wallet.",
+      "Thanks to the researchers who reported it. No funds were at risk: no Crux account held money on Base at the time.",
+    ],
+  },
+  {
+    date: "2026-12-15",
     title: "Elysium coins",
     items: [
       "Coins on Elysium, the Hyperliquid chain, have their own pages on Crux: a live chart and every trade as it happens, including its launchpad coins.",
