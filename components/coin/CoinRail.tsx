@@ -8,12 +8,12 @@ import { useAfterChart } from "@/hooks/useAfterChart";
 import { BASE_MAJORS, BNB_MAJORS, bnbMajors, evmMajors, freshBnbCoins, freshEvmCoins, trendingBnbCoins, trendingEvmCoins, type MajorCoin } from "@/lib/coinMarket";
 import { fmtCompact, freshSolanaCoins, solanaCoins, SOLANA_MAJORS_LISTED, solanaStocks, trendingSolanaCoins, type CurveCoin } from "@/lib/solanaCoins";
 
-type Chain = "all" | "sol" | "bnb" | "base" | "rh";
+type Chain = "all" | "sol" | "bnb" | "base" | "rh" | "ely";
 type Category = "trending" | "new" | "bonding" | "graduated" | "gainers" | "stocks" | "top";
 type Item = {
   key: string;
   href: string;
-  chain: "sol" | "bnb" | "base" | "rh";
+  chain: "sol" | "bnb" | "base" | "rh" | "ely";
   symbol: string;
   icon?: string;
   mcap?: number;
@@ -56,6 +56,7 @@ const CHAINS: [Chain, string][] = [
   ["bnb", "BNB"],
   ["base", "Base"],
   ["rh", "RH"],
+  ["ely", "Elysium"],
 ];
 
 /** A Crux launch on Base, as /api/launches lists it (lib/launchFeed.ts). */
@@ -78,6 +79,7 @@ export function CoinRail({ current }: { current: string }) {
   const wantBnb = chain === "all" || chain === "bnb";
   const wantBase = chain === "all" || chain === "base";
   const wantRh = chain === "all" || chain === "rh";
+  const wantEly = chain === "all" || chain === "ely";
   // Stocks on Base, BNB Chain and Robinhood Chain come from the same hourly lists as Trending.
   const hot = cat === "trending" || cat === "gainers" || cat === "stocks";
   const curve = cat === "bonding" || cat === "graduated";
@@ -108,6 +110,9 @@ export function CoinRail({ current }: { current: string }) {
   // Robinhood Chain: its trending coins double as its Top list (it has no fixed list of big coins yet).
   const rhHot = useQuery({ queryKey: ["robinhood-trending"], queryFn: () => trendingEvmCoins("robinhood"), refetchInterval: 60_000, staleTime: 30_000, enabled: after && ((hot || cat === "top") && wantRh) });
   const rhNew = useQuery({ queryKey: ["robinhood-fresh"], queryFn: () => freshEvmCoins("robinhood"), refetchInterval: 30_000, staleTime: 10_000, enabled: after && (cat === "new" && wantRh) });
+  // Elysium (Kinetiq's Hyperliquid chain), as Robinhood Chain: its trending coins double as its Top list.
+  const elyHot = useQuery({ queryKey: ["elysium-trending"], queryFn: () => trendingEvmCoins("elysium"), refetchInterval: 60_000, staleTime: 30_000, enabled: after && ((hot || cat === "top") && wantEly) });
+  const elyNew = useQuery({ queryKey: ["elysium-fresh"], queryFn: () => freshEvmCoins("elysium"), refetchInterval: 30_000, staleTime: 10_000, enabled: after && (cat === "new" && wantEly) });
   // Solana's about-to-graduate and just-graduated coins (every Solana launchpad), shared through the site's cache.
   const solCurve = useQuery({
     queryKey: ["solana-curve-lists"],
@@ -134,6 +139,7 @@ export function CoinRail({ current }: { current: string }) {
   // Any other Base coin (GeckoTerminal / DexScreener): its own coin page, traded from the one balance.
   const baseCoin = (c: { address: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `base:${c.address.toLowerCase()}`, href: `/base/${c.address}`, chain: "base", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
   const rh = (c: { address: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `rh:${c.address.toLowerCase()}`, href: `/rh/${c.address}`, chain: "rh", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
+  const ely = (c: { address: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `ely:${c.address.toLowerCase()}`, href: `/ely/${c.address}`, chain: "ely", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
   const cruxTokens = new Set(baseLaunches.map((c) => c.token.toLowerCase()));
   const notCrux = <T extends { address: string }>(l: T[]) => l.filter((c) => !cruxTokens.has(c.address.toLowerCase()));
 
@@ -144,15 +150,17 @@ export function CoinRail({ current }: { current: string }) {
     const b = wantBnb ? (bnbTop.data ?? BNB_MAJORS.map((m): MajorCoin => ({ ...m, name: m.symbol }))).map((c) => bnb(c, { change: c.change24h })) : [];
     const ba = wantBase ? [...baseLaunches.map((c) => baseItem(c)), ...notCrux(baseTop.data ?? BASE_MAJORS.map((m): MajorCoin => ({ ...m, name: m.symbol }))).map((c) => baseCoin(c, { change: c.change24h }))] : [];
     const r = wantRh ? (rhHot.data ?? []).map((c) => rh(c)) : [];
-    items = [...s, ...b, ...ba, ...r].sort((x, y) => (y.mcap ?? 0) - (x.mcap ?? 0));
-    loading = (wantSol && solTop.isLoading) || baseLoading || (wantRh && rhHot.isLoading);
+    const e = wantEly ? (elyHot.data ?? []).map((c) => ely(c)) : [];
+    items = [...s, ...b, ...ba, ...r, ...e].sort((x, y) => (y.mcap ?? 0) - (x.mcap ?? 0));
+    loading = (wantSol && solTop.isLoading) || baseLoading || (wantRh && rhHot.isLoading) || (wantEly && elyHot.isLoading);
   } else if (cat === "new") {
     const s = wantSol ? (solNew.data ?? []).slice(0, 30).map((c) => sol(c, { createdAt: c.createdAt })) : [];
     const b = wantBnb ? (bnbNew.data ?? []).slice(0, 30).map((c) => bnb(c, { createdAt: c.createdAt })) : [];
     const ba = wantBase ? [...baseLaunches.map((c) => baseItem(c, { createdAt: c.startTime * 1000 })), ...notCrux((baseNew.data ?? []).slice(0, 30)).map((c) => baseCoin(c, { createdAt: c.createdAt }))] : [];
     const r = wantRh ? (rhNew.data ?? []).slice(0, 30).map((c) => rh(c, { createdAt: c.createdAt })) : [];
-    items = [...s, ...b, ...ba, ...r].sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0));
-    loading = (wantSol && solNew.isLoading) || (wantBnb && bnbNew.isLoading) || baseLoading || (wantBase && baseNew.isLoading) || (wantRh && rhNew.isLoading);
+    const e = wantEly ? (elyNew.data ?? []).slice(0, 30).map((c) => ely(c, { createdAt: c.createdAt })) : [];
+    items = [...s, ...b, ...ba, ...r, ...e].sort((x, y) => (y.createdAt ?? 0) - (x.createdAt ?? 0));
+    loading = (wantSol && solNew.isLoading) || (wantBnb && bnbNew.isLoading) || baseLoading || (wantBase && baseNew.isLoading) || (wantRh && rhNew.isLoading) || (wantEly && elyNew.isLoading);
   } else if (cat === "bonding") {
     // Closest to graduating first. Crux's own Base launches: money raised against the launch's graduation target.
     const s = wantSol ? (solCurve.data?.bonding ?? []).map((c) => sol(c, { progress: c.progress })) : [];
@@ -176,8 +184,9 @@ export function CoinRail({ current }: { current: string }) {
     const b = wantBnb ? (bnbHot.data ?? []).filter((c) => c.stock).map((c) => bnb(c, { change: c.change1h, volume1h: c.volume1h })) : [];
     const ba = wantBase ? (baseHot.data ?? []).filter((c) => c.stock).map((c) => baseCoin(c, { change: c.change1h, volume1h: c.volume1h })) : [];
     const r = wantRh ? (rhHot.data ?? []).filter((c) => c.stock).map((c) => rh(c, { change: c.change1h, volume1h: c.volume1h })) : [];
-    items = [...s, ...b, ...ba, ...r].sort((x, y) => (y.volume1h ?? 0) - (x.volume1h ?? 0));
-    loading = (wantSol && solStocks.isLoading) || (wantBnb && bnbHot.isLoading) || (wantBase && baseHot.isLoading) || (wantRh && rhHot.isLoading);
+    const e = wantEly ? (elyHot.data ?? []).filter((c) => c.stock).map((c) => ely(c, { change: c.change1h, volume1h: c.volume1h })) : [];
+    items = [...s, ...b, ...ba, ...r, ...e].sort((x, y) => (y.volume1h ?? 0) - (x.volume1h ?? 0));
+    loading = (wantSol && solStocks.isLoading) || (wantBnb && bnbHot.isLoading) || (wantBase && baseHot.isLoading) || (wantRh && rhHot.isLoading) || (wantEly && elyHot.isLoading);
   } else {
     // Every chain ranked together on the last hour's trading (founder 2026-12-04: "the way you categorize trending is
     // wrong"): no more taking turns per chain, and Crux's own Base launches show under Bonding, Graduated and New
@@ -188,12 +197,13 @@ export function CoinRail({ current }: { current: string }) {
     // Only when Base is picked (a cached list stays filled after switching to another chain).
     const ba = wantBase ? coin(notCrux(baseHot.data ?? [])).map((c) => baseCoin(c, { change: c.change1h, volume1h: c.volume1h })) : [];
     const r = wantRh ? coin(rhHot.data ?? []).map((c) => rh(c, { change: c.change1h, volume1h: c.volume1h })) : [];
-    const all = [...s, ...b, ...ba, ...r].filter((c) => (c.mcap ?? 0) <= TRENDING_MAX_MCAP);
+    const e = wantEly ? coin(elyHot.data ?? []).map((c) => ely(c, { change: c.change1h, volume1h: c.volume1h })) : [];
+    const all = [...s, ...b, ...ba, ...r, ...e].filter((c) => (c.mcap ?? 0) <= TRENDING_MAX_MCAP);
     items =
       cat === "gainers"
         ? all.filter((c) => (c.change ?? 0) > 0 && (c.volume1h ?? 0) >= GAINER_MIN_VOLUME_1H).sort((x, y) => (y.change ?? 0) - (x.change ?? 0))
         : all.sort((x, y) => (y.volume1h ?? 0) - (x.volume1h ?? 0));
-    loading = (wantSol && solHot.isLoading) || (wantBnb && bnbHot.isLoading) || (wantBase && baseHot.isLoading) || (wantRh && rhHot.isLoading);
+    loading = (wantSol && solHot.isLoading) || (wantBnb && bnbHot.isLoading) || (wantBase && baseHot.isLoading) || (wantRh && rhHot.isLoading) || (wantEly && elyHot.isLoading);
   }
   const note = cat === "bonding" || cat === "graduated" ? CURVE_NOTE[chain] : undefined;
 
@@ -237,7 +247,7 @@ function List({ items, current, empty }: { items: Item[]; current: string; empty
             >
               <CoinIcon src={c.icon} symbol={c.symbol} seed={c.key} />
               <span className="min-w-0 flex-1 truncate">${c.symbol}</span>
-              <span className="font-mono text-[9px] uppercase text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : "BASE"}</span>
+              <span className="font-mono text-[9px] uppercase text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : c.chain === "ely" ? "ELY" : "BASE"}</span>
               <span className="w-12 text-right font-mono text-[11px]">
                 {c.progress !== undefined ? (
                   <span className="flex flex-col items-end gap-0.5" title={`${c.progress.toFixed(1)}% of the way to graduating`}>
