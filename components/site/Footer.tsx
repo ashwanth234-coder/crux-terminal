@@ -3,7 +3,7 @@ import { CRUX_MARK_PATH, Logo } from "./Logo";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { TESTNET_EXPLORER } from "@/lib/chains";
 import { SETTLER } from "@/lib/intents";
-import { CONTACT_EMAIL, X_URL } from "@/lib/site";
+import { CONTACT_EMAIL, CONTRACTS_REPO_URL, X_URL } from "@/lib/site";
 import { NETWORK_NAME } from "@/lib/network";
 import { IS_TESTNET } from "@/lib/network";
 
@@ -23,6 +23,7 @@ const LINKS = [
         { label: "Changelog", href: "/changelog" },
         // A direct Basescan link on every page, so outside readers (HEY Research Lab) can tie Crux to its Base contracts.
         { label: "Basescan", href: "https://basescan.org/address/0x8f4b00740343BEc81c57fbE3Ff6E8636574b0219#code" },
+        { label: "Source code", href: CONTRACTS_REPO_URL },
         { label: "X @crux_hq", href: X_URL },
       ]),
 ];

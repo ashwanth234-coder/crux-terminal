@@ -7,6 +7,9 @@ export const CONTACT_EMAIL = "info@cruxprotocol.xyz";
 export const X_HANDLE = "crux_hq";
 export const X_URL = `https://x.com/${X_HANDLE}`;
 
+/** Public source code of every Crux contract on Base, with its tests. */
+export const CONTRACTS_REPO_URL = "https://github.com/ashwanth234-coder/crux-contracts-public";
+
 /** Payload for the `fc:miniapp` meta tag (Mini App embed spec, version 1). */
 export const miniAppEmbed = {
   version: "1",

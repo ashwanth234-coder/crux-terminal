@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { getAddress } from "viem";
 import { Shell } from "@/components/launch/LaunchView";
 import { BUILDER_CODE } from "@/lib/attribution";
-import { CONTACT_EMAIL, X_URL } from "@/lib/site";
+import { CONTACT_EMAIL, CONTRACTS_REPO_URL, X_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Contracts & safety · Crux",
@@ -118,7 +118,8 @@ export default function SecurityPage() {
       <Section id="contracts" title="Contracts on Base">
         <p>
           Launch contracts are controlled by Crux&apos;s multi-signature wallet (<Ext href={`https://basescan.org/address/${SAFE}`}>{short(SAFE)}</Ext>), so no single key can change them. Each
-          contract&apos;s source code is published on Sourcify and Basescan.
+          contract&apos;s source code is published on Sourcify and Basescan, and all of it, with its tests, is on{" "}
+          <Ext href={CONTRACTS_REPO_URL}>GitHub</Ext>.
         </p>
         {GROUPS.map((g) => (
           <div key={g.title} className="pt-4">

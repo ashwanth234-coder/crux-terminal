@@ -6,6 +6,13 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-15",
+    title: "Contract source code on GitHub",
+    items: [
+      "The source code of every Crux contract on Base, with more than 750 tests, is public on GitHub, linked in the footer and on the safety page.",
+    ],
+  },
+  {
     date: "2026-12-13",
     title: "Contracts & safety page",
     items: [
