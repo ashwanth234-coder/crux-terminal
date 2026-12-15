@@ -212,7 +212,7 @@ export function CoinRail({ current }: { current: string }) {
   const chip = (on: boolean) => `rounded-[4px] px-2 py-1 text-[11.5px] transition-colors ${on ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`;
   return (
     <nav aria-label="Coins" className="flex min-h-0 flex-col bg-void">
-      <div className="flex gap-1 border-b border-line p-2">
+      <div className="flex flex-wrap gap-1 border-b border-line p-2">
         {CHAINS.map(([c, label]) => (
           <button key={c} type="button" aria-pressed={chain === c} title={CHAIN_TITLE[c]} onClick={() => setChain(c)} className={`flex-1 ${chip(chain === c)}`}>
             {label}
