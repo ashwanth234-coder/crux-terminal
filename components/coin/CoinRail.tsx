@@ -50,13 +50,15 @@ const CURVE_NOTE: Partial<Record<Chain, string>> = {
 /** Trending is for coins people trade as coins: anything bigger belongs under Top. */
 const TRENDING_MAX_MCAP = 100_000_000;
 
+/** The chips' full names on hover (the rail is narrow: "RH", "ELY"). */
+const CHAIN_TITLE: Partial<Record<Chain, string>> = { rh: "Robinhood Chain", ely: "Elysium" };
 const CHAINS: [Chain, string][] = [
   ["all", "All"],
   ["sol", "Solana"],
   ["bnb", "BNB"],
   ["base", "Base"],
   ["rh", "RH"],
-  ["ely", "Elysium"],
+  ["ely", "ELY"],
 ];
 
 /** A Crux launch on Base, as /api/launches lists it (lib/launchFeed.ts). */
@@ -212,7 +214,7 @@ export function CoinRail({ current }: { current: string }) {
     <nav aria-label="Coins" className="flex min-h-0 flex-col bg-void">
       <div className="flex gap-1 border-b border-line p-2">
         {CHAINS.map(([c, label]) => (
-          <button key={c} type="button" aria-pressed={chain === c} onClick={() => setChain(c)} className={`flex-1 ${chip(chain === c)}`}>
+          <button key={c} type="button" aria-pressed={chain === c} title={CHAIN_TITLE[c]} onClick={() => setChain(c)} className={`flex-1 ${chip(chain === c)}`}>
             {label}
           </button>
         ))}
