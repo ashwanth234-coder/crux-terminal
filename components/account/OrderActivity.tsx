@@ -18,7 +18,7 @@ import { closedTrades, pnlText, type ClosedTrade } from "@/lib/pnl";
 import { ShareTrade } from "@/components/coin/ShareTrade";
 
 const WORDS: Record<CoinOrderView["kind"], string> = { dip: "Buy the dip", rise: "Buy on the way up", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
-const CHAIN_NAME: Record<CoinOrderView["chain"], string> = { solana: "Solana", bsc: "BNB Chain", base: "Base", robinhood: "Robinhood Chain" };
+const CHAIN_NAME: Record<CoinOrderView["chain"], string> = { solana: "Solana", bsc: "BNB Chain", base: "Base", robinhood: "Robinhood Chain", elysium: "Elysium" };
 const SEEN_KEY = "crux-order-activity-seen";
 /** On a first visit, what already happened in the last day is still shown (then only what's new). */
 const FIRST_LOOK_MS = 86_400_000;

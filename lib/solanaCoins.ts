@@ -281,7 +281,7 @@ const FRAMES: Record<Timeframe, { unit: "minute" | "hour" | "day"; aggregate: nu
 
 /** GeckoTerminal's name for each chain the terminal charts. */
 /** "base" is Base MAINNET (the mirror showcase); the rest of the app reads Base Sepolia through its own config. */
-export type ChartNetwork = "solana" | "bsc" | "base" | "robinhood";
+export type ChartNetwork = "solana" | "bsc" | "base" | "robinhood" | "elysium";
 /** A coin's market as DexScreener lists it (its free API allows ~300 reads a minute, so it carries the live stats). */
 export type DexPair = {
   dexId?: string;
@@ -302,12 +302,12 @@ export type DexPair = {
   info?: { websites?: { label?: string; url?: string }[]; socials?: { type?: string; url?: string }[] };
 };
 
-const DEX_CHAIN: Record<ChartNetwork, string> = { solana: "solana", bsc: "bsc", base: "base", robinhood: "robinhood" };
-/** A pool id the chart can follow on this network: any Solana id; a 20-byte address on EVM; a 32-byte V4 pool id on Base and Robinhood Chain. */
+const DEX_CHAIN: Record<ChartNetwork, string> = { solana: "solana", bsc: "bsc", base: "base", robinhood: "robinhood", elysium: "elysium" };
+/** A pool id the chart can follow on this network: any Solana id; a 20-byte address on EVM; a 32-byte V4 pool id on Base, Robinhood Chain and Elysium. */
 export function poolIdOk(network: ChartNetwork, id: string): boolean {
   if (network === "solana") return true;
   if (/^0x[0-9a-fA-F]{40}$/.test(id)) return true;
-  return (network === "base" || network === "robinhood") && /^0x[0-9a-fA-F]{64}$/.test(id);
+  return (network === "base" || network === "robinhood" || network === "elysium") && /^0x[0-9a-fA-F]{64}$/.test(id);
 }
 const pairCache = new Map<string, { at: number; pair: Promise<DexPair | null>; none?: boolean }>();
 /**

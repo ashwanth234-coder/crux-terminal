@@ -1,6 +1,6 @@
 import { isAddress } from "viem";
 import type { CommandChain } from "@/lib/commandIntent";
-import { bnbCoin, chainOf0x, searchBaseCoins, searchBnbCoins, searchRobinhoodCoins } from "@/lib/bnbCoins";
+import { bnbCoin, chainOf0x, searchBaseCoins, searchBnbCoins, searchElysiumCoins, searchRobinhoodCoins } from "@/lib/bnbCoins";
 import { isSolanaAddress, searchSolanaCoins, solanaCoin } from "@/lib/solanaCoins";
 import { evmAddressKind, solanaAddressKind } from "@/lib/addressKind";
 
@@ -25,12 +25,12 @@ export async function findCoins(query: string, chain: CommandChain | undefined, 
   if (isAddress(q, { strict: false })) {
     const launch = launches.find((l) => l.token.toLowerCase() === q.toLowerCase());
     if (launch) return ([{ chain: "base", address: launch.token, symbol: launch.symbol, name: launch.name, crux: true }] as FoundCoin[]).filter(keep);
-    let where: "base" | "bnb" | "robinhood" = chain === "base" || chain === "bnb" || chain === "robinhood" ? chain : await chainOf0x(q);
+    let where: "base" | "bnb" | "robinhood" | "elysium" = chain === "base" || chain === "bnb" || chain === "robinhood" || chain === "elysium" ? chain : await chainOf0x(q);
     const c = await bnbCoin(q, where === "bnb" ? "bsc" : where);
     if (!c) {
       // No market for it: a coin only if a token is really there (a new coin's contract), never a wallet (live
       // 2026-12-02: the trader's own wallet became "Buy $2 of COIN"). Unknown (a chain unread) is refused too.
-      const k = await evmAddressKind(q, chain === "base" || chain === "bnb" || chain === "robinhood" ? [chain] : undefined);
+      const k = await evmAddressKind(q, chain === "base" || chain === "bnb" || chain === "robinhood" || chain === "elysium" ? [chain] : undefined);
       if (k.kind !== "coin") return [];
       where = k.chain ?? where;
     }
@@ -43,11 +43,12 @@ export async function findCoins(query: string, chain: CommandChain | undefined, 
     return [{ chain: "solana" as const, address: q, symbol: c?.symbol ?? "COIN", name: c?.name ?? "", price: c?.price, liquidity: c?.liquidity }].filter(keep);
   }
 
-  const [sol, base, bnb, rh] = await Promise.all([
+  const [sol, base, bnb, rh, ely] = await Promise.all([
     !chain || chain === "solana" ? searchSolanaCoins(q, 8).catch(() => []) : [],
     !chain || chain === "base" ? searchBaseCoins(q, 6).catch(() => []) : [],
     !chain || chain === "bnb" ? searchBnbCoins(q, 6).catch(() => []) : [],
     !chain || chain === "robinhood" ? searchRobinhoodCoins(q, 6).catch(() => []) : [],
+    !chain || chain === "elysium" ? searchElysiumCoins(q, 6).catch(() => []) : [],
   ]);
   const cruxSet = new Set(launches.map((l) => l.token.toLowerCase()));
   const found: FoundCoin[] = [
@@ -56,6 +57,7 @@ export async function findCoins(query: string, chain: CommandChain | undefined, 
     ...base.filter((c) => same(c.symbol, q) && !cruxSet.has(c.address.toLowerCase())).map((c) => ({ chain: "base" as const, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity })),
     ...bnb.filter((c) => same(c.symbol, q)).map((c) => ({ chain: "bnb" as const, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity })),
     ...rh.filter((c) => same(c.symbol, q)).map((c) => ({ chain: "robinhood" as const, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity })),
+    ...ely.filter((c) => same(c.symbol, q)).map((c) => ({ chain: "elysium" as const, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity })),
   ];
   return rankCoins(found.filter(keep));
 }
@@ -65,4 +67,4 @@ export function rankCoins(list: FoundCoin[]): FoundCoin[] {
   return [...list].sort((a, b) => Number(!!b.crux) - Number(!!a.crux) || (b.liquidity ?? 0) - (a.liquidity ?? 0));
 }
 
-export const CHAIN_NAME: Record<CommandChain, string> = { base: "Base", solana: "Solana", bnb: "BNB Chain", robinhood: "Robinhood Chain" };
+export const CHAIN_NAME: Record<CommandChain, string> = { base: "Base", solana: "Solana", bnb: "BNB Chain", robinhood: "Robinhood Chain", elysium: "Elysium" };

@@ -9,7 +9,8 @@ import type { MapHolder } from "./holderMap.ts";
 export type EvmSafety = { warnings: string[]; holders?: number; top?: MapHolder[]; creatorPct?: number; lpLockedPct?: number };
 
 const CHAIN_ID = { bsc: 56, base: 8453, robinhood: 4663 } as const;
-type Network = keyof typeof CHAIN_ID;
+/** Elysium: GoPlus doesn't cover it (2026-12-15), so every coin there is unknown (null), never another chain's answer. */
+type Network = keyof typeof CHAIN_ID | "elysium";
 
 type GoPlus = {
   is_honeypot?: string;
@@ -93,6 +94,7 @@ const TTL = 10 * 60_000;
  * Null also means GoPlus hasn't scanned the coin yet.
  */
 export async function evmSafety(network: Network, addresses: string[]): Promise<Record<string, EvmSafety | null>> {
+  if (network === "elysium") return Object.fromEntries(addresses.map((a) => [a.toLowerCase(), null]));
   const now = Date.now();
   const want = [...new Set(addresses.map((a) => a.toLowerCase()))];
   const missing = want.filter((a) => {

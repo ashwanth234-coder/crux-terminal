@@ -23,7 +23,7 @@ import { useCruxAccount } from "@/hooks/useCruxAccount";
 import { useCashMove } from "@/hooks/useCashMove";
 import { useCoinOrders, type PlaceCoinOrder } from "@/hooks/useCoinOrders";
 import { useSolanaTrading } from "@/hooks/useSolanaTrading";
-import { useWalletTrading } from "@/hooks/useBnbTrading";
+import { useWalletTrading, walletChainInfo } from "@/hooks/useBnbTrading";
 import { describeStep, waitText, type CommandChain, type CommandStep, type TradeStep } from "@/lib/commandIntent";
 import { coinAth } from "@/lib/coinAth";
 import { askForCoin, BUY_SIZES, COPY_LIMITS, copyRuleProblem, describeCopy, describeScan, fillTemplate, moneyShort, readMessage, RELAXED_SLIPPAGE_PCT, scanRuleFor, type ChatOption, type CopyRule, type Reply, type ScanRule } from "@/lib/commandChat";
@@ -831,6 +831,8 @@ function CoinCard({ query, chain, onCommand, onMissingCoin }: { query: string; c
         const f = await solanaFacts(c!.address);
         return { warnings: f ? solanaWarnings(f) : null, volume1h: f?.volume1h, mcap: f?.mcap, liquidity: f?.liquidity, price: f?.price };
       }
+      // No scanner covers Elysium yet: "couldn't check" (null), never Base's answer for the same address.
+      if (c!.chain === "elysium") return { warnings: null, volume1h: undefined, mcap: undefined, liquidity: c!.liquidity, price: c!.price };
       const s = (await evmSafety(c!.chain === "bnb" ? "bsc" : c!.chain === "robinhood" ? "robinhood" : "base", [c!.address]))[c!.address.toLowerCase()];
       return { warnings: s ? s.warnings : null, volume1h: undefined, mcap: undefined, liquidity: c!.liquidity, price: c!.price };
     },
@@ -1054,7 +1056,8 @@ function PlanCard({
   // One buy of a coin that isn't a Crux launch gets the Desk Check on every chain; plans (exits armed from the fill)
   // don't run on Robinhood Chain yet, so a Robinhood buy is checked but stays a plain buy.
   const deskEligible = askPlans && !auto && steps.length === 1 && first.kind === "buy" && firstCoin !== undefined && !firstCoin.crux;
-  const planEligible = deskEligible && firstCoin!.chain !== "robinhood";
+  // Plans (take profit / stop loss armed on the server) run on Solana, Base and BNB Chain only.
+  const planEligible = deskEligible && firstCoin!.chain !== "robinhood" && firstCoin!.chain !== "elysium";
   const buyUsd = first.kind === "buy" ? first.usd : 0;
   const [planChoice, setPlanChoice] = useState<PlanChoice>("balanced");
   const desk = useDeskCheck(deskEligible ? firstCoin!.chain : null, deskEligible ? firstCoin!.address : null, buyUsd, deskEligible);
@@ -1080,11 +1083,11 @@ function PlanCard({
   // The buy landed: hand its plan to the server once, with what actually filled.
   const firstOutcome = outcomes[0];
   useEffect(() => {
-    if (!planEligible || (planChoice === "none" && !coachOn) || !firstOutcome?.ok || planSent.current || !firstCoin || firstCoin.chain === "robinhood") return;
+    if (!planEligible || (planChoice === "none" && !coachOn) || !firstOutcome?.ok || planSent.current || !firstCoin || firstCoin.chain === "robinhood" || firstCoin.chain === "elysium") return;
     planSent.current = true;
     const entryTx = firstOutcome.entryTx;
     const preset = planChoice;
-    const coin = { ...firstCoin, chain: firstCoin.chain };
+    const coin = { ...firstCoin, chain: firstCoin.chain as Exclude<typeof firstCoin.chain, "robinhood" | "elysium"> };
     Promise.resolve()
       .then(() => {
         if (!entryTx) throw new Error("I couldn't find the buy's transaction.");
@@ -1418,7 +1421,7 @@ function ScanCard({
         const t = Date.now();
         let hit: FoundCoin | null = null;
         // Every chain's list asked at once (each was asked only after the last one answered); still checked in order.
-        const evmNet = (chain: string) => (chain === "bnb" ? "bsc" : chain === "robinhood" ? "robinhood" : "base") as "bsc" | "base" | "robinhood";
+        const evmNet = (chain: string) => (chain === "bnb" ? "bsc" : chain === "robinhood" ? "robinhood" : chain === "elysium" ? "elysium" : "base") as "bsc" | "base" | "robinhood" | "elysium";
         const solList = rule.chains.includes("solana") ? scanSolana() : null;
         const evmLists = new Map(rule.chains.filter((c) => c !== "solana").map((c) => [c, scanEvmCoins(evmNet(c)).catch(() => [])] as const));
         for (const chain of rule.chains) {
@@ -1646,7 +1649,7 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
     return () => clearInterval(t);
   }, []);
   if (!scan) return <p className="mt-3 font-mono text-[12.5px] text-signal">Handing the scan to Crux…</p>;
-  const chainWord = (c: string) => (c === "solana" ? "Solana" : c === "bnb" ? "BNB Chain" : c === "robinhood" ? "Robinhood Chain" : "Base");
+  const chainWord = (c: string) => (c === "solana" ? "Solana" : c === "bnb" ? "BNB Chain" : c === "robinhood" ? "Robinhood Chain" : c === "elysium" ? "Elysium" : "Base");
   const page = scan.coin ? coinHref(scan.coin) : null;
   switch (scan.status) {
     case "watching":
@@ -2081,7 +2084,7 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
         if (warn.length) return say({ text: `It bought ${f.symbol || "a coin"}, but I skipped it: ${warn[0].toLowerCase()}.`, tone: "skip" });
         coin = { chain, address, symbol: f.symbol, name: f.name, price: f.price, liquidity: f.liquidity };
       } else {
-        const network = chain === "bnb" ? "bsc" : chain === "robinhood" ? "robinhood" : "base";
+        const network = chain === "bnb" ? "bsc" : chain === "robinhood" ? "robinhood" : chain === "elysium" ? "elysium" : "base";
         const f = await bnbCoin(address, network).catch(() => null);
         if (!live) return;
         if (f && CASH_SYMBOL.test(f.symbol)) return;
@@ -2517,7 +2520,7 @@ async function placeOrder(
   sellUnits: () => Promise<bigint | "all">,
   opts: { slippageBps?: number; afterDip?: string | null; entry?: number },
 ): Promise<Outcome> {
-  const chain = c.chain === "bnb" ? "bsc" : c.chain === "base" ? "base" : c.chain === "robinhood" ? "robinhood" : "solana";
+  const chain = c.chain === "bnb" ? "bsc" : c.chain === "base" ? "base" : c.chain === "robinhood" ? "robinhood" : c.chain === "elysium" ? "elysium" : "solana";
   const price = c.price ?? 0;
   const cashUnits = (usd: number) => (c.chain === "bnb" ? BigInt(Math.round(usd * 1e6)) * BigInt(1_000_000_000_000) : BigInt(Math.round(usd * 1e6)));
   const base = { chain, coin: c.address, symbol: c.symbol, slippageBps: opts.slippageBps } as const;
@@ -2632,7 +2635,7 @@ function SolanaRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps,
 
 function WalletRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps, afterDip, fromEntry }: RunnerProps) {
   const slip = slippageBps ?? SLIPPAGE_BPS;
-  const chain = coin.chain === "bnb" ? "bnb" : coin.chain === "robinhood" ? "robinhood" : "base";
+  const chain = coin.chain === "bnb" ? "bnb" : coin.chain === "robinhood" ? "robinhood" : coin.chain === "elysium" ? "elysium" : "base";
   const t = useWalletTrading(chain, coin.address);
   const pnl = usePnlNow(coin, t.holdings?.coin?.decimals ?? undefined);
   const cash = useCashMove();
@@ -2650,7 +2653,7 @@ function WalletRunner({ step, coin, go, onDone, wantEntry, deskUsd, slippageBps,
     if (step.kind === "buy") prepare("buy", cashUnits, slip);
   }, [prepare, step.kind, cashUnits, slip]);
 
-  const scan = chain === "bnb" ? "https://bscscan.com/tx/" : chain === "robinhood" ? "https://robinhoodchain.blockscout.com/tx/" : "https://basescan.org/tx/";
+  const scan = walletChainInfo(chain).explorer;
   const outcome = (r: Awaited<ReturnType<typeof t.buy>>): Outcome => {
     if (!r) return { ok: false, text: "Still loading this coin. Try again in a moment." };
     if (r.kind === "error") return { ok: false, text: r.message };

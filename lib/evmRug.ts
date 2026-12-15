@@ -4,7 +4,7 @@ import { creatorSoldOut, washShare, type RugFacts } from "@/lib/rugSigns";
 import type { LaunchHistory } from "@/lib/launchHistory";
 import type { DexPair } from "@/lib/solanaCoins";
 
-type EvmNet = "bsc" | "base" | "robinhood";
+type EvmNet = "bsc" | "base" | "robinhood" | "elysium";
 
 /** A launchpad's curve (four.meme, flap.sh), not a pool: a coin moves off it when it graduates. */
 const isCurve = (p: Pick<DexPair, "dexId">) => p.dexId === "fourmeme" || p.dexId === "flapsh" || p.dexId === "pumpfun";

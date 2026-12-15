@@ -45,12 +45,13 @@ export const BASE_MAJORS = [
 ];
 
 /** An EVM chain the terminal lists coins for: BNB Chain ("bsc"), Base or Robinhood Chain. */
-export type EvmNetwork = "bsc" | "base" | "robinhood";
+export type EvmNetwork = "bsc" | "base" | "robinhood" | "elysium";
 /** Wrapped gas coins, stablecoins and wrapped BTC on the base side are a new pool, not a new coin. */
 const NOT_A_COIN: Record<EvmNetwork, RegExp> = {
   bsc: /^(WBNB|USDT|USDC|BUSD|FDUSD|ETH|BTCB)$/i,
   base: /^(WETH|ETH|USDC|USDbC|USDT|DAI|EURC|cbBTC|cbETH|wstETH|weETH)$/i,
   robinhood: /^(WETH|ETH|USDG|USDC|USDT|BTC|WBTC|cbBTC|cbETH)$/i,
+  elysium: /^(WHYPE|HYPE|kHYPE|stHYPE|USDC|USDT0|USDe|USDH|UBTC|UETH)$/i,
 };
 
 /** Other chains' big coins bridged in (SOL on Base, ZEC on BNB…): Top material, never "trending". */
@@ -337,11 +338,13 @@ export async function scanEvmCoins(network: EvmNetwork): Promise<ScanPool[]> {
 
 /** Robinhood Chain's explorer (Blockscout; the one viem lists). */
 export const ROBINHOOD_EXPLORER = "https://robinhoodchain.blockscout.com";
+/** Elysium's explorer (Kinetiq's Blockscout). */
+export const ELYSIUM_EXPLORER = "https://elysium.kinetiq.xyz";
 /** Where a transaction or wallet opens, per chain. */
 export const explorer = (network: ChartNetwork) => {
   if (network === "solana")
     return { tx: (h: string) => `https://solscan.io/tx/${h}`, account: (a: string) => `https://solscan.io/account/${a}`, token: (a: string) => `https://solscan.io/token/${a}` };
-  const host = network === "base" ? "https://basescan.org" : network === "robinhood" ? ROBINHOOD_EXPLORER : "https://bscscan.com";
+  const host = network === "base" ? "https://basescan.org" : network === "robinhood" ? ROBINHOOD_EXPLORER : network === "elysium" ? ELYSIUM_EXPLORER : "https://bscscan.com";
   return { tx: (h: string) => `${host}/tx/${h}`, account: (a: string) => `${host}/address/${a}`, token: (a: string) => `${host}/token/${a}` };
 };
 

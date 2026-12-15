@@ -11,12 +11,13 @@ import { describeOther } from "@/lib/otherMoney";
 import { serverHealth } from "@/lib/serverHealth";
 import { AddMoneyButton } from "@/components/account/AddMoney";
 
-type PayChain = "base" | "bnb" | "robinhood";
+type PayChain = "base" | "bnb" | "robinhood" | "elysium";
 type Binding = { wallet: Address | null; pending: { wallet: Address; eta: number } | null };
 const ARRIVE: Record<PayChain, { label: string; coin: string }> = {
   base: { label: "Base", coin: "USDC" },
   bnb: { label: "BNB Chain", coin: "USDT" },
   robinhood: { label: "Robinhood Chain", coin: "USDG" },
+  elysium: { label: "Elysium", coin: "USDC" },
 };
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 const dollars = (usd6: bigint) => (Number(usd6) / 1e6).toFixed(2);
@@ -64,7 +65,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
   if (health.data !== true || !crux.loggedIn) return null;
   const bound = binding.data?.wallet ?? null;
   const pending = binding.data?.pending ?? null;
-  const chains: PayChain[] = ["base", "bnb", ...(one.perChain.robinhood !== undefined ? (["robinhood"] as const) : [])];
+  const chains: PayChain[] = ["base", "bnb", ...(one.perChain.robinhood !== undefined ? (["robinhood"] as const) : []), ...(one.perChain.elysium !== undefined ? (["elysium"] as const) : [])];
   // What can leave: each chain's cash that Relay will carry (the arrival chain's own cash always can).
   const per = Object.entries(one.perChain) as [string, bigint | null | undefined][];
   const movable = per.reduce((s, [c, v]) => s + (v && (c === to || v >= MIN_LEG) ? v : BigInt(0)), BigInt(0));
@@ -82,7 +83,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
     try {
       setNotice(await f());
       await binding.refetch();
-      await queryClient.invalidateQueries({ predicate: (q) => typeof q.queryKey[0] === "string" && /^crux-(solana|bnb|base|robinhood)-holdings$/.test(q.queryKey[0] as string) });
+      await queryClient.invalidateQueries({ predicate: (q) => typeof q.queryKey[0] === "string" && /^crux-(solana|bnb|base|robinhood|elysium)-holdings$/.test(q.queryKey[0] as string) });
     } catch (e) {
       setError((e as Error).message.split("\n")[0]);
     } finally {

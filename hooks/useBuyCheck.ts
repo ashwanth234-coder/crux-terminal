@@ -73,7 +73,7 @@ export async function cruxV4Facts(coin: string): Promise<{ address: string; name
   }
 }
 
-export type CheckChain = "solana" | "base" | "bnb" | "robinhood";
+export type CheckChain = "solana" | "base" | "bnb" | "robinhood" | "elysium";
 
 /**
  * A coin's biggest holders (lib/holderMap): Solana from Crux's server, BNB Chain and Base from GoPlus. Null when they
@@ -82,6 +82,8 @@ export type CheckChain = "solana" | "base" | "bnb" | "robinhood";
 export async function holdersOf(chain: CheckChain, coin: string): Promise<MapHolder[] | null> {
   try {
     if (chain === "solana") return (await relay<{ holders: MapHolder[] }>("/v1/solana/holders", { mint: coin })).holders;
+    // No holder scanner covers Elysium yet (GoPlus doesn't, 2026-12-15).
+    if (chain === "elysium") return null;
     const s = (await evmSafety(chain === "bnb" ? "bsc" : chain, [coin]))[coin.toLowerCase()];
     return s?.top ?? null;
   } catch {
@@ -128,6 +130,14 @@ export async function buyCheckOf(chain: CheckChain, coin: string): Promise<BuyCh
   }
   // Crux's own V4 coins: nothing for an outside scanner to find (and it may not have looked yet: the first minutes).
   if (chain === "base" && (await isCruxV4Coin(coin))) return { blocks: [], warnings: [], checked: true };
+  // Elysium: no code scanner covers it yet (GoPlus doesn't, 2026-12-15). Its rug signs from its trades still count;
+  // the rest is said plainly as "couldn't check", for the buyer to accept or not.
+  if (chain === "elysium") {
+    const facts = await evmRugFacts("elysium", coin).catch(() => null);
+    const signs = facts ? rugSigns(facts) : [];
+    const none = classify(null);
+    return { ...none, warnings: [...signs, ...none.warnings], ...(signs.length ? { rug: signs } : {}) };
+  }
   const net = chain === "bnb" ? "bsc" : chain;
   const [all, facts] = await Promise.all([evmSafety(net, [coin]).catch(() => ({}) as Record<string, null>), evmRugFacts(net, coin).catch(() => null)]);
   const s = all[coin.toLowerCase()];

@@ -30,12 +30,12 @@ export function warnings(c: FreshCoin): string[] {
  * money in the pool, holders, the last five minutes' buys and sells, and the warning signs). The left side of the
  * "barbell": fast, small, risky; pair it with the creator-sell alert on the coin's page.
  */
-type Chain = "all" | "sol" | "bnb" | "base" | "rh";
+type Chain = "all" | "sol" | "bnb" | "base" | "rh" | "ely";
 /** A Crux launch on Base, as /api/launches lists it (lib/launchFeed.ts). */
 type FeedRow = { version: number; auctionId: number; token: string; name: string; symbol: string; startTime: number; raised: string; totalSupply: string; priceUsd?: number; creatorVestingDays: number; metadata: { image: string | null } };
 type Row = {
   key: string;
-  chain: "sol" | "bnb" | "base" | "rh";
+  chain: "sol" | "bnb" | "base" | "rh" | "ely";
   href: string;
   symbol: string;
   name: string;
@@ -56,6 +56,7 @@ export function TrenchesTable() {
   // GeckoTerminal allows ~30 reads a minute per visitor: two pages every 20 s.
   const bnb = useQuery({ queryKey: ["bnb-fresh"], queryFn: () => freshBnbCoins(), refetchInterval: 20_000, staleTime: 10_000, enabled: chain === "all" || chain === "bnb" });
   const rhFresh = useQuery({ queryKey: ["robinhood-fresh"], queryFn: () => freshEvmCoins("robinhood"), refetchInterval: 20_000, staleTime: 10_000, enabled: chain === "all" || chain === "rh" });
+  const elyFresh = useQuery({ queryKey: ["elysium-fresh"], queryFn: () => freshEvmCoins("elysium"), refetchInterval: 20_000, staleTime: 10_000, enabled: chain === "all" || chain === "ely" });
   const baseFresh = useQuery({ queryKey: ["base-fresh"], queryFn: () => freshEvmCoins("base"), refetchInterval: 20_000, staleTime: 10_000, enabled: chain === "all" || chain === "base" });
   // Base: Crux's own launches too (the same cached list as search and the terminal's rail).
   const base = useQuery({
@@ -160,9 +161,25 @@ export function TrenchesTable() {
     holders: rhSafe.data?.[c.address.toLowerCase()]?.holders,
     warnings: rhSafe.data?.[c.address.toLowerCase()]?.warnings ?? null,
   }));
-  const pick = { all: [...solRows, ...bnbRows, ...allBase, ...rhRows], sol: solRows, bnb: bnbRows, base: allBase, rh: rhRows }[chain];
+  // Elysium: no code scanner covers it yet, so its coins show "couldn't check" (warnings null), never a clean bill.
+  const elyRows: Row[] = (elyFresh.data ?? []).map((c) => ({
+    key: `ely:${c.address.toLowerCase()}`,
+    chain: "ely",
+    href: `/ely/${c.address}`,
+    symbol: c.symbol,
+    name: c.name,
+    icon: c.icon,
+    createdAt: c.createdAt,
+    mcap: c.mcap,
+    liquidity: c.liquidity,
+    buys5m: c.buys5m,
+    sells5m: c.sells5m,
+    holders: undefined,
+    warnings: null,
+  }));
+  const pick = { all: [...solRows, ...bnbRows, ...allBase, ...rhRows, ...elyRows], sol: solRows, bnb: bnbRows, base: allBase, rh: rhRows, ely: elyRows }[chain];
   const rows = [...pick].sort((a, b) => b.createdAt - a.createdAt);
-  const loading = ((chain === "all" || chain === "sol") && sol.isLoading) || ((chain === "all" || chain === "bnb") && bnb.isLoading) || ((chain === "all" || chain === "base") && (base.isLoading || baseFresh.isLoading)) || ((chain === "all" || chain === "rh") && rhFresh.isLoading);
+  const loading = ((chain === "all" || chain === "sol") && sol.isLoading) || ((chain === "all" || chain === "bnb") && bnb.isLoading) || ((chain === "all" || chain === "base") && (base.isLoading || baseFresh.isLoading)) || ((chain === "all" || chain === "rh") && rhFresh.isLoading) || ((chain === "all" || chain === "ely") && elyFresh.isLoading);
   const q = { isLoading: loading && rows.length === 0 };
   const chips: [Chain, string][] = [
     ["all", "All"],
@@ -170,6 +187,7 @@ export function TrenchesTable() {
     ["bnb", "BNB Chain"],
     ["base", "Base"],
     ["rh", "Robinhood"],
+    ["ely", "Elysium"],
   ];
   return (
     <>
@@ -224,7 +242,7 @@ export function TrenchesTable() {
                     <span className="min-w-0">
                       <span className="text-chrome">${c.symbol}</span> <span className="text-dim">{c.name.slice(0, 22)}</span>
                     </span>
-                    <span className="rounded-[3px] border border-line-2 px-1 py-px font-mono text-[9px] uppercase tracking-[0.1em] text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : "BASE"}</span>
+                    <span className="rounded-[3px] border border-line-2 px-1 py-px font-mono text-[9px] uppercase tracking-[0.1em] text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : c.chain === "ely" ? "ELY" : "BASE"}</span>
                   </Link>
                 </td>
                 <td className="px-3 py-2.5 text-right font-mono text-muted">{age(c.createdAt)}</td>

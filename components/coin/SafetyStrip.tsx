@@ -14,7 +14,7 @@ import type { CoinTrade } from "@/lib/coinMarket";
 import type { LaunchHistory } from "@/lib/launchHistory";
 import type { ChartNetwork } from "@/lib/solanaCoins";
 
-const CHECK: Record<ChartNetwork, CheckChain> = { solana: "solana", bsc: "bnb", base: "base", robinhood: "robinhood" };
+const CHECK: Record<ChartNetwork, CheckChain> = { solana: "solana", bsc: "bnb", base: "base", robinhood: "robinhood", elysium: "elysium" };
 
 /** The dev's share and whether the pool's money is locked, from the free sources the buy check already reads. */
 function useOwnership(network: ChartNetwork, token: string) {
@@ -29,6 +29,7 @@ function useOwnership(network: ChartNetwork, token: string) {
         return { devPct: f?.creatorPct, liquidity, rug: f ? { organicPct: f.organicPct, volume1h: f.volume1h, createdAt: f.createdAt, graduatedAt: f.graduatedAt } : undefined };
       }
       if (network === "base" && (await isCruxV4Coin(token))) return { liquidity: { kind: "locked", why: "Crux launch: its pool money is locked forever" } };
+      if (network === "elysium") return {}; // no scanner covers Elysium yet
       const s = (await evmSafety(network, [token]))[token.toLowerCase()];
       // Before anyone has bought, the creator "holds 100%": not a sign of anything.
       return { devPct: s && (s.holders ?? 0) >= 2 ? s.creatorPct : undefined, liquidity: s?.lpLockedPct !== undefined ? { kind: "pct", pct: s.lpLockedPct } : undefined };

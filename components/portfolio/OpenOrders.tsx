@@ -9,10 +9,10 @@ import { bnbCoin } from "@/lib/bnbCoins";
 import { fmtCompact, solanaCoins } from "@/lib/solanaCoins";
 
 const KIND: Record<CoinOrderView["kind"], string> = { dip: "Buy the dip", rise: "Buy on the way up", takeProfit: "Take profit", stopLoss: "Stop loss", trailing: "Trailing stop", timed: "Timed sell" };
-const CHAIN: Record<CoinOrderView["chain"], string> = { solana: "Solana", bsc: "BNB Chain", base: "Base", robinhood: "Robinhood Chain" };
-const PAGE: Record<CoinOrderView["chain"], string> = { solana: "sol", bsc: "bnb", base: "base", robinhood: "rh" };
+const CHAIN: Record<CoinOrderView["chain"], string> = { solana: "Solana", bsc: "BNB Chain", base: "Base", robinhood: "Robinhood Chain", elysium: "Elysium" };
+const PAGE: Record<CoinOrderView["chain"], string> = { solana: "sol", bsc: "bnb", base: "base", robinhood: "rh", elysium: "ely" };
 /** The cash an order buys with, in its smallest units (Solana, Base, Robinhood Chain: USDC; BNB Chain: BNB-side 18). */
-const CASH_DECIMALS: Record<CoinOrderView["chain"], number> = { solana: 6, bsc: 18, base: 6, robinhood: 6 };
+const CASH_DECIMALS: Record<CoinOrderView["chain"], number> = { solana: 6, bsc: 18, base: 6, robinhood: 6, elysium: 6 };
 const isBuy = (o: CoinOrderView) => o.kind === "dip" || o.kind === "rise";
 const live = (o: CoinOrderView) => o.status === "open" || o.status === "waiting" || o.status === "firing";
 

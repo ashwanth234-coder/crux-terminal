@@ -14,8 +14,8 @@ import { useCoinOrders } from "@/hooks/useCoinOrders";
 import { ExitTrackBar, exitsOf } from "@/components/portfolio/ExitTrackBar";
 import { holdingsOf, NOT_COPIED } from "@/lib/walletCopy";
 
-const CHAIN: Record<Position["chain"], string> = { solana: "Solana", base: "Base", bsc: "BNB Chain", robinhood: "Robinhood Chain" };
-const pageOf = (chain: Position["chain"], coin: string) => (chain === "solana" ? `/sol/${coin}` : chain === "base" ? `/base/${coin}` : chain === "robinhood" ? `/rh/${coin}` : `/bnb/${coin}`);
+const CHAIN: Record<Position["chain"], string> = { solana: "Solana", base: "Base", bsc: "BNB Chain", robinhood: "Robinhood Chain", elysium: "Elysium" };
+const pageOf = (chain: Position["chain"], coin: string) => (chain === "solana" ? `/sol/${coin}` : chain === "base" ? `/base/${coin}` : chain === "robinhood" ? `/rh/${coin}` : chain === "elysium" ? `/ely/${coin}` : `/bnb/${coin}`);
 const usd = (n: number) => (n >= 1 ? `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : `$${n.toFixed(n >= 0.01 ? 2 : 4)}`);
 
 /** One coin held. `marketCash`: the cash in its market (Solana coins); `boughtAt`: when Crux last recorded a trade in it. */

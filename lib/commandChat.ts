@@ -171,7 +171,7 @@ export const BUY_SIZES = [5, 10, 25];
 
 const ADDRESS = /^(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/;
 const VERBS = /\b(buy|ape|get|purchase|grab|sell|dump|exit|close|take|tp|stop|sl|trail|trailing|scan|watch|hunt|find|snipe|wait)\b/i;
-const CHAIN_WORDS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb", robinhood: "robinhood", rh: "robinhood" };
+const CHAIN_WORDS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb", robinhood: "robinhood", rh: "robinhood", elysium: "elysium", ely: "elysium" };
 
 const num = (s: string) => Number(s.replace(/,/g, ""));
 const scaled = (n: string, unit?: string) => num(n) * (unit?.toLowerCase() === "m" ? 1_000_000 : unit?.toLowerCase() === "k" ? 1_000 : 1);
@@ -940,7 +940,7 @@ export const moneyShort = (n: number) => (n >= 1_000_000 ? `$${+(n / 1_000_000).
 /** "1 hour", "30 minutes", "1.5 hours". */
 const span = (minutes: number) => (minutes >= 60 ? `${+(minutes / 60).toFixed(2)} hour${minutes === 60 ? "" : "s"}` : `${Math.round(minutes)} minutes`);
 
-const CHAIN_WORDS_PLAIN: Record<CommandChain, string> = { solana: "Solana", base: "Base", bnb: "BNB Chain", robinhood: "Robinhood Chain" };
+const CHAIN_WORDS_PLAIN: Record<CommandChain, string> = { solana: "Solana", base: "Base", bnb: "BNB Chain", robinhood: "Robinhood Chain", elysium: "Elysium" };
 const chainList = (cs: CommandChain[]) => {
   const n = cs.map((c) => CHAIN_WORDS_PLAIN[c]);
   return n.length <= 1 ? (n[0] ?? "") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`;

@@ -16,7 +16,7 @@ export type Deslanged = {
   notYet?: string;
 };
 
-const CHAINS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb", robinhood: "robinhood", rh: "robinhood" };
+const CHAINS: Record<string, CommandChain> = { base: "base", solana: "solana", sol: "solana", bnb: "bnb", bsc: "bnb", robinhood: "robinhood", rh: "robinhood", elysium: "elysium", ely: "elysium" };
 const AMOUNT = String.raw`\$?\s?(\d[\d,]*(?:\.\d+)?)\s*(?:usd[ct]?|dollars?|bucks)?`;
 /** Whole-message rewrites, tried in order; the first that matches wins. */
 const WHOLE: [RegExp, (m: RegExpMatchArray) => string][] = [
@@ -81,7 +81,7 @@ export function deslang(raw: string): Deslanged {
   if (/\bbreak[- ]?even\b|\b(?:sl|stop(?:\s+loss)?)\s+(?:to|at)\s+be\b/i.test(s)) return { text: s, notYet: "A stop at your buy price (breakeven) isn't ready yet. A stop loss a set % under it works: “stop loss 10% on BONK”." };
   // Bare "take initials" / "pull my initials out" (the coin is the one being talked about: the chat fills it in).
   if (/^(?:take|pull|get)\s+(?:out\s+)?(?:my\s+)?initials?(?:\s+out)?\??$/i.test(s)) return { text: s, initials: { coin: "" } };
-  const init = s.match(/^(?:take|pull|get)\s+(?:out\s+)?(?:my\s+)?initials?\s+(?:on|from|out\s+of|of|in)\s+\$?([A-Za-z0-9]+)(?:\s+on\s+(base|solana|sol|bnb|bsc|robinhood|rh))?\??$/i);
+  const init = s.match(/^(?:take|pull|get)\s+(?:out\s+)?(?:my\s+)?initials?\s+(?:on|from|out\s+of|of|in)\s+\$?([A-Za-z0-9]+)(?:\s+on\s+(base|solana|sol|bnb|bsc|robinhood|rh|elysium|ely))?\??$/i);
   if (init) return { text: s, initials: { coin: init[1], ...(init[2] ? { chain: CHAINS[init[2].toLowerCase()] } : {}) } };
   let text = s;
   for (const [re, to] of WHOLE) {

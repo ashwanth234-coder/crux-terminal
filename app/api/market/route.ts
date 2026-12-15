@@ -15,8 +15,8 @@ export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
   const network = q.get("network");
   const kind = q.get("kind");
-  if ((network !== "bsc" && network !== "base" && network !== "robinhood") || (kind !== "new" && kind !== "trending" && kind !== "scan")) {
-    return Response.json({ error: "network must be bsc, base or robinhood, kind new, trending or scan" }, { status: 400 });
+  if ((network !== "bsc" && network !== "base" && network !== "robinhood" && network !== "elysium") || (kind !== "new" && kind !== "trending" && kind !== "scan")) {
+    return Response.json({ error: "network must be bsc, base, robinhood or elysium, kind new, trending or scan" }, { status: 400 });
   }
   const key = `${network}:${kind}`;
   let coins: unknown[] = [];

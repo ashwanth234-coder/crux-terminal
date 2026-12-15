@@ -191,7 +191,7 @@ export function useSolanaTrading(mint: string | null) {
 
 /**
  * The one balance. On Base mainnet (Option A): the cash in the login's own wallets on every chain (Base USDC, Solana
- * USDC, BNB Chain USDT, Robinhood Chain USDG), added together: what trades, orders, the Desk and launches can spend.
+ * USDC, BNB Chain USDT, Robinhood Chain USDG, Elysium USDC), added together: what trades, orders, the Desk and launches can spend.
  * The Protected Savings Vault (the Crux account on Base) is NOT in it: its money only trades on its own path or goes to
  * the bound wallet (founder 2026-12-02: "so overall cash is .48? update it accordingly"), so it's reported apart as
  * `account`. On Base Sepolia the vault holds test USDC and the wallets real money: never added either way.
@@ -202,7 +202,7 @@ export function useOneBalance(): {
   solana: bigint | null;
   testnet: boolean;
   /** Robinhood Chain is in only once its trading is on (a chain the moves can't reach yet would hold the rest up). */
-  perChain: { base: bigint | null; solana: bigint | null; bnb: bigint | null; robinhood?: bigint | null };
+  perChain: { base: bigint | null; solana: bigint | null; bnb: bigint | null; robinhood?: bigint | null; elysium?: bigint | null };
   total: bigint | null;
   /** SOL / ETH / BNB the login sent that isn't cash: shown beside the balance so it never reads as a silent $0. */
   other: OtherCoin[];
@@ -213,26 +213,31 @@ export function useOneBalance(): {
   const baseWallet = useWalletTrading("base", null).holdings;
   const rhOn = useChainLive("robinhoodTrading") === true;
   const rhWallet = useWalletTrading("robinhood", null).holdings;
+  // Elysium (2026-12-15) likewise: in once its trading is on.
+  const elyOn = useChainLive("elysiumTrading") === true;
+  const elyWallet = useWalletTrading("elysium", null).holdings;
   const testnet = TESTNET.testnet === true;
   // BNB Chain's USDT counts 18 decimals: scaled to 6.
   const bnb6 = bnb ? bnb.cash / BigInt(1e12) : null;
   const base6 = !testnet && baseWallet ? baseWallet.cash : null;
   // Robinhood Chain's USDG counts 6 decimals.
   const rh6 = !testnet && rhOn ? (rhWallet?.cash ?? null) : null;
+  // Elysium's USDC counts 6 decimals.
+  const ely6 = !testnet && elyOn ? (elyWallet?.cash ?? null) : null;
   const sol6 = holdings?.usdc ?? null;
   // Only asked for when a wallet holds some gas coin worth valuing.
-  const anyNative = !!(holdings?.sol || baseWallet?.bnb || bnb?.bnb || rhWallet?.bnb);
+  const anyNative = !!(holdings?.sol || baseWallet?.bnb || bnb?.bnb || rhWallet?.bnb || elyWallet?.bnb);
   const prices = useNativePrices(!testnet && anyNative);
   // The real cash outside the vault (6 decimals).
-  const real = holdings || bnb || base6 !== null ? (sol6 ?? BigInt(0)) + (bnb6 ?? BigInt(0)) + (base6 ?? BigInt(0)) + (rh6 ?? BigInt(0)) : null;
+  const real = holdings || bnb || base6 !== null ? (sol6 ?? BigInt(0)) + (bnb6 ?? BigInt(0)) + (base6 ?? BigInt(0)) + (rh6 ?? BigInt(0)) + (ely6 ?? BigInt(0)) : null;
   return {
     account: crux.usdc,
     solana: real,
     testnet,
-    perChain: { base: base6, solana: sol6, bnb: bnb6, ...(rhOn && !testnet ? { robinhood: rh6 } : {}) },
+    perChain: { base: base6, solana: sol6, bnb: bnb6, ...(rhOn && !testnet ? { robinhood: rh6 } : {}), ...(elyOn && !testnet ? { elysium: ely6 } : {}) },
     // Spendable cash only (the vault is `account`, apart).
     total: testnet ? null : real,
-    other: testnet ? [] : otherMoney({ sol: holdings?.sol, baseEth: baseWallet?.bnb, bnb: bnb?.bnb, rhEth: rhOn ? rhWallet?.bnb : null }, prices ?? {}),
+    other: testnet ? [] : otherMoney({ sol: holdings?.sol, baseEth: baseWallet?.bnb, bnb: bnb?.bnb, rhEth: rhOn ? rhWallet?.bnb : null, hype: elyOn ? elyWallet?.bnb : null }, prices ?? {}),
   };
 }
 
@@ -244,7 +249,7 @@ function useNativePrices(enabled: boolean): NativePrices | undefined {
     staleTime: 300_000,
     refetchInterval: 300_000,
     queryFn: async (): Promise<NativePrices> => {
-      const g = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=solana,ethereum,binancecoin&vs_currencies=usd")
+      const g = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=solana,ethereum,binancecoin,hyperliquid&vs_currencies=usd")
         .then((r) => (r.ok ? (r.json() as Promise<Record<string, { usd?: number }>>) : null))
         .catch(() => null);
       let sol = g?.solana?.usd;
@@ -254,7 +259,7 @@ function useNativePrices(enabled: boolean): NativePrices | undefined {
           .catch(() => null);
         sol = j?.So11111111111111111111111111111111111111112?.usdPrice;
       }
-      return { sol, eth: g?.ethereum?.usd, bnb: g?.binancecoin?.usd };
+      return { sol, eth: g?.ethereum?.usd, bnb: g?.binancecoin?.usd, hype: g?.hyperliquid?.usd };
     },
   }).data;
 }

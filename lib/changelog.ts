@@ -7,6 +7,14 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-15",
+    title: "Elysium coins",
+    items: [
+      "Coins on Elysium, the Hyperliquid chain, have their own pages on Crux: a live chart and every trade as it happens, including its launchpad coins.",
+      "Search, the Trenches and Crux Desk find Elysium coins (say \"on elysium\"). Buying and selling them from your one balance opens soon.",
+    ],
+  },
+  {
+    date: "2026-12-15",
     title: "Contract source code on GitHub",
     items: [
       "The source code of every Crux contract on Base, with more than 750 tests, is public on GitHub, linked in the footer and on the safety page.",

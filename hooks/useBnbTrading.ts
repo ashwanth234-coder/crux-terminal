@@ -11,13 +11,15 @@ import { serverHealth } from "@/lib/serverHealth";
 export type BnbHoldings = { wallet: string; bnb: bigint; usdt: bigint; cash: bigint; cashDecimals: number; coin: { amount: bigint; decimals: number } | null };
 
 /** A chain the login's own wallet trades on through the relay (Option A: Base joins BNB Chain; Robinhood Chain 2026-12-02). */
-export type WalletChain = "bnb" | "base" | "robinhood";
-type Health = "bnbTrading" | "baseTrading" | "robinhoodTrading";
+export type WalletChain = "bnb" | "base" | "robinhood" | "elysium";
+type Health = "bnbTrading" | "baseTrading" | "robinhoodTrading" | "elysiumTrading";
 const CHAINS: Record<WalletChain, { path: string; name: string; health: Health; decimals: number; explorer: string }> = {
   bnb: { path: "/v1/bnb", name: "BNB Chain", health: "bnbTrading", decimals: 18, explorer: "https://bscscan.com/tx/" },
   base: { path: "/v1/base", name: "Base", health: "baseTrading", decimals: 6, explorer: "https://basescan.org/tx/" },
   // Cash is USDG (Global Dollar, 6 decimals); gas ETH, paid by Crux.
   robinhood: { path: "/v1/robinhood", name: "Robinhood Chain", health: "robinhoodTrading", decimals: 6, explorer: "https://robinhoodchain.blockscout.com/tx/" },
+  // Elysium (Kinetiq's Hyperliquid chain, 2026-12-15): cash USDC (6 decimals); gas HYPE, paid by Crux.
+  elysium: { path: "/v1/elysium", name: "Elysium", health: "elysiumTrading", decimals: 6, explorer: "https://elysium.kinetiq.xyz/tx/" },
 };
 export const walletChainInfo = (c: WalletChain) => CHAINS[c];
 

@@ -9,7 +9,7 @@ import { useCruxAccount } from "@/hooks/useCruxAccount";
 export type CoinOrderKind = "dip" | "rise" | "takeProfit" | "stopLoss" | "trailing" | "timed";
 export type CoinOrderView = {
   id: string;
-  chain: "solana" | "bsc" | "base" | "robinhood";
+  chain: "solana" | "bsc" | "base" | "robinhood" | "elysium";
   coin: string;
   symbol: string;
   kind: CoinOrderKind;
@@ -31,7 +31,7 @@ export type CoinOrderView = {
 };
 
 export type PlaceCoinOrder = {
-  chain: "solana" | "bsc" | "base" | "robinhood";
+  chain: "solana" | "bsc" | "base" | "robinhood" | "elysium";
   coin: string;
   symbol: string;
   kind: CoinOrderKind;

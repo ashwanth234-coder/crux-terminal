@@ -30,7 +30,7 @@ type Pair = {
 };
 
 /** DexScreener's name for an EVM chain the terminal trades on. */
-type DexChain = "bsc" | "base" | "robinhood";
+type DexChain = "bsc" | "base" | "robinhood" | "elysium";
 /** The deepest pair of each coin on one chain (DexScreener's "bsc", "base" or "robinhood"), as a coin. */
 function coinsOf(pairs: Pair[], chainId: DexChain = "bsc"): BnbCoin[] {
   const best = new Map<string, Pair>();
@@ -72,7 +72,7 @@ export async function coinsByAddress(address: string): Promise<{ chain: DexChain
   if (!r.ok) throw new Error(`coin lookup ${r.status}`);
   const pairs = ((await r.json()) as { pairs?: Pair[] }).pairs ?? [];
   const out: { chain: DexChain; coin: BnbCoin }[] = [];
-  for (const chain of ["base", "bsc", "robinhood"] as const) {
+  for (const chain of ["base", "bsc", "robinhood", "elysium"] as const) {
     const hit = coinsOf(pairs, chain).find((c) => c.address.toLowerCase() === address.toLowerCase());
     if (hit) out.push({ chain, coin: hit });
   }
@@ -89,15 +89,16 @@ export async function bnbCoin(address: string, chainId: DexChain = "bsc"): Promi
 
 /**
  * Which chain a pasted 0x address trades on: "bnb" when DexScreener has it on BNB Chain and not on Base,
- * "robinhood" when only Robinhood Chain has it, else "base" (Crux launches and Base coins open on /token/, as before).
+ * "robinhood" when only Robinhood Chain has it, "elysium" when only Elysium does, else "base" (Crux launches and Base coins open on /token/, as before).
  */
-export async function chainOf0x(address: string): Promise<"bnb" | "base" | "robinhood"> {
+export async function chainOf0x(address: string): Promise<"bnb" | "base" | "robinhood" | "elysium"> {
   try {
     const r = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${address}`);
     const pairs = (((await r.json()) as { pairs?: Pair[] }).pairs ?? []).filter((p) => p.baseToken.address.toLowerCase() === address.toLowerCase());
     if (pairs.some((p) => p.chainId === "base")) return "base";
     if (pairs.some((p) => p.chainId === "bsc")) return "bnb";
-    return pairs.some((p) => p.chainId === "robinhood") ? "robinhood" : "base";
+    if (pairs.some((p) => p.chainId === "robinhood")) return "robinhood";
+    return pairs.some((p) => p.chainId === "elysium") ? "elysium" : "base";
   } catch {
     return "base";
   }
@@ -115,3 +116,8 @@ export const baseCoin = (address: string) => bnbCoin(address, "base");
 export const searchRobinhoodCoins = (q: string, limit = 4) => searchBnbCoins(q, limit, "robinhood");
 /** One coin's facts by its address on Robinhood Chain, or null when no Robinhood Chain market has it. */
 export const robinhoodCoin = (address: string) => bnbCoin(address, "robinhood");
+
+/** Elysium coins (Kinetiq's Hyperliquid chain) matching a ticker, name or address, with real liquidity (DexScreener). */
+export const searchElysiumCoins = (q: string, limit = 4) => searchBnbCoins(q, limit, "elysium");
+/** One coin's facts by its address on Elysium, or null when no Elysium market has it. */
+export const elysiumCoin = (address: string) => bnbCoin(address, "elysium");

@@ -30,7 +30,7 @@ const coins = (n: number) => n.toLocaleString("en-US", { maximumFractionDigits: 
 
 /** What a chain gives the ticket: cash, the bag, and how to prepare and send a trade. */
 type Venue = {
-  chain: "solana" | "bsc" | "base" | "robinhood";
+  chain: "solana" | "bsc" | "base" | "robinhood" | "elysium";
   coin: string;
   /** The cash a limit buy spends (it trades with no page open, from this chain's own cash), and its decimals. */
   orderCash: number | null;
@@ -409,7 +409,7 @@ const usdShort = (x: number) => (x >= 1_000 ? "$" + (x / 1_000).toFixed(1) + "k"
 
 /** Profit or loss on the bag against what it cost (green up, red down), with the average entry. */
 function PnlLine({ pnl, entry, symbol, chain, paid, worth }: { pnl: { usd: number; pct: number }; entry: number; symbol: string; chain: string; paid: number; worth: number }) {
-  const chainName = chain === "solana" ? "Solana" : chain === "bnb" || chain === "bsc" ? "BNB Chain" : chain === "robinhood" ? "Robinhood Chain" : "Base";
+  const chainName = chain === "solana" ? "Solana" : chain === "bnb" || chain === "bsc" ? "BNB Chain" : chain === "robinhood" ? "Robinhood Chain" : chain === "elysium" ? "Elysium" : "Base";
   // In market cap, like the chart ("Bought at $30K MC"); the price per coin while the supply is unknown.
   const supply = useCoinSupply();
   return (
@@ -589,6 +589,53 @@ export function RobinhoodTicket({ address, symbol, price }: { address: string; s
       buy={(d, slippageBps) => void one.buy(units(d), () => void t.buy(units(d), slippageBps))}
       sell={(a, slippageBps) => void t.sell(a, slippageBps)}
       status={one.status ?? <Result r={r} receipt={r.kind === "done" ? `https://robinhoodchain.blockscout.com/tx/${r.hash}` : undefined} />}
+      footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the network fee.`}
+    />
+  );
+}
+
+/**
+ * The ticket for an Elysium coin (Kinetiq's Hyperliquid chain): paid from Elysium cash (USDC), moved there from the
+ * other chains first when short, Crux paying the gas (HYPE). Until the server switches its trading on
+ * (elysiumTrading in /v1/health), the page shows the live market and says buying opens soon.
+ */
+export function ElysiumTicket({ address, symbol, price }: { address: string; symbol?: string; price?: number }) {
+  const crux = useCruxAccount();
+  const live = useChainLive("elysiumTrading");
+  const t = useWalletTrading("elysium", address);
+  const pos = usePositions();
+  const check = useBuyCheck("elysium", address);
+  const one = useOneBalanceBuy("elysium", live === true);
+  // Until the relay says Elysium trading is on (still reading counts as not yet: no Buy flashes up and away).
+  if (live !== true)
+    return (
+      <section className="rounded-xl border border-line bg-panel p-4">
+        <p className="text-[13px] text-muted">Elysium trading on Crux opens soon. This coin&rsquo;s chart and trades are live now.</p>
+      </section>
+    );
+  if (!crux.loggedIn) return <LogIn text="Trade this coin from your one Crux account. No HYPE needed, no bridging." />;
+  const h = t.holdings;
+  // USDC counts 6 decimals, as the ticket's dollars do.
+  const units = (d: number) => BigInt(Math.round(d * 1e6));
+  const r = t.result;
+  return (
+    <Ticket
+      chain="elysium"
+      coin={address}
+      orderCash={h ? Number(h.cash) / 1e6 : null}
+      cashDecimals={6}
+      symbol={symbol || "coin"}
+      price={price}
+      cash={one.total !== null ? Number(one.total) / 1e6 : h ? Number(h.cash) / 1e6 : null}
+      held={h?.coin?.amount ?? BigInt(0)}
+      decimals={h?.coin?.decimals ?? 18}
+      check={check}
+      entry={pos.entryOf("elysium", address, h?.coin?.decimals ?? 18)}
+      busy={r.kind === "busy"}
+      prepare={(side, amount, slippageBps) => t.prepare(side, amount, slippageBps)}
+      buy={(d, slippageBps) => void one.buy(units(d), () => void t.buy(units(d), slippageBps))}
+      sell={(a, slippageBps) => void t.sell(a, slippageBps)}
+      status={one.status ?? <Result r={r} receipt={r.kind === "done" ? `https://elysium.kinetiq.xyz/tx/${r.hash}` : undefined} />}
       footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the network fee.`}
     />
   );

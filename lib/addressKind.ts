@@ -7,12 +7,13 @@ import { BASE_RPCS } from "./network.ts";
  *   "coin": a token is there; "wallet": a wallet (or nothing) is there; "unknown": the chain couldn't be read.
  */
 export type AddressKind = "coin" | "wallet" | "unknown";
-export type EvmChainName = "base" | "bnb" | "robinhood";
+export type EvmChainName = "base" | "bnb" | "robinhood" | "elysium";
 
 const EVM_RPCS: Record<EvmChainName, string[]> = {
   base: BASE_RPCS,
   bnb: ["https://bsc-rpc.publicnode.com", "https://bsc-dataseed.bnbchain.org"],
   robinhood: [process.env.NEXT_PUBLIC_ROBINHOOD_RPC ?? "https://rpc.mainnet.chain.robinhood.com"],
+  elysium: ["https://elysium-rpc.publicnode.com", "https://rpc.elysium.kinetiq.xyz"],
 };
 /** EIP-7702: a wallet that delegates to code still is a wallet (its code is this marker plus an address). */
 const DELEGATION = /^0xef0100[0-9a-f]{40}$/i;

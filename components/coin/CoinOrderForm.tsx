@@ -123,7 +123,7 @@ export function CoinOrderForm({
   cashDecimals,
 }: {
   kind: Exclude<OrderKind, "market">;
-  chain: "solana" | "bsc" | "base" | "robinhood";
+  chain: "solana" | "bsc" | "base" | "robinhood" | "elysium";
   coin: string;
   symbol: string;
   price?: number;

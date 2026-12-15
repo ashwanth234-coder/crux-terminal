@@ -6,7 +6,7 @@ import { useId, useRef, useState } from "react";
 import { isAddress } from "viem";
 import { PHASE_WORDS } from "@/lib/phaseWords";
 import { fmtPrice, isSolanaAddress, searchSolanaCoins, solanaCoin } from "@/lib/solanaCoins";
-import { chainOf0x, coinsByAddress, searchBaseCoins, searchBnbCoins, searchRobinhoodCoins } from "@/lib/bnbCoins";
+import { chainOf0x, coinsByAddress, searchBaseCoins, searchBnbCoins, searchElysiumCoins, searchRobinhoodCoins } from "@/lib/bnbCoins";
 import { findShowcase, showcasePath } from "@/lib/showcase";
 
 export type Hit = { key: string; version: number; auctionId: number; token: string; pool: string | null; name: string; symbol: string; phase: string };
@@ -37,7 +37,7 @@ export function search(launches: Hit[], q: string): Hit[] {
 export const PHASE: Record<string, string> = { ...PHASE_WORDS, curve: "On its curve" };
 
 /** One row of the search list: a Crux launch (Base) or a Solana coin, opened the same way. */
-type Row = { key: string; href: string; symbol: string; name: string; chain: "Base" | "Solana" | "BNB" | "Robinhood"; right: string };
+type Row = { key: string; href: string; symbol: string; name: string; chain: "Base" | "Solana" | "BNB" | "Robinhood" | "Elysium"; right: string };
 
 /**
  * Top-bar token search, every chain in one list (one account trades them all): Crux launches on Base and Solana coins
@@ -94,6 +94,12 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
     enabled: wanted && !direct && q.replace(/^\$/, "").length >= 2,
     staleTime: 60_000,
   });
+  const elyCoins = useQuery({
+    queryKey: ["elysium-search", q.toLowerCase()],
+    queryFn: () => searchElysiumCoins(q),
+    enabled: wanted && !direct && q.replace(/^\$/, "").length >= 2,
+    staleTime: 60_000,
+  });
   // A pasted address: the coin is looked up and shown as a row to click (founder 2026-12-02: show it, don't jump).
   const pastedCoin = useQuery({
     queryKey: ["address-coin", q.toLowerCase()],
@@ -108,10 +114,10 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
       const found = await coinsByAddress(q);
       return found.map(({ chain, coin: c }) => ({
         key: `${chain}:${q}`,
-        href: chain === "bsc" ? `/bnb/${q}` : chain === "robinhood" ? `/rh/${q}` : `/token/${q}`,
+        href: chain === "bsc" ? `/bnb/${q}` : chain === "robinhood" ? `/rh/${q}` : chain === "elysium" ? `/ely/${q}` : `/token/${q}`,
         symbol: c.symbol || "COIN",
         name: c.name,
-        chain: chain === "bsc" ? "BNB" : chain === "robinhood" ? "Robinhood" : "Base",
+        chain: chain === "bsc" ? "BNB" : chain === "robinhood" ? "Robinhood" : chain === "elysium" ? "Elysium" : "Base",
         right: c.price !== undefined ? fmtPrice(c.price) : "",
       }));
     },
@@ -171,6 +177,14 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
           chain: "Robinhood" as const,
           right: c.price !== undefined ? fmtPrice(c.price) : "",
         })),
+        ...(elyCoins.data ?? []).map((c) => ({
+          key: `ely:${c.address}`,
+          href: `/ely/${c.address}`,
+          symbol: c.symbol || "COIN",
+          name: c.name,
+          chain: "Elysium" as const,
+          right: c.price !== undefined ? fmtPrice(c.price) : "",
+        })),
       ];
 
   const go = (href: string) => {
@@ -187,7 +201,7 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
     if (sc) return go(showcasePath(sc));
     if (isSolanaAddress(address)) return go(`/sol/${address}`);
     const chain = await chainOf0x(address);
-    go(chain === "bnb" ? `/bnb/${address}` : chain === "robinhood" ? `/rh/${address}` : `/token/${address}`);
+    go(chain === "bnb" ? `/bnb/${address}` : chain === "robinhood" ? `/rh/${address}` : chain === "elysium" ? `/ely/${address}` : `/token/${address}`);
   };
   const pick = (h: Row) => (h.href ? go(h.href) : void goAddress(q));
   const submit = () => {
