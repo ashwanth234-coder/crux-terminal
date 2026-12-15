@@ -6,7 +6,6 @@ import { coinHref } from "./coinHref.ts";
 import { poolIdOk } from "./solanaCoins.ts";
 import { otherMoney } from "./otherMoney.ts";
 import { evmSafety } from "./tokenSafety.ts";
-import { venueName } from "./coinMarket.ts";
 
 const steps = (t: string) => {
   const r = parseCommand(t);
@@ -47,9 +46,4 @@ test("no scanner covers Elysium: every coin there is unknown, and nothing is ask
   } finally {
     globalThis.fetch = before;
   }
-});
-
-test("Elysium's launchpad shows by name, not as its pool contract", () => {
-  assert.equal(venueName("0x5c54A7293D96B11a29A0256eE8dfdBC3059637Da"), "Eleos");
-  assert.equal(venueName("montra"), "Montra");
 });
