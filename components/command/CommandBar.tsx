@@ -559,7 +559,7 @@ function CruxReply({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply:
         <Said
           text={
             reply.greeting
-              ? "Hey! I'm Crux, your trading desk for Solana, Base, BNB Chain and Robinhood Chain, all from one balance. I can check a coin, buy or sell it, set take profits and stop losses, find new coins for you or copy a wallet. What shall we do?"
+              ? "Hey! I'm Crux, your trading desk for Solana, Base, BNB Chain, Robinhood Chain and Elysium, all from one balance. I can check a coin, buy or sell it, set take profits and stop losses, find new coins for you or copy a wallet. What shall we do?"
               : "Here's what I can do. Type it your own way, or tap one. I'll always show you the plan before anything trades."
           }
           options={MENU}
@@ -1539,7 +1539,7 @@ function ScanCard({
       {rule.everyChainWithoutGrad && (phase === "confirm" || phase === "none") && (
         <div className="mt-2 rounded-lg border border-line-2 p-2 text-[12.5px] text-muted">
           <p>
-            Only Solana here: “about to graduate” means a pump.fun curve, which only Solana coins have. On Base, BNB Chain and Robinhood Chain, coins trade on a normal pool from launch (BNB Chain&apos;s four.meme curve coins can&apos;t be bought until they graduate).
+            Only Solana here: “about to graduate” means a pump.fun curve, which only Solana coins have. On Base, BNB Chain, Robinhood Chain and Elysium, coins trade on a normal pool from launch (BNB Chain&apos;s four.meme curve coins can&apos;t be bought until they graduate).
           </p>
           <Choices options={[{ label: "Every chain, without “about to graduate”", command: rule.everyChainWithoutGrad }]} onCommand={onCommand} />
         </div>

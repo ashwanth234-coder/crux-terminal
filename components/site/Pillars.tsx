@@ -69,7 +69,7 @@ const PILLARS: Pillar[] = [
   {
     n: "02",
     title: "Trade any coin.",
-    body: IS_TESTNET ? "Buy any Crux coin from one balance, with take profit and stop loss." : "Base, Solana, BNB Chain and Robinhood Chain coins from one balance. Live charts, one-tap buys and sells, take profit and stop loss.",
+    body: IS_TESTNET ? "Buy any Crux coin from one balance, with take profit and stop loss." : "Base, Solana, BNB Chain, Robinhood Chain and Elysium coins from one balance. Live charts, one-tap buys and sells, take profit and stop loss.",
     tag: "Terminal",
     tone: "up",
     icon: (

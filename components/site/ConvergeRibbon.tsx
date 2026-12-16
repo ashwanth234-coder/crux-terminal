@@ -19,8 +19,8 @@ import { CRUX_MARK_PATH } from "./Logo";
  * strands from chains Crux doesn't trade (Ethereum, Arbitrum) converging into "Base", as if every trade ran there.)
  */
 
-const ROUTES: ChainKey[] = ["solana", "bnb", "base", "robinhood"];
-const NAMES: Partial<Record<ChainKey, string>> = { solana: "Solana", bnb: "BNB Chain", base: "Base", robinhood: "Robinhood Chain" };
+const ROUTES: ChainKey[] = ["solana", "bnb", "base", "robinhood", "elysium"];
+const NAMES: Partial<Record<ChainKey, string>> = { solana: "Solana", bnb: "BNB Chain", base: "Base", robinhood: "Robinhood Chain", elysium: "Elysium" };
 const N = ROUTES.length;
 const POINTS = 72;
 const PULSE_MS = 1000;
@@ -31,7 +31,7 @@ const BEAM_MS = 420;
 const AUTO_MS = 5200;
 /** Lights flowing along each strand: their length and speed (path lengths per ms). */
 const DOT = 0.05;
-const SPEEDS = [0.00021, 0.00017, 0.00024, 0.00013];
+const SPEEDS = [0.00021, 0.00017, 0.00024, 0.00013, 0.00019];
 
 const ease = (u: number) => u * u * (3 - 2 * u);
 

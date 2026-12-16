@@ -43,7 +43,7 @@ export function ExportWallets() {
         </svg>
       </summary>
       <p className="mt-4 text-[12px] leading-relaxed text-muted">
-        Your cash and coins live in your login&apos;s own wallets: one 0x wallet for Base, BNB Chain and Robinhood Chain, and one Solana wallet. Withdraw
+        Your cash and coins live in your login&apos;s own wallets: one 0x wallet for Base, BNB Chain, Robinhood Chain and Elysium, and one Solana wallet. Withdraw
         is the easy way out. To hold the keys yourself, export a wallet: a secure Privy window shows its private key (Crux never sees
         it). Import it into MetaMask (Base, BNB Chain, Robinhood Chain) or Phantom (Solana).
       </p>

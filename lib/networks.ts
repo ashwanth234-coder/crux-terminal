@@ -6,7 +6,7 @@ import { SOLANA_NAME } from "./network.ts";
  * and the "Mainnet ready" badge never drift apart. `live` means it works today on testnet; Robinhood Chain is
  * mainnet-only and arrives after the audit. Everything settles on Base.
  */
-export type NetworkKey = "base" | "arbitrum" | "ethereum" | "bnb" | "solana" | "robinhood";
+export type NetworkKey = "base" | "arbitrum" | "ethereum" | "bnb" | "solana" | "robinhood" | "elysium";
 
 export type Network = {
   key: NetworkKey;
@@ -61,11 +61,15 @@ const ACCOUNT_LINE: Partial<Record<NetworkKey, string>> = {
   solana: "Solana: cash in USDC, coins traded from the one balance.",
   bnb: "BNB Chain: cash in USDT, coins traded from the one balance.",
   robinhood: "Robinhood Chain: cash in USDG, coins traded from the one balance.",
+  elysium: "Elysium (Kinetiq's Hyperliquid chain): cash in USDC, coins traded from the one balance.",
 };
+/** Elysium (since 2026-12-16): an account chain only, never a launch-payment chain, so it isn't in NETWORKS. */
+const ELYSIUM: Network = { key: "elysium", name: "Elysium", network: "Elysium", live: true, color: "#50d2c1" };
 export const ACCOUNT_NETWORKS: Network[] = IS_TESTNET
   ? TESTNET_NETWORKS
   : [
       ...MAINNET_NETWORKS.filter((n) => ACCOUNT_LIVE.has(n.key)).map((n) => ({ ...n, live: true, network: ACCOUNT_LINE[n.key] ?? n.network })),
+      { ...ELYSIUM, network: ACCOUNT_LINE.elysium ?? ELYSIUM.network },
       ...MAINNET_NETWORKS.filter((n) => !ACCOUNT_LIVE.has(n.key)).map((n) => ({ ...n, live: false })),
     ];
 

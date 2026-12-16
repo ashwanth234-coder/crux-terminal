@@ -9,6 +9,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-16",
     title: "Trade Elysium coins",
     items: [
+      "Elysium is listed everywhere Crux names its chains, and a trade whose route fails is routed again once on its own.",
       "Safety limits: a daily spend limit on all buys ($1,000 to start; lowering is instant, raising waits 24 hours), buys that alone would push a coin's price up by half or more are refused, and you get an alert when your account signs in somewhere new.",
       "Safer withdrawals: once your balance holds money, a first withdrawal wallet waits 24 hours before money can go to it, with an alert and a Cancel button, just like changing it (48 hours). Someone who got into your login can no longer add their own wallet and withdraw at once.",
       "Crux Desk scans Elysium too: \"scan all chains\" now covers Solana, Base, BNB Chain, Robinhood Chain and Elysium. On Elysium every coin is checked for holders, how much its creator and the biggest wallets hold, and whether it can really be sold. The card says plainly that the pool lock can't be confirmed there yet.",

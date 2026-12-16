@@ -107,7 +107,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
             <div className="min-w-0">
               <h2 className="text-[17px] font-medium text-chrome">Crux account</h2>
               <p className="mt-1 max-w-[440px] text-[12.5px] leading-relaxed text-muted">
-                One balance for Base, Solana, BNB Chain and Robinhood Chain. Money comes in with Add money and leaves only to your locked wallet.
+                One balance for Base, Solana, BNB Chain, Robinhood Chain and Elysium. Money comes in with Add money and leaves only to your locked wallet.
               </p>
             </div>
             <span className="font-mono text-[24px] text-chrome">{one.total !== null ? `$${dollars(one.total)}` : "…"}</span>

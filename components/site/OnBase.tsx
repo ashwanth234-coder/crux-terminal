@@ -65,7 +65,7 @@ const PARTS: { title: string; body: string; how: string; where: string; icon: Re
 ];
 
 const FACTS = [
-  { value: IS_TESTNET ? "5" : "4", label: "chains live" },
+  { value: "5", label: "chains live" },
   { value: "$0", label: "gas to pay" },
   { value: "24/7", label: "take profit and stop loss" },
 ];
