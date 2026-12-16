@@ -69,3 +69,10 @@ test("Elysium scans: named alone, in a list, or under every chain; holders and d
   assert.equal(r.minHolders, 500);
   assert.equal(r.maxDevPct, 5);
 });
+
+test("days are read, never dropped: past the 24-hour limit it's said plainly (live 2026-12-16)", () => {
+  const r = readMessage("just show me elysium coins launched in the last 30 days with 1k volume");
+  assert.equal(r.kind, "error");
+  assert.match((r as { text: string }).text, /24 hours at most/);
+  assert.equal(read("scan solana, buy $5 of a coin launched in the last 1 day with 50k volume").maxAgeHours, 24);
+});

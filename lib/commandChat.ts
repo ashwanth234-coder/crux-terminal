@@ -747,8 +747,10 @@ export function isScan(text: string): boolean {
 }
 
 /** "1 hour", "30 min" → minutes. */
-const minutesOf = (n: string, unit: string) => Math.round(num(n) * (/^h/i.test(unit) ? 60 : 1));
-const TIME_UNIT = "(hours?|hrs?|h|minutes?|mins?|m)";
+// Days too ("launched in the last 30 days"): read, then refused plainly past the scan's age limit (it was ignored, and the
+// scan silently kept 24 hours, live 2026-12-16).
+const minutesOf = (n: string, unit: string) => Math.round(num(n) * (/^d/i.test(unit) ? 1_440 : /^h/i.test(unit) ? 60 : 1));
+const TIME_UNIT = "(days?|d|hours?|hrs?|h|minutes?|mins?|m)";
 
 /** "scan solana for 1 hour, buy $5 of a coin with 50k volume, sell at 2x". Pure, for tests. */
 export function readScan(text: string): Reply {
