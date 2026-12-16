@@ -12,7 +12,7 @@ export function FinalCta() {
           <br />
           <span className="text-sheen">Or tell Crux.</span>
         </h2>
-        <ConvergeRibbon className="h-[120px] w-full min-w-0 lg:h-[168px] lg:flex-1" />
+        <ConvergeRibbon className="h-[150px] w-full min-w-0 lg:h-[200px] lg:flex-1" />
         {/* The beam out of the ribbon's core crosses the gap and lights the button (ConvergeRibbon adds beam-hit). */}
         <div data-beam-target className="relative shrink-0">
           <span aria-hidden="true" className="beam-bridge pointer-events-none absolute right-full top-1/2 hidden h-[2px] w-12 -translate-y-1/2 lg:block" />

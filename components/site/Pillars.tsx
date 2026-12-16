@@ -113,6 +113,7 @@ export function Pillars() {
     <Chapter
       id="account"
       title="One Crux account. Everything in it."
+      intro="Sign in once. The same balance launches coins, trades on five chains, runs Crux Desk and pays out to your own wallet."
     >
       {/* The core: the account everything below runs from. */}
       <div className="relative flex justify-center">

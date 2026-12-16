@@ -80,9 +80,11 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
     let hit = true;
     let raf = 0;
     let visible = true;
-    const lane = (i: number) => h / 2 + (i - (N - 1) / 2) * h * 0.2;
-    const markSize = () => Math.min(18, h * 0.13);
-    const startX = () => h * 0.24 + markSize() / 2 + 10;
+    // Lanes fill 60% of the height so the outer marks sit clear of the pill's rounded ends, whatever the chain count.
+    const lane = (i: number) => h / 2 + (N > 1 ? (i - (N - 1) / 2) * ((h * 0.6) / (N - 1)) : 0);
+    const markSize = () => Math.min(18, (h * 0.6) / Math.max(1, N - 1) * 0.6);
+    const markX = () => h * 0.34;
+    const startX = () => markX() + markSize() / 2 + 10;
     const coreX = () => w - h / 2;
 
     const strand = (i: number, t: number) => {
@@ -169,9 +171,9 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
       tailGrad.setAttribute("x1", String(x1));
       tailGrad.setAttribute("x2", String(w));
       const size = markSize();
-      marks.forEach((g, i) => g.setAttribute("transform", `translate(${(h * 0.24 - size / 2).toFixed(1)} ${(lane(i) - size / 2).toFixed(1)}) scale(${size / 24})`));
+      marks.forEach((g, i) => g.setAttribute("transform", `translate(${(markX() - size / 2).toFixed(1)} ${(lane(i) - size / 2).toFixed(1)}) scale(${size / 24})`));
       label.setAttribute("x", String(x1));
-      label.setAttribute("y", (h / 2 + h * 0.3).toFixed(1));
+      label.setAttribute("y", (h / 2 + h * 0.27).toFixed(1));
       if (!py) py = h / 2;
       draw(still ? 0 : performance.now());
     };

@@ -16,6 +16,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "\"500+ holders\" and \"dev holds under 5%\" now work on every chain, not just Solana.",
       "Buy and sell Elysium coins from your one balance. Cash you add on any network pays for them, and you can add USDC on Elysium too.",
       "Buy the dip, take profit and stop loss work on Elysium coins, and Crux Desk now sets its sell plan after a buy on Elysium and Robinhood Chain as well.",
+      "Homepage polish: Elysium shows its official logo, the chain animation at the bottom has room for all five chains, and the account section explains itself in one line.",
     ],
   },
   {
