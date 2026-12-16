@@ -9,6 +9,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-16",
     title: "Trade Elysium coins",
     items: [
+      "Safer withdrawals: once your balance holds money, a first withdrawal wallet waits 24 hours before money can go to it, with an alert and a Cancel button, just like changing it (48 hours). Someone who got into your login can no longer add their own wallet and withdraw at once.",
       "Crux Desk scans Elysium too: \"scan all chains\" now covers Solana, Base, BNB Chain, Robinhood Chain and Elysium. On Elysium every coin is checked for holders, how much its creator and the biggest wallets hold, and whether it can really be sold. The card says plainly that the pool lock can't be confirmed there yet.",
       "\"500+ holders\" and \"dev holds under 5%\" now work on every chain, not just Solana.",
       "Buy and sell Elysium coins from your one balance. Cash you add on any network pays for them, and you can add USDC on Elysium too.",

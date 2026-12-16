@@ -95,6 +95,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
       const r = await ask<Binding>("/v1/withdraw/bind", { wallet: getAddress(target), ...(crux.owner ? { owner: crux.owner } : {}) });
       setTyped("");
       setChanging(false);
+      if (!r.wallet && r.pending) return `Saved: ${short(r.pending.wallet)} can receive withdrawals in 24 hours. Your balance already holds money, so a new wallet waits, in case someone else ever gets into your login.`;
       return r.pending ? `Change requested: ${short(r.pending.wallet)} takes over in 48 hours. Until then withdrawals still go to ${short(r.wallet!)}.` : `Bound: withdrawals go only to ${short(r.wallet!)}.`;
     });
 
@@ -127,12 +128,22 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
 
       {binding.isLoading ? (
         <p className="mt-4 text-[12.5px] text-dim">Reading your withdrawal wallet…</p>
+      ) : !bound && pending && !changing ? (
+        <div className="mt-4 rounded-lg border border-signal/50 px-3 py-2.5 text-[12px]">
+          <p className="text-chrome">
+            Withdrawals can go to <span className="font-mono">{short(pending.wallet)}</span> from {new Date(pending.eta).toLocaleString()}.
+          </p>
+          <p className="mt-1 text-muted">Your balance already held money, so a new wallet waits 24 hours. Didn&apos;t add it? Cancel it now.</p>
+          <button type="button" disabled={busy !== null} onClick={() => run("cancel", async () => (await ask<Binding>("/v1/withdraw/cancel"), "Cancelled. Nothing can be withdrawn until you add a wallet."))} className={buttonClass("outline", "sm", "mt-2")}>
+            {busy === "cancel" ? "Cancelling…" : "Cancel it"}
+          </button>
+        </div>
       ) : !bound || changing ? (
         <div className="mt-4">
           <p className="text-[12.5px] leading-relaxed text-muted">
             {bound
               ? "The new wallet takes over after 48 hours, and you'll get an alert. Until then withdrawals still go to the current one."
-              : "Choose the one wallet withdrawals go to: a wallet you hold yourself (MetaMask, Rabby…), not an exchange address. Changing it later waits 48 hours, so someone who got into your login couldn't send your money away."}
+              : "Choose the one wallet withdrawals go to: a wallet you hold yourself (MetaMask, Rabby…), not an exchange address. Changing it later waits 48 hours (and a first wallet waits 24 hours once your balance holds money), so someone who got into your login couldn't send your money away."}
           </p>
           <input
             aria-label="Withdrawal wallet"
