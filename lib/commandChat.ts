@@ -46,9 +46,9 @@ export type ScanRule = {
   /** Market cap limits in dollars ("under 100k mcap", "between 100k and 500k mc", "low cap"). */
   minMcap?: number;
   maxMcap?: number;
-  /** At least this many holders ("500+ holders"; Solana). */
+  /** At least this many holders ("500+ holders"; every chain since 2026-12-16). */
   minHolders?: number;
-  /** Its creator holds under this % ("dev holds under 5%"; Solana). */
+  /** Its creator holds under this % ("dev holds under 5%"; every chain since 2026-12-16). */
   maxDevPct?: number;
   /** Already moving: up at least this % over the window ("up 100% in the last hour", "pumping"). */
   minUpPct?: number;
@@ -66,7 +66,7 @@ export type ScanRule = {
 };
 
 /** Every chain Crux trades, in the order a scan lists them. */
-export const ALL_CHAINS: CommandChain[] = ["solana", "base", "bnb", "robinhood"];
+export const ALL_CHAINS: CommandChain[] = ["solana", "base", "bnb", "robinhood", "elysium"];
 
 /** Copy a wallet's trades for `minutes`: buy `usd` of each coin it buys (at most `maxCopies`, `atOnce` held at a time), then the exits. */
 export type CopyRule = {
@@ -755,7 +755,7 @@ export function readScan(text: string): Reply {
   let lower = plainSymbols(text).toLowerCase();
 
   // Which chains: the ones named ("scan solana…", "base and bnb"), else every chain Crux trades.
-  const named = ALL_CHAINS.filter((c) => (c === "solana" ? /\b(solana|sol)\b/ : c === "base" ? /\bbase\b/ : c === "robinhood" ? /\b(robinhood|rh)\b/ : /\b(bnb|bsc|binance)\b/).test(lower));
+  const named = ALL_CHAINS.filter((c) => (c === "solana" ? /\b(solana|sol)\b/ : c === "base" ? /\bbase\b/ : c === "robinhood" ? /\b(robinhood|rh)\b/ : c === "elysium" ? /\b(elysium|ely)\b/ : /\b(bnb|bsc|binance)\b/).test(lower));
   let chains: CommandChain[] = /\b(all|every|any|each)\s+(?:the\s+)?(?:3\s+|three\s+)?chains?\b|\b(?:3|three)\s+chains\b|\ball of them\b/.test(lower) ? [...ALL_CHAINS] : named.length ? named : [...ALL_CHAINS];
 
   // How old the coin must be at least: "1 hour plus", "older than 2 hours", "at least 30 min old".

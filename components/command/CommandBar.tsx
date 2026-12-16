@@ -31,7 +31,7 @@ import { bnbCoin } from "@/lib/bnbCoins";
 import { CASH_SYMBOL, COPY_EVERY_MS, copySlotEnd, evmWalletRead, hasSold, holdingsOf, shortWallet, walletChanges, type CopySlot, type EvmCopyChain, type Holdings } from "@/lib/walletCopy";
 import { CHAIN_NAME, findCoins, type FoundCoin, type LaunchLite } from "@/lib/commandCoins";
 import { coinHref } from "@/lib/coinHref";
-import { evmCandidates, evmSafetyRefusal, pickScanCoin, RELAXED_WARNING, scanSolana, SCAN_RELAXED_TEXT, SCAN_SAFETY_TEXT, solanaFacts, solanaWarnings } from "@/lib/coinScan";
+import { ELYSIUM_LOCK_NOTE, evmAskedRefusal, evmCandidates, evmSafetyRefusal, pickScanCoin, type ScanSafety, RELAXED_WARNING, scanSolana, SCAN_RELAXED_TEXT, SCAN_SAFETY_TEXT, solanaFacts, solanaWarnings } from "@/lib/coinScan";
 import { poolStats, scanEvmCoins } from "@/lib/coinMarket";
 import { evmSafety } from "@/lib/tokenSafety";
 import { fmtCompact, fmtPrice, solanaCoin } from "@/lib/solanaCoins";
@@ -1438,14 +1438,19 @@ function ScanCard({
             const top = evmCandidates(list, scanRule, t, refused).slice(0, 5);
             // "Is it a Crux launch" for every candidate at once, alongside the code check (it was read one coin at a time).
             const crux = Promise.all(top.map((c) => (chain === "base" ? isCruxV4Coin(c.address).catch(() => false) : false)));
-            const safety = top.length ? await evmSafety(network, top.map((c) => c.address)).catch(() => ({}) as Record<string, null>) : {};
+            // Elysium has no GoPlus: the server's own reading (the one its Desk scans use).
+            const safety: Record<string, ScanSafety | null> = top.length
+              ? network === "elysium"
+                ? await relay<{ safety: Record<string, ScanSafety | null> }>("/v1/scan-safety", { chain: "elysium", coins: top.map((c) => c.address) }).then((r) => r.safety).catch(() => ({}))
+                : await evmSafety(network, top.map((c) => c.address)).catch(() => ({}) as Record<string, null>)
+              : {};
             const cruxOf = await crux;
             for (const [i, c] of top.entries()) {
               const s = safety[c.address.toLowerCase()];
               // Every check known and passed: no warning signs, enough holders, its pool money locked, a small creator
               // share (unknown is a no: lib/coinScan evmSafetyRefusal). Crux's own launches: their pool is Crux-locked.
               const cruxLaunch = cruxOf[i] ?? false;
-              if (evmSafetyRefusal(s, cruxLaunch, scanRule.relaxed) === null) {
+              if (evmSafetyRefusal(s, cruxLaunch, scanRule.relaxed) === null && evmAskedRefusal(s, scanRule) === null) {
                 hit = { chain, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity };
                 break;
               }
@@ -1527,6 +1532,7 @@ function ScanCard({
             ))}
           </div>
           {relaxed && <p className="mt-2 text-[12.5px] text-down">{RELAXED_WARNING}</p>}
+          {rule.chains.includes("elysium") && <p className="mt-2 text-[12.5px] text-down">{ELYSIUM_LOCK_NOTE}</p>}
         </div>
       )}
       {phase === "confirm" && (

@@ -37,7 +37,7 @@ const CASES: [say: string, want: Partial<ScanRule>][] = [
   ["risky play: new coin, 30k vol, $3, no stop loss", { relaxed: true, stopLossPct: undefined }],
   ["buy a base coin launched today with 50k volume $5", { chains: ["base"] }],
   ["bnb new launch 50k vol $5 tp 30%", { chains: ["bnb"], takeProfit: 1.3 }],
-  ["scan all chains for 2 hours, buy $5 of any coin with 100k volume", { chains: ["solana", "base", "bnb", "robinhood"], minutes: 120 }],
+  ["scan all chains for 2 hours, buy $5 of any coin with 100k volume", { chains: ["solana", "base", "bnb", "robinhood", "elysium"], minutes: 120 }],
   ["keep looking overnight and buy $5 of a new coin with 50k vol, sell at 3x", { minutes: 480, watch: true, takeProfit: 3 }],
   ["buy something that's pumping right now $5", { minUpPct: 20, upWindow: "5m" }],
   ["buy a coin that's up 100% in the last hour with 50k vol $5", { minUpPct: 100, upWindow: "1h", takeProfit: undefined }],
@@ -58,5 +58,14 @@ test("what Crux can't check is said on the card, never dropped quietly", () => {
 
 test("a graduation scan never narrows every later scan to Solana (live bug 2026-12-01)", () => {
   read("buy a coin about to graduate, $5");
-  assert.deepEqual(read("buy a new coin with 50k volume, $5").chains, ["solana", "base", "bnb", "robinhood"]);
+  assert.deepEqual(read("buy a new coin with 50k volume, $5").chains, ["solana", "base", "bnb", "robinhood", "elysium"]);
+});
+
+test("Elysium scans: named alone, in a list, or under every chain; holders and dev asks kept off Solana (2026-12-16)", () => {
+  assert.deepEqual(read("scan elysium for 1 hour, buy $5 of a coin with 50k volume").chains, ["elysium"]);
+  assert.deepEqual(read("scan ely and base, buy $5 of a new coin with 50k volume").chains, ["base", "elysium"]);
+  assert.ok(read("scan all chains, buy $5 of any coin with 100k volume").chains.includes("elysium"));
+  const r = read("scan elysium, buy $5 of a coin with 50k volume, 500+ holders, dev holds under 5%");
+  assert.equal(r.minHolders, 500);
+  assert.equal(r.maxDevPct, 5);
 });

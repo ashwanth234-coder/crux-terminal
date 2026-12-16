@@ -205,16 +205,47 @@ export function evmScanRefusal(c: ScanPool, rule: AgeRule, now: number): string 
  * rugged 36 seconds later (its creator pulled the pool's money). Crux's own launches pass: their pool is locked by
  * Crux's locker, which outside scanners don't read. Pure, for tests.
  */
-export function evmSafetyRefusal(s: { warnings: string[]; holders?: number; lpLockedPct?: number; creatorPct?: number } | null | undefined, cruxLaunch = false, relaxed = false): string | null {
+/** A safety reading as a scan uses it: GoPlus's (Base / BNB / Robinhood), or the server's for Elysium (scan-safety). */
+export type ScanSafety = { warnings: string[]; holders?: number; lpLockedPct?: number; creatorPct?: number; topHoldersPct?: number; lockUnchecked?: boolean };
+
+export function evmSafetyRefusal(s: ScanSafety | null | undefined, cruxLaunch = false, relaxed = false): string | null {
   if (cruxLaunch) return null;
   const L = limitsOf(relaxed);
   if (!s) return "too new for a safety check";
   if (s.warnings.length > 0) return "warning signs in its code";
   if (s.holders === undefined) return "too new to count its holders";
   if (s.holders < L.minHolders) return "too few holders";
-  if (s.lpLockedPct === undefined) return "can't confirm the money in its pool is locked";
-  if (s.lpLockedPct < L.minLpLockedPct) return "the money in its pool isn't locked (its creator could pull it)";
+  // Elysium: no safety service can confirm a pool lock; scans there skip it and the card says so (founder 2026-12-16).
+  if (!s.lockUnchecked) {
+    if (s.lpLockedPct === undefined) return "can't confirm the money in its pool is locked";
+    if (s.lpLockedPct < L.minLpLockedPct) return "the money in its pool isn't locked (its creator could pull it)";
+  }
   if ((s.creatorPct ?? 0) >= L.maxCreatorPct) return "the creator holds too much";
+  if ((s.topHoldersPct ?? 0) >= L.maxTopHoldersPct) return "a few wallets hold too much";
+  return null;
+}
+
+/** Said on every scan card that includes Elysium (founder 2026-12-16: allow, warn on the card). */
+export const ELYSIUM_LOCK_NOTE =
+  "On Elysium, Crux can't confirm the money in a coin's pool is locked (no safety service covers it yet), so its creator could pull it. Every other check still runs.";
+
+/** Elysium's explorer lists at most this many holders: a full page is "at least this many". */
+export const ELY_HOLDER_PAGE = 1000;
+
+/**
+ * The trader's own holder and creator asks ("500+ holders", "dev holds under 5%") off Solana, from the same safety
+ * reading (founder 2026-12-16: the Desk finds on every chain what it finds on Solana). Unknown is a no. Pure; the
+ * server's scanrules.ts evmAskedRefusal is the same.
+ */
+export function evmAskedRefusal(s: ScanSafety | null | undefined, rule: { minHolders?: number; maxDevPct?: number }): string | null {
+  if (rule.minHolders !== undefined) {
+    if (s?.holders === undefined) return "too new to count its holders";
+    if (s.holders < rule.minHolders) return s.lockUnchecked && s.holders >= ELY_HOLDER_PAGE ? "can't count that many holders on Elysium" : "fewer holders than you asked for";
+  }
+  if (rule.maxDevPct !== undefined) {
+    if (s?.creatorPct === undefined) return "can't tell how much its creator holds";
+    if (s.creatorPct >= rule.maxDevPct) return "its creator holds more than you asked for";
+  }
   return null;
 }
 

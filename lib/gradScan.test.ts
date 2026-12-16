@@ -12,7 +12,7 @@ test("about to graduate, no chain named: Solana (pump.fun), with every chain off
   assert.deepEqual(rule.chains, ["solana"]);
   assert.equal(rule.nearGradPct, 80);
   const all = scan(readMessage(rule.everyChainWithoutGrad!));
-  assert.deepEqual(all.chains, ["solana", "base", "bnb", "robinhood"]);
+  assert.deepEqual(all.chains, ["solana", "base", "bnb", "robinhood", "elysium"]);
   assert.equal(all.nearGradPct, undefined);
   assert.equal(all.minVolume, 50_000, "every other rule kept");
   assert.equal(all.takeProfit, 1.3);

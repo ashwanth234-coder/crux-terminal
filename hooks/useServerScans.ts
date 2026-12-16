@@ -12,7 +12,7 @@ import type { ScanRule } from "@/lib/commandChat";
 /** A scan Crux's server runs (crux-solver scans.ts), as the list shows it. */
 export type ServerScan = {
   id: string;
-  rule: { chains: ("solana" | "base" | "bnb")[]; minutes: number; usd: number; takeProfit?: number; stopLossPct?: number; dipPct?: number; nearGradPct?: number; minMcap?: number; maxMcap?: number; minHolders?: number; maxDevPct?: number; minUpPct?: number; upWindow?: "5m" | "1h" | "24h" };
+  rule: { chains: ("solana" | "base" | "bnb" | "robinhood" | "elysium")[]; minutes: number; usd: number; takeProfit?: number; stopLossPct?: number; dipPct?: number; nearGradPct?: number; minMcap?: number; maxMcap?: number; minHolders?: number; maxDevPct?: number; minUpPct?: number; upWindow?: "5m" | "1h" | "24h" };
   createdAt: number;
   endsAt: number;
   endedAt?: number;
