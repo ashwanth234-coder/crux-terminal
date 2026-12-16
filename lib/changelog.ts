@@ -6,6 +6,14 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-16",
+    title: "Trade Elysium coins",
+    items: [
+      "Buy and sell Elysium coins from your one balance. Cash you add on any network pays for them, and you can add USDC on Elysium too.",
+      "Buy the dip, take profit and stop loss work on Elysium coins, and Crux Desk now sets its sell plan after a buy on Elysium and Robinhood Chain as well.",
+    ],
+  },
+  {
     date: "2026-12-15",
     title: "Safer orders on Base",
     items: [

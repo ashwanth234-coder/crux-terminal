@@ -8,7 +8,7 @@ import { useSolanaTrading } from "@/hooks/useSolanaTrading";
 import { IS_TESTNET } from "@/lib/network";
 import { useChainLive } from "@/hooks/useBnbTrading";
 
-type Net = "base" | "solana" | "bnb" | "robinhood";
+type Net = "base" | "solana" | "bnb" | "robinhood" | "elysium";
 
 /**
  * Add money (plan phase E): one question, "which network are you sending on?", then the one address for it, with
@@ -49,11 +49,13 @@ function AddMoneySheet({ onClose }: { onClose: () => void }) {
   const solanaAddress = holdings?.wallet ?? onlyKey;
   const [net, setNet] = useState<Net>("base");
   const rhLive = useChainLive("robinhoodTrading") === true;
+  // Elysium (2026-12-16): offered once its trading is on; its USDC joins the one balance like every other chain's.
+  const elyLive = useChainLive("elysiumTrading") === true;
   // BNB Chain: the login's own wallet (Crux's account contract can't trade there); its USDT is the BNB-side cash.
   // Base mainnet (Option A): the same login wallet, so Base cash trades at Base speed; the Crux account is the optional
   // Protected Savings Vault, funded from the account page. Base Sepolia keeps the account (test USDC).
   // Robinhood Chain: the same login wallet as BNB Chain and Base mainnet (one 0x address); its USDG is the cash there.
-  const address = net === "base" ? (IS_TESTNET ? crux.account : crux.owner) : net === "bnb" || net === "robinhood" ? crux.owner : solanaAddress;
+  const address = net === "base" ? (IS_TESTNET ? crux.account : crux.owner) : net === "bnb" || net === "robinhood" || net === "elysium" ? crux.owner : solanaAddress;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -66,6 +68,7 @@ function AddMoneySheet({ onClose }: { onClose: () => void }) {
     { key: "solana", label: "Solana", note: "USDC on Solana" },
     { key: "bnb", label: "BNB Chain", note: "USDT on BNB Chain" },
     ...(IS_TESTNET ? [] : [{ key: "robinhood" as const, label: "Robinhood", note: "USDG on Robinhood Chain" }]),
+    ...(IS_TESTNET || !elyLive ? [] : [{ key: "elysium" as const, label: "Elysium", note: "USDC on Elysium" }]),
   ];
 
   return (
@@ -112,6 +115,8 @@ function AddMoneySheet({ onClose }: { onClose: () => void }) {
             ? rhLive
               ? " and is ready for Robinhood Chain coins straight away. No ETH needed."
               : ""
+            : net === "elysium"
+            ? " and is ready for Elysium coins straight away. No HYPE needed."
             : net === "solana"
             ? " and is ready for Solana coins straight away. No SOL needed."
             : net === "bnb"

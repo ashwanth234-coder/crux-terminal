@@ -1053,11 +1053,10 @@ function PlanCard({
   const coachOn = useAskCruxCoach();
   const first = steps[0];
   const firstCoin = chosen(0);
-  // One buy of a coin that isn't a Crux launch gets the Desk Check on every chain; plans (exits armed from the fill)
-  // don't run on Robinhood Chain yet, so a Robinhood buy is checked but stays a plain buy.
+  // One buy of a coin that isn't a Crux launch gets the Desk Check and a plan (exits armed from the fill) on every chain
+  // Crux trades, Robinhood Chain and Elysium included (2026-12-16).
   const deskEligible = askPlans && !auto && steps.length === 1 && first.kind === "buy" && firstCoin !== undefined && !firstCoin.crux;
-  // Plans (take profit / stop loss armed on the server) run on Solana, Base and BNB Chain only.
-  const planEligible = deskEligible && firstCoin!.chain !== "robinhood" && firstCoin!.chain !== "elysium";
+  const planEligible = deskEligible;
   const buyUsd = first.kind === "buy" ? first.usd : 0;
   const [planChoice, setPlanChoice] = useState<PlanChoice>("balanced");
   const desk = useDeskCheck(deskEligible ? firstCoin!.chain : null, deskEligible ? firstCoin!.address : null, buyUsd, deskEligible);
@@ -1083,11 +1082,11 @@ function PlanCard({
   // The buy landed: hand its plan to the server once, with what actually filled.
   const firstOutcome = outcomes[0];
   useEffect(() => {
-    if (!planEligible || (planChoice === "none" && !coachOn) || !firstOutcome?.ok || planSent.current || !firstCoin || firstCoin.chain === "robinhood" || firstCoin.chain === "elysium") return;
+    if (!planEligible || (planChoice === "none" && !coachOn) || !firstOutcome?.ok || planSent.current || !firstCoin) return;
     planSent.current = true;
     const entryTx = firstOutcome.entryTx;
     const preset = planChoice;
-    const coin = { ...firstCoin, chain: firstCoin.chain as Exclude<typeof firstCoin.chain, "robinhood" | "elysium"> };
+    const coin = firstCoin;
     Promise.resolve()
       .then(() => {
         if (!entryTx) throw new Error("I couldn't find the buy's transaction.");

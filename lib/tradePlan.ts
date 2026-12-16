@@ -17,7 +17,7 @@ export const ExitLegSchema = z.discriminatedUnion("kind", [
 ]);
 export type ExitLeg = z.infer<typeof ExitLegSchema>;
 
-export const PlanChainSchema = z.enum(["solana", "base", "bnb"]);
+export const PlanChainSchema = z.enum(["solana", "base", "bnb", "robinhood", "elysium"]);
 export type PlanChain = z.infer<typeof PlanChainSchema>;
 
 export const TradePlanSchema = z.object({
