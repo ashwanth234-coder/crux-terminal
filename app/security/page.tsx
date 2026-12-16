@@ -168,8 +168,14 @@ export default function SecurityPage() {
           security problem publicly before we&apos;ve had a chance to fix it. What shipped and when is in the <a href="/changelog" className={link}>changelog</a>. Our only official X account is{" "}
           <a href={X_URL} target="_blank" rel="noopener noreferrer" className={link}>@crux_hq</a>.
         </p>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>We reply within 3 days, and every report we confirm and fix is credited publicly, by the name you choose.</li>
+          <li>We don&apos;t pay, or promise payment, to see a finding: send the full report first.</li>
+          <li>Crux isn&apos;t commissioning paid reviews before funding. When it does, we&apos;ll invite proposals.</li>
+          <li>We never send attachments to open or links to &ldquo;verify&rdquo; a wallet.</li>
+        </ul>
         <p className="text-[13.5px] text-chrome/55">
-          Crux is in beta and its contracts have not had a paid outside audit yet. Coins can lose all their value: only use money you can
+          Full policy: <Ext href={`${CONTRACTS_REPO_URL}/blob/main/SECURITY.md`}>SECURITY.md</Ext>. Crux is in beta and its contracts have not had a paid outside audit yet. Coins can lose all their value: only use money you can
           afford to lose.
         </p>
       </Section>

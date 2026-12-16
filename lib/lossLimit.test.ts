@@ -42,3 +42,13 @@ test("the page says the same words as the server once the limit is reached", () 
     'Daily loss limit reached ($54.00/$50). It resets at 00:00 UTC, or raise your limit to keep going ("set daily loss limit $100").',
   );
 });
+
+test("Desk reads the daily spend limit phrasings, never with a trade", async () => {
+  const { readLossLimit } = await import("./commandChat.ts");
+  assert.deepEqual(readLossLimit("set daily spend limit $2000"), { kind: "lossLimit", spendUsd: 2000 });
+  assert.deepEqual(readLossLimit("max spend 500 a day"), { kind: "lossLimit", spendUsd: 500 });
+  assert.deepEqual(readLossLimit("spending limit 1k"), { kind: "lossLimit", spendUsd: 1000 });
+  assert.deepEqual(readLossLimit("what's my spend limit"), { kind: "lossLimit" });
+  assert.deepEqual(readLossLimit("set daily loss limit $50"), { kind: "lossLimit", usd: 50 });
+  assert.equal(readLossLimit("buy $20 of bonk spend limit 100"), null);
+});

@@ -139,7 +139,7 @@ export type Reply =
   /** "alert me if the creator of BONK sells": a creator-sell alert on that coin (Solana; set with a tap). */
   | { kind: "creatorAlert"; coin: string; chain?: CommandChain }
   /** "my limits", "set daily loss limit $50": the daily loss limit (Desk buys stop once today's net loss reaches it). */
-  | { kind: "lossLimit"; usd?: number }
+  | { kind: "lossLimit"; usd?: number; spendUsd?: number }
   /** "who made BONK", "creator of WIF": the coin's creator (read by Crux's server). */
   | { kind: "creator"; coin: string; chain?: CommandChain }
   /** "his coins that hit 50k": the coins the coin's creator made, at least that big at their peak. */
@@ -200,6 +200,10 @@ export function askForCoin(command: string, coinWord: string): string {
 export function readLossLimit(said: string): Reply | null {
   const t = said.trim().toLowerCase().replace(/[!.?]+$/g, "").trim();
   if (/\b(buy|ape|sell|dump|snipe|scan|copy)\b/.test(t)) return null;
+  // "set daily spend limit $2000", "max spend 500 a day", "spending limit 1k".
+  const spend = t.match(/\b(?:(?:daily|day'?s?)\s+)?(?:spend(?:ing)?\s+(?:limit|cap)|max(?:imum)?\s+(?:daily\s+)?spend(?:ing)?(?:\s+(?:limit|per\s+day|a\s+day))?)\b[^\d$]*\$?\s?(\d+(?:\.\d+)?)\s*(k)?\b/);
+  if (spend) return { kind: "lossLimit", spendUsd: Math.round(Number(spend[1]) * (spend[2] ? 1_000 : 1)) };
+  if (/^(?:show\s+(?:me\s+)?|what(?:'?s| is)\s+)?(?:my\s+)?(?:daily\s+)?spend(?:ing)?\s+limit$/.test(t)) return { kind: "lossLimit" };
   const set = t.match(
     /\b(?:(?:daily|day'?s?|today'?s?)\s+)?(?:loss\s+(?:limit|cap)|max(?:imum)?\s+(?:daily\s+)?loss(?:\s+(?:limit|per\s+day|a\s+day))?|stop\s+(?:me|trading|buying)\s+(?:if|after|when|once)\s+i\s+(?:lose|lost|am\s+down|'?m\s+down))\b[^\d$]*\$?\s?(\d+(?:\.\d+)?)\s*(k)?\b/,
   );

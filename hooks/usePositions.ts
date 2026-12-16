@@ -45,6 +45,14 @@ export function usePositions() {
       qc.setQueryData(key, { positions: r.positions, closed: r.closed ?? [], limits: r.limits });
       return r.limits;
     },
+    /** Sets the daily spend limit; a raise waits 24 hours. Throws the server's words when it's refused. */
+    async setSpendLimit(usd: number): Promise<LossLimits | undefined> {
+      const token = await getAccessToken();
+      if (!token) throw new Error("Log in first.");
+      const r = await relay<{ positions: Position[]; closed?: ServerClosed[]; limits?: LossLimits }>("/v1/positions", { token, dailySpendLimitUsd: usd });
+      qc.setQueryData(key, { positions: r.positions, closed: r.closed ?? [], limits: r.limits });
+      return r.limits;
+    },
     /** A coin's average entry price in dollars per whole coin, or undefined when Crux has no record of buying it. */
     entryOf(chain: PositionChain, coin: string, decimals: number): number | undefined {
       const p = list.find((x) => x.chain === chain && (chain === "solana" ? x.coin === coin : x.coin.toLowerCase() === coin.toLowerCase()));

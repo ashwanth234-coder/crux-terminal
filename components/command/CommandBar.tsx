@@ -48,6 +48,7 @@ import { CoachCards, InitialsCard } from "@/components/command/CoachCards";
 import { CreatorCard, CreatorCoinsCard } from "@/components/command/CreatorCards";
 import { AlertCard, AlertsCard } from "@/components/command/AlertCards";
 import { lossLimitBlock, usePositions } from "@/hooks/usePositions";
+import { SPEND_LIMIT_RANGE } from "@/lib/lossLimit";
 import { entryPrice } from "@/lib/pnl";
 import { noteBuy, noteSell } from "@/lib/coachSession";
 import { momentOf, voice } from "@/lib/coachVoice";
@@ -540,7 +541,7 @@ function CruxReply({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply:
     case "creatorAlert":
       return <CreatorAlertCard query={reply.coin} chain={reply.chain} onCommand={onCommand} onMissingCoin={onMissingCoin} />;
     case "lossLimit":
-      return <LossLimitCard usd={reply.usd} />;
+      return <LossLimitCard usd={reply.usd} spendUsd={reply.spendUsd} />;
     case "creatorCoins":
       return <CreatorCoinsCard coin={reply.coin} chain={reply.chain} minPeakUsd={reply.minPeakUsd} onCommand={onCommand} />;
     case "lookup":
@@ -732,7 +733,7 @@ function OrdersCard({ cancelAll }: { cancelAll: boolean }) {
  * The daily loss limit (crux-solver positions.ts): today's net loss against it, and setting it. New Desk buys stop once
  * the day's net realized loss reaches it (wins offset losses); sells never stop. Resets at 00:00 UTC.
  */
-function LossLimitCard({ usd }: { usd?: number }) {
+function LossLimitCard({ usd, spendUsd }: { usd?: number; spendUsd?: number }) {
   const crux = useCruxAccount();
   const pos = usePositions();
   const [busy, setBusy] = useState(false);
@@ -753,6 +754,36 @@ function LossLimitCard({ usd }: { usd?: number }) {
     }
   };
   const blocked = lossLimitBlock(l);
+  const setSpend = async (v: number) => {
+    setBusy(true);
+    setNote(null);
+    try {
+      const after = await pos.setSpendLimit(v);
+      const raise = after?.spendLimitRaise;
+      setNote({ ok: true, text: raise ? `Saved: your limit becomes $${raise.toUsd.toLocaleString("en-US")} on ${new Date(raise.at).toLocaleString()}. Raises wait 24 hours, so someone who got into your login can't lift it.` : `Done: your daily spend limit is $${(after?.dailySpendLimitUsd ?? v).toLocaleString("en-US")}.` });
+    } catch (e) {
+      setNote({ ok: false, text: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const spendRow = l.dailySpendLimitUsd !== undefined && (
+    <div className="mt-3 border-t border-line pt-3">
+      <p className="text-[12px] uppercase tracking-[0.12em] text-dim">Daily spend limit</p>
+      <p className="mt-1">{`Today: $${(l.spentTodayUsd ?? 0).toFixed(2)} spent on buys of your $${l.dailySpendLimitUsd.toLocaleString("en-US")} limit. It resets at 00:00 UTC.`}</p>
+      <p className="mt-1 text-[12.5px] text-muted">Every buy counts, on every chain. Lowering it works at once; raising it waits 24 hours. Selling always works.</p>
+      {l.spendLimitRaise && <p className="mt-1 text-[12.5px] text-muted">{`Raising to $${l.spendLimitRaise.toUsd.toLocaleString("en-US")} on ${new Date(l.spendLimitRaise.at).toLocaleString()}.`}</p>}
+      {spendUsd !== undefined && spendUsd !== l.dailySpendLimitUsd ? (
+        spendUsd < SPEND_LIMIT_RANGE.min || spendUsd > SPEND_LIMIT_RANGE.max ? (
+          <p className="mt-2 text-[12.5px] text-down">{`The daily spend limit can be $${SPEND_LIMIT_RANGE.min} to $${SPEND_LIMIT_RANGE.max.toLocaleString("en-US")}.`}</p>
+        ) : (
+          <button type="button" disabled={busy} onClick={() => void setSpend(spendUsd)} className={buttonClass("primary", "sm", "mt-2")}>
+            {busy ? "Saving…" : `Set my daily spend limit to $${spendUsd.toLocaleString("en-US")}`}
+          </button>
+        )
+      ) : null}
+    </div>
+  );
   return (
     <div>
       <p className="text-[12px] uppercase tracking-[0.12em] text-dim">Daily loss limit</p>
@@ -778,6 +809,7 @@ function LossLimitCard({ usd }: { usd?: number }) {
           ))}
         </div>
       )}
+      {spendRow}
       {note && <p className={`mt-2 text-[12.5px] ${note.ok ? "text-up" : "text-down"}`}>{note.text}</p>}
     </div>
   );
