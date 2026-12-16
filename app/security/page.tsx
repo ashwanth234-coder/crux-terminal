@@ -121,6 +121,10 @@ export default function SecurityPage() {
           contract&apos;s source code is published on Sourcify and Basescan, and all of it, with its tests, is on{" "}
           <Ext href={CONTRACTS_REPO_URL}>GitHub</Ext>.
         </p>
+        <p className="text-[13.5px] text-chrome/60">
+          Verified Builder on Base:{" "}
+          <Ext href="https://heyresearch.xyz/project/crux-contracts-public">HEY Research Lab</Ext>, independent research that tracks what Crux ships from its own sources.
+        </p>
         {GROUPS.map((g) => (
           <div key={g.title} className="pt-4">
             <h3 className="text-[15px] font-medium text-bright">{g.title}</h3>
