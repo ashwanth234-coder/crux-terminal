@@ -16,7 +16,7 @@ import { holdingsOf, NOT_COPIED } from "@/lib/walletCopy";
 
 const CHAIN: Record<Position["chain"], string> = { solana: "Solana", base: "Base", bsc: "BNB Chain", robinhood: "Robinhood Chain", elysium: "Elysium" };
 const pageOf = (chain: Position["chain"], coin: string) => (chain === "solana" ? `/sol/${coin}` : chain === "base" ? `/base/${coin}` : chain === "robinhood" ? `/rh/${coin}` : chain === "elysium" ? `/ely/${coin}` : `/bnb/${coin}`);
-const usd = (n: number) => (n >= 1 ? `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : `$${n.toFixed(n >= 0.01 ? 2 : 4)}`);
+const usd = (n: number) => (n === 0 ? "$0.00" : n >= 1 ? `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : `$${n.toFixed(n >= 0.01 ? 2 : 4)}`);
 
 /** One coin held. `marketCash`: the cash in its market (Solana coins); `boughtAt`: when Crux last recorded a trade in it. */
 export type Row = { chain: Position["chain"]; coin: string; symbol: string; held: number; price?: number; entry?: number; marketCash?: number; boughtAt?: number; supply?: number };
@@ -160,15 +160,26 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
 
   return (
     <section aria-labelledby="your-coins-h" className="mb-8">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="your-coins-h" className="text-[12px] font-medium uppercase tracking-[0.18em] text-dim">
-          Your coins
-        </h2>
-        <p className="font-mono text-[12.5px] text-muted">
-          {usd(value)}
-          {withEntry.length > 0 && <span className={pnl >= 0 ? "text-up" : "text-down"}> · {pnl >= 0 ? "+" : "−"}{usd(Math.abs(pnl))}</span>}
-        </p>
-      </div>
+      <h2 id="your-coins-h" className="mb-3 text-[12px] font-medium uppercase tracking-[0.18em] text-dim">
+        Your coins
+      </h2>
+      {/* The totals first, large (founder 2026-12-16: the page looked plain). */}
+      <dl className="mb-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line">
+        <div className="bg-panel px-4 py-4 sm:px-5">
+          <dt className="text-[11px] uppercase tracking-[0.14em] text-dim">Worth now</dt>
+          <dd className="mt-1.5 font-mono text-[20px] text-bright sm:text-[26px]">{reading && rows.length === 0 ? "…" : usd(value)}</dd>
+        </div>
+        <div className="bg-panel px-4 py-4 sm:px-5">
+          <dt className="text-[11px] uppercase tracking-[0.14em] text-dim">Profit / loss</dt>
+          <dd className={`mt-1.5 font-mono text-[20px] sm:text-[26px] ${withEntry.length === 0 ? "text-dim" : pnl >= 0 ? "text-up" : "text-down"}`}>
+            {withEntry.length === 0 ? "—" : `${pnl >= 0 ? "+" : "−"}${usd(Math.abs(pnl))}`}
+          </dd>
+        </div>
+        <div className="bg-panel px-4 py-4 sm:px-5">
+          <dt className="text-[11px] uppercase tracking-[0.14em] text-dim">Coins held</dt>
+          <dd className="mt-1.5 font-mono text-[20px] text-bright sm:text-[26px]">{reading && rows.length === 0 ? "…" : rows.length}</dd>
+        </div>
+      </dl>
       {evm.map((p) => (
         <EvmBag key={`${p.chain}:${p.coin}`} p={p} onRow={report} />
       ))}
@@ -218,8 +229,23 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
             })}
             {rows.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-4 py-8 text-center text-[13px] text-dim">
-                  {reading ? "Reading your coins…" : "No coins yet. Buy one from any coin's page, or tell Crux Desk what to buy."}
+                <td colSpan={5} className="px-4 py-12 text-center">
+                  {reading ? (
+                    <span className="text-[13px] text-dim">Reading your coins…</span>
+                  ) : (
+                    <>
+                      <span className="block text-[14px] text-chrome">No coins yet</span>
+                      <span className="mt-1 block text-[13px] text-muted">Buy one from any coin&apos;s page, or tell Crux Desk what to buy.</span>
+                      <span className="mt-5 flex justify-center gap-2">
+                        <Link href="/discover" className="inline-flex h-9 items-center rounded-lg bg-signal px-4 text-[13px] font-semibold text-[#160b00] hover:brightness-110">
+                          Find a coin
+                        </Link>
+                        <Link href="/desk" className="inline-flex h-9 items-center rounded-lg border border-line-2 px-4 text-[13px] text-chrome hover:border-chrome/50">
+                          Ask Crux Desk
+                        </Link>
+                      </span>
+                    </>
+                  )}
                 </td>
               </tr>
             )}

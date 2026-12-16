@@ -27,7 +27,7 @@ import { minReceived, type OrderDraft } from "@/lib/order";
 import { SOLVER_MAX_IMPACT_PCT, tradeRisk } from "@/lib/risk";
 import { PAY_SOURCES } from "@/lib/tokens";
 import { useConnectModal } from "@/providers/Web3Provider";
-import { NETWORK_LONG, NETWORK_NAME } from "@/lib/network";
+import { NETWORK_NAME } from "@/lib/network";
 import { USDC_WORD, USDC_WORD_CAP } from "@/lib/network";
 import { IS_TESTNET } from "@/lib/network";
 import { YourCoins } from "@/components/portfolio/YourCoins";
@@ -153,11 +153,11 @@ export function Portfolio() {
     <Shell mode="live">
       <div className="flex flex-col gap-8">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Portfolio · {NETWORK_LONG}</p>
-          <h1 className="mt-2 font-display-md text-[30px] text-chrome">Your coins and trades</h1>
+          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Portfolio · every chain</p>
+          <h1 className="mt-2 font-display text-[clamp(2rem,4vw,3rem)] text-bright">Your coins and trades</h1>
           <p className="mt-2 max-w-[640px] text-[13.5px] leading-relaxed text-muted">
-            Every coin you hold, at today&apos;s price, with what you paid and your profit or loss. Crux launch coins show what
-            you paid for the last three days of trades.{IS_TESTNET && <> Test tokens and {USDC_WORD} only.</>}
+            Every coin you hold on Base, Solana, BNB Chain, Robinhood Chain and Elysium, at today&apos;s price, with what you
+            paid and your profit or loss.{IS_TESTNET && <> Test tokens and {USDC_WORD} only.</>}
           </p>
         </div>
 
@@ -207,6 +207,10 @@ export function Portfolio() {
           </div>
         ) : (
           <>
+            {/* Older Crux launch coins (the batch launches before 2026-11-09): only when this account holds some, so
+                most people see just their coins above instead of an empty second table. */}
+            {(reading || holdings.length > 0) && (
+            <>
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
               <Stat label="Holdings value" value={holdings.length === 0 ? usd(0) : live.length < holdings.length ? "…" : usd(totalValue)} />
               <Stat
@@ -221,7 +225,7 @@ export function Portfolio() {
 
             <section aria-labelledby="holdings-h">
               <h2 id="holdings-h" className="mb-3 text-[12px] font-medium uppercase tracking-[0.18em] text-dim">
-                Holdings
+                Older Crux launch coins
               </h2>
               <div className="overflow-x-auto rounded-xl border border-line">
                 <table className="w-full min-w-[860px] border-collapse">
@@ -256,6 +260,8 @@ export function Portfolio() {
                 <OneClickOrderStatus order={accountOrder} to="your Crux account" />
               </div>
             </section>
+            </>
+            )}
 
             {v9.holdings.length > 0 && (
               <section aria-labelledby="v9-h">
@@ -305,11 +311,13 @@ export function Portfolio() {
               </section>
             )}
 
-            <p className="text-[11.5px] leading-relaxed text-dim">
-              {viaAccount ? "Account sells sign silently with your login (no gas) and pay back into the account. " : ""}Sells are signed orders: Crux fills them in the next 10-second batch at no worse than your signed minimum, or
-              you&apos;re refunded after the deadline. ≈ entry priced at the batch price · * part of the holding has no price (a
-              plain transfer or an allocation).
-            </p>
+            {holdings.length > 0 && (
+              <p className="text-[11.5px] leading-relaxed text-dim">
+                Selling an older launch coin needs no gas{viaAccount ? " and pays back into your Crux account" : ""}. It sells within about 10 seconds at no
+                less than the price you accepted, or your coins come back. ≈ means the price you paid is an estimate · * part of the holding
+                has no known price.
+              </p>
+            )}
           </>
         )}
       </div>

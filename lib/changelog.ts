@@ -17,6 +17,9 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Buy and sell Elysium coins from your one balance. Cash you add on any network pays for them, and you can add USDC on Elysium too.",
       "Buy the dip, take profit and stop loss work on Elysium coins, and Crux Desk now sets its sell plan after a buy on Elysium and Robinhood Chain as well.",
       "Homepage polish: Elysium shows its official logo, the chain animation at the bottom has room for all five chains, and the account section explains itself in one line.",
+      "A cleaner launch page: how a launch works across the top, the form on the left, and your coin, its rules and the Launch button staying in view on the right.",
+      "A clearer portfolio: what your coins are worth, your profit or loss and how many you hold, in large numbers at the top, with buttons to find a coin when you have none.",
+      "The CRUX logo's X lines up with the letters and turns once when you point at it. On phones the header no longer hides the logo.",
     ],
   },
   {

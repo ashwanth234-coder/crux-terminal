@@ -147,9 +147,10 @@ export function CommandButton({ className = "" }: { className?: string }) {
       >
         {/* The Crux X: turns and glows on hover, and keeps turning while Crux works. */}
         <CruxMark className={`h-3.5 w-3.5 text-signal ${working ? "crux-thinking" : "crux-hover-turn"}`} />
-        <span>Crux Desk</span>
+        {/* Phones: just the X, so the header keeps room for the CRUX logo. */}
+        <span className="hidden sm:inline">Crux Desk</span>
         {/* Live: Crux is listening (it pulses; still with "reduce motion"). */}
-        <span className="relative flex h-1.5 w-1.5" aria-hidden="true">
+        <span className="relative hidden h-1.5 w-1.5 sm:flex" aria-hidden="true">
           <span className="absolute inset-0 animate-ping rounded-full bg-up opacity-60" />
           <span className="relative h-1.5 w-1.5 rounded-full bg-up" />
         </span>

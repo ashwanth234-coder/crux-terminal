@@ -57,7 +57,10 @@ export function Header() {
         <div className="flex min-w-0 items-center justify-end gap-2">
           <TokenSearch className="hidden w-[220px] min-w-[140px] shrink md:block" />
           <MobileSearch className="md:hidden" />
-          <CommandButton className="hidden sm:inline-flex" />
+          {/* Wrapped: the button's own inline-flex beat a "hidden" class, so on phones it overlapped the logo. */}
+          <div className="hidden sm:block">
+            <CommandButton />
+          </div>
           <AccountButton />
           <WalletChip variant="header" />
           <AppMenu className="hidden md:block" />

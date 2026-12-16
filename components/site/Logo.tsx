@@ -19,11 +19,12 @@ export function CruxMark({ className = "h-7 w-7" }: { className?: string }) {
 /** The wordmark: "CRU" in warm white, widely spaced, with the mark as its X (sized to the capitals). */
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <span role="img" aria-label="Crux" className={`inline-flex items-center ${className}`}>
+    <span role="img" aria-label="Crux" className={`crux-logo inline-flex items-center ${className}`}>
       <span aria-hidden="true" className="pl-[0.1em] text-[15px] font-medium leading-none tracking-[0.42em] text-chrome">
         CRU
       </span>
-      <CruxMark className="h-[13px] w-[13px] text-signal" />
+      {/* Sized so the drawn X matches the capitals (11px), lifted 0.8px onto their centre line; it turns once on hover. */}
+      <CruxMark className="crux-logo-x -ml-px h-[13.2px] w-[13.2px] -translate-y-[0.8px] text-signal" />
     </span>
   );
 }

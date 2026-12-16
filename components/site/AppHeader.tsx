@@ -87,7 +87,9 @@ export function AppHeader({ status, today = false, compact = false }: { status: 
       <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
         <TokenSearch className="hidden w-[220px] min-w-[120px] shrink md:block" />
         <MobileSearch className="md:hidden" />
-        <CommandButton className="hidden sm:inline-flex" />
+        <div className="hidden sm:block">
+          <CommandButton />
+        </div>
         <AccountButton today={today} />
         <span className="flex items-center gap-1">
           <WalletChip variant="header" />

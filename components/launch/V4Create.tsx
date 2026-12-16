@@ -211,177 +211,185 @@ export function V4Create() {
   return (
     <>
       <Header />
-      {/* The form, with how a launch works beside it (a fold-out above it on phones). */}
-      <main className="mx-auto max-w-5xl px-4 pb-16 pt-24 lg:grid lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:gap-10">
-        <div className="mx-auto w-full max-w-xl lg:mx-0">
-        <div className="flex items-start justify-between gap-5">
-          <div>
-            <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.4rem)] text-bright">Launch a coin</h1>
-            <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
-              From your Crux wallet on Base. Free to launch: Crux pays the network fee. Its liquidity is locked forever.
-            </p>
-          </div>
-          <CoinPreview name={name} symbol={symbol} image={image} />
+      {/* Title and how a launch works across the top; the form on the left; the coin, its rules and Launch on the
+          right, staying in view while the form scrolls (founder 2026-12-16: "make it better"). */}
+      <main className="mx-auto max-w-[1200px] px-4 pb-20 pt-24 sm:px-8 md:pt-28">
+        <div className="max-w-2xl">
+          <h1 className="font-display text-[clamp(2rem,4vw,3rem)] text-bright">Launch a coin</h1>
+          <p className="mt-3 text-[15px] leading-relaxed text-muted">
+            From your Crux wallet on Base. Free to launch: Crux pays the network fee. Its liquidity is locked forever.
+          </p>
         </div>
         <LaunchGuide variant="fold" />
+        <LaunchGuide variant="strip" />
 
-        <div className="mt-6 space-y-4 text-[13px]">
-          <section className={panel}>
-          {part("1", "Your coin")}
-          <label className="block text-muted">
-            Name
-            <input value={name} onChange={(e) => setName(fitBytes(e.target.value, NAME_MAX_BYTES))} className={field} />
-          </label>
-          <label className="block text-muted">
-            Ticker
-            <input value={symbol} onChange={(e) => setSymbol(fitBytes(e.target.value.replace(/[^A-Za-z0-9]/g, ""), TICKER_MAX_BYTES))} className={`${field} font-mono uppercase`} />
-          </label>
-          {reserved && (
-            <p role="alert" className="text-[12.5px] text-down">
-              {RESERVED_TEXT}
-            </p>
-          )}
-          <label className="block text-muted">
-            Description <span className="text-dim">(optional)</span>
-            <textarea value={description} maxLength={DESCRIPTION_MAX_CHARS} onChange={(e) => setDescription([...e.target.value].slice(0, DESCRIPTION_MAX_CHARS).join(""))} rows={2} className={field} />
-          </label>
-          <div className="text-muted">
-            Image <span className="text-dim">(optional)</span>
-            <div className="mt-1 flex items-center gap-3">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-2 text-[10px] text-dim">
-                {/^https:\/\//.test(image) ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- the creator's own picture, any host
-                  <img src={image} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  "None"
-                )}
-              </span>
-              <label className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line-2 px-3 text-[12.5px] text-chrome transition-colors hover:border-chrome/50 has-[:disabled]:opacity-50">
-                {uploading ? "Uploading…" : image ? "Change picture" : "Upload picture"}
-                <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploading} onChange={(e) => (void upload(e.target.files?.[0]), (e.target.value = ""))} className="sr-only" />
-              </label>
-              {image && !uploading && (
-                <button type="button" onClick={() => setImage("")} className="text-[12px] underline decoration-line-2 hover:text-chrome">
-                  Remove
-                </button>
-              )}
-            </div>
-            {uploadError && <p className="mt-1 text-[12px] text-down">{uploadError}</p>}
-            <label className="mt-2 block text-[12px] text-dim">
-              or paste an image link (https)
-              <input value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://…" className={field} />
+        <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
+          <div className="space-y-4 text-[13px]">
+            <section className={panel}>
+            {part("1", "Your coin")}
+            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem]">
+            <label className="block text-muted">
+              Name
+              <input value={name} onChange={(e) => setName(fitBytes(e.target.value, NAME_MAX_BYTES))} className={field} />
             </label>
-          </div>
-          <label className="block text-muted">
-            X link <span className="text-dim">(optional)</span>
-            <input value={x} onChange={(e) => setX(e.target.value)} placeholder="https://x.com/…" className={field} />
-          </label>
-          </section>
-
-          <section className={panel}>
-          {part("2", "How it trades")}
-
-          {dollar.data && (
-            <div className="text-muted">
-              Pair with
-              <div className="mt-2 flex gap-2">
-                <button type="button" onClick={() => setPair("eth")} className={chip(pair === "eth")} aria-pressed={pair === "eth"}>
-                  ETH
-                </button>
-                <button type="button" onClick={() => setPair("usdc")} className={chip(pair === "usdc")} aria-pressed={pair === "usdc"}>
-                  Dollars
-                </button>
-              </div>
-              <p className="mt-1 text-[12px] text-dim">
-                {pair === "usdc"
-                  ? "A dollar coin: its price, locked floor, fees and rewards are all in dollars (USDC). USDC's issuer, Circle, can freeze funds in rare cases such as court orders."
-                  : "Paired with ETH, like most coins on Base."}
+            <label className="block text-muted">
+              Ticker
+              <input value={symbol} onChange={(e) => setSymbol(fitBytes(e.target.value.replace(/[^A-Za-z0-9]/g, ""), TICKER_MAX_BYTES))} className={`${field} font-mono uppercase`} />
+            </label>
+            </div>
+            {reserved && (
+              <p role="alert" className="text-[12.5px] text-down">
+                {RESERVED_TEXT}
               </p>
-            </div>
-          )}
-
-          <div className="text-muted">
-            Early buyers&apos; fee
-            <p className="text-[12px] text-dim">Buyers in the first minutes pay an extra fee that falls to zero. It makes sniping your launch costly.</p>
-            <div className="mt-2 flex gap-2">
-              {V4_WINDOWS.map((w) => (
-                <button key={w} type="button" onClick={() => setWindowSec(w)} className={chip(windowSec === w)} aria-pressed={windowSec === w}>
-                  {WINDOW_LABEL[w]}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {windowSec > 0 && (
+            )}
+            <label className="block text-muted">
+              Description <span className="text-dim">(optional)</span>
+              <textarea value={description} maxLength={DESCRIPTION_MAX_CHARS} onChange={(e) => setDescription([...e.target.value].slice(0, DESCRIPTION_MAX_CHARS).join(""))} rows={2} className={field} />
+            </label>
             <div className="text-muted">
-              Where your {yourShare}% of it goes
-              <div className="mt-2 space-y-2">
-                {MIX_ROWS.map((row) => (
-                  <div key={row.key} className="flex items-center justify-between gap-3">
-                    <span className="text-chrome">{row.label}</span>
-                    <span className="flex items-center gap-2">
-                      <button type="button" onClick={() => step(row.key, -10)} disabled={mix[row.key] <= 0} className={chip(false)} aria-label={`Less ${row.label}`}>
-                        −
-                      </button>
-                      <span className="w-12 text-center font-mono text-chrome">{mix[row.key]}%</span>
-                      <button type="button" onClick={() => step(row.key, 10)} disabled={mix[row.key] >= 100} className={chip(false)} aria-label={`More ${row.label}`}>
-                        +
-                      </button>
-                    </span>
-                  </div>
+              Image <span className="text-dim">(optional)</span>
+              <div className="mt-1 flex items-center gap-3">
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-line-2 text-[10px] text-dim">
+                  {/^https:\/\//.test(image) ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- the creator's own picture, any host
+                    <img src={image} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    "None"
+                  )}
+                </span>
+                <label className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line-2 px-3 text-[12.5px] text-chrome transition-colors hover:border-chrome/50 has-[:disabled]:opacity-50">
+                  {uploading ? "Uploading…" : image ? "Change picture" : "Upload picture"}
+                  <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploading} onChange={(e) => (void upload(e.target.files?.[0]), (e.target.value = ""))} className="sr-only" />
+                </label>
+                {image && !uploading && (
+                  <button type="button" onClick={() => setImage("")} className="text-[12px] underline decoration-line-2 hover:text-chrome">
+                    Remove
+                  </button>
+                )}
+              </div>
+              {uploadError && <p className="mt-1 text-[12px] text-down">{uploadError}</p>}
+              <label className="mt-2 block text-[12px] text-dim">
+                or paste an image link (https)
+                <input value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://…" className={field} />
+              </label>
+            </div>
+            <label className="block text-muted">
+              X link <span className="text-dim">(optional)</span>
+              <input value={x} onChange={(e) => setX(e.target.value)} placeholder="https://x.com/…" className={field} />
+            </label>
+            </section>
+
+            <section className={panel}>
+            {part("2", "How it trades")}
+
+            {dollar.data && (
+              <div className="text-muted">
+                Pair with
+                <div className="mt-2 flex gap-2">
+                  <button type="button" onClick={() => setPair("eth")} className={chip(pair === "eth")} aria-pressed={pair === "eth"}>
+                    ETH
+                  </button>
+                  <button type="button" onClick={() => setPair("usdc")} className={chip(pair === "usdc")} aria-pressed={pair === "usdc"}>
+                    Dollars
+                  </button>
+                </div>
+                <p className="mt-1 text-[12px] text-dim">
+                  {pair === "usdc"
+                    ? "A dollar coin: its price, locked floor, fees and rewards are all in dollars (USDC). USDC's issuer, Circle, can freeze funds in rare cases such as court orders."
+                    : "Paired with ETH, like most coins on Base."}
+                </p>
+              </div>
+            )}
+
+            <div className="text-muted">
+              Early buyers&apos; fee
+              <p className="text-[12px] text-dim">Buyers in the first minutes pay an extra fee that falls to zero. It makes sniping your launch costly.</p>
+              <div className="mt-2 flex gap-2">
+                {V4_WINDOWS.map((w) => (
+                  <button key={w} type="button" onClick={() => setWindowSec(w)} className={chip(windowSec === w)} aria-pressed={windowSec === w}>
+                    {WINDOW_LABEL[w]}
+                  </button>
                 ))}
               </div>
-              {mixWhy && <p className="mt-1 text-[12px] text-down">{mixWhy}</p>}
             </div>
-          )}
 
-          </section>
+            {windowSec > 0 && (
+              <div className="text-muted">
+                Where your {yourShare}% of it goes
+                <div className="mt-2 space-y-2">
+                  {MIX_ROWS.map((row) => (
+                    <div key={row.key} className="flex items-center justify-between gap-3">
+                      <span className="text-chrome">{row.label}</span>
+                      <span className="flex items-center gap-2">
+                        <button type="button" onClick={() => step(row.key, -10)} disabled={mix[row.key] <= 0} className={chip(false)} aria-label={`Less ${row.label}`}>
+                          −
+                        </button>
+                        <span className="w-12 text-center font-mono text-chrome">{mix[row.key]}%</span>
+                        <button type="button" onClick={() => step(row.key, 10)} disabled={mix[row.key] >= 100} className={chip(false)} aria-label={`More ${row.label}`}>
+                          +
+                        </button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                {mixWhy && <p className="mt-1 text-[12px] text-down">{mixWhy}</p>}
+              </div>
+            )}
 
-          <section className={panel}>
-          {part("3", "Your first buy")}
-          <div className="text-muted">
-            <label className="block">
-              Your first buy <span className="text-dim">($0 to ${MAX_FIRST_BUY_USD}, from your cash{pair === "usdc" ? "" : " or ETH already in your wallet"})</span>
-              <input value={firstBuy} inputMode="decimal" onChange={(e) => setFirstBuy(e.target.value.replace(/[^0-9.]/g, ""))} className={`${field} font-mono`} />
-            </label>
-            <p className="mt-1 text-[12px] text-dim">
-              Bought before anyone else, with no early fee.{funds !== null ? ` You have $${funds.toFixed(2)}${cash !== null && funds - cash >= 0.01 ? ` (including $${(funds - cash).toFixed(2)} as ETH)` : ""}.` : ""}
-            </p>
-            {!buyOk && <p className="mt-1 text-[12px] text-down">A first buy is $1 to ${MAX_FIRST_BUY_USD}, or $0 for none.</p>}
-            {buyOk && !enoughCash && <p className="mt-1 text-[12px] text-down">{pair === "usdc" ? "You don't have that much cash." : "You don't have that much in cash or ETH."}</p>}
+            </section>
+
+            <section className={panel}>
+            {part("3", "Your first buy")}
+            <div className="text-muted">
+              <label className="block">
+                Your first buy <span className="text-dim">($0 to ${MAX_FIRST_BUY_USD}, from your cash{pair === "usdc" ? "" : " or ETH already in your wallet"})</span>
+                <input value={firstBuy} inputMode="decimal" onChange={(e) => setFirstBuy(e.target.value.replace(/[^0-9.]/g, ""))} className={`${field} font-mono`} />
+              </label>
+              <p className="mt-1 text-[12px] text-dim">
+                Bought before anyone else, with no early fee.{funds !== null ? ` You have $${funds.toFixed(2)}${cash !== null && funds - cash >= 0.01 ? ` (including $${(funds - cash).toFixed(2)} as ETH)` : ""}.` : ""}
+              </p>
+              {!buyOk && <p className="mt-1 text-[12px] text-down">A first buy is $1 to ${MAX_FIRST_BUY_USD}, or $0 for none.</p>}
+              {buyOk && !enoughCash && <p className="mt-1 text-[12px] text-down">{pair === "usdc" ? "You don't have that much cash." : "You don't have that much in cash or ETH."}</p>}
+            </div>
+            </section>
+
           </div>
-          </section>
 
-          <div className="rounded-lg border border-line p-3 text-muted">
-            <p className="text-chrome">Your coin&apos;s rules</p>
-            {rules.length === 0 ? <p className="mt-1">Loading…</p> : rules.map((line) => <p key={line} className="mt-1">{line}</p>)}
-            <p className="mt-1">No creator holds more than 2% unlocked at launch.</p>
-            <p className="mt-1 text-[12px] text-dim">These are set at launch and can never change.</p>
-          </div>
+          <aside aria-label="Your coin and launch" className="mt-6 lg:sticky lg:top-24 lg:mt-0">
+            <div className="launch-panel relative space-y-4 overflow-hidden rounded-xl border border-line-2 p-5 text-[13px]">
+              <div className="flex justify-center pt-2">
+                <CoinPreview name={name} symbol={symbol} image={image} />
+              </div>
+              <div className="rounded-lg border border-line bg-void/40 p-3 text-muted">
+                <p className="text-chrome">Your coin&apos;s rules</p>
+                {rules.length === 0 ? <p className="mt-1">Loading…</p> : rules.map((line) => <p key={line} className="mt-1">{line}</p>)}
+                <p className="mt-1">No creator holds more than 2% unlocked at launch.</p>
+                <p className="mt-1 text-[12px] text-dim">These are set at launch and can never change.</p>
+              </div>
 
-          <LaunchPromises />
-          <button type="button" disabled={!ready || busy !== null} onClick={() => void launch()} className="launch-go relative h-12 w-full overflow-hidden rounded-xl text-[15px] font-semibold text-[#160b00] transition disabled:cursor-not-allowed disabled:opacity-50">
-            {busy ?? (crux.loggedIn ? "Launch" : "Log in to launch")}
-          </button>
-          {error && <p className="text-[12.5px] text-down">{error}</p>}
-          {pending && (
-            <p role="status" className="text-[12.5px] text-muted">
-              Your launch was sent and is still landing on Base.{" "}
-              {pending.link && (
-                <a href={pending.link} target="_blank" rel="noreferrer" className="underline decoration-line-2 hover:text-chrome">
-                  See it on Basescan
-                </a>
+              <LaunchPromises />
+              <button type="button" disabled={!ready || busy !== null} onClick={() => void launch()} className="launch-go relative h-12 w-full overflow-hidden rounded-xl text-[15px] font-semibold text-[#160b00] transition disabled:cursor-not-allowed disabled:opacity-50">
+                {busy ?? (crux.loggedIn ? "Launch" : "Log in to launch")}
+              </button>
+              {error && <p className="text-[12.5px] text-down">{error}</p>}
+              {pending && (
+                <p role="status" className="text-[12.5px] text-muted">
+                  Your launch was sent and is still landing on Base.{" "}
+                  {pending.link && (
+                    <a href={pending.link} target="_blank" rel="noreferrer" className="underline decoration-line-2 hover:text-chrome">
+                      See it on Basescan
+                    </a>
+                  )}
+                  {pending.link ? " or " : " "}
+                  <a href={`/base/${pending.coin}`} className="underline decoration-line-2 hover:text-chrome">
+                    open your coin
+                  </a>{" "}
+                  in a moment. Don&apos;t launch it again.
+                </p>
               )}
-              {pending.link ? " or " : " "}
-              <a href={`/base/${pending.coin}`} className="underline decoration-line-2 hover:text-chrome">
-                open your coin
-              </a>{" "}
-              in a moment. Don&apos;t launch it again.
-            </p>
-          )}
+            </div>
+          </aside>
         </div>
-        </div>
-        <LaunchGuide variant="aside" />
       </main>
     </>
   );

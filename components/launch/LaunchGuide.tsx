@@ -32,7 +32,24 @@ function Steps() {
 }
 
 /** The steps: a column beside the form on wide screens, a fold-out above it on phones. */
-export function LaunchGuide({ variant }: { variant: "aside" | "fold" }) {
+export function LaunchGuide({ variant }: { variant: "aside" | "fold" | "strip" }) {
+  if (variant === "strip") {
+    // Wide screens: the three steps side by side under the title.
+    return (
+      <ol id="how-it-works" aria-label="How a launch works" className="mt-8 hidden gap-4 lg:grid lg:grid-cols-3">
+        {STEPS.map((s, i) => (
+          <li key={s.name} className="rounded-xl border border-line bg-panel/60 p-4">
+            <span className="flex items-center justify-between">
+              <span className="text-[14px] font-medium text-chrome">{s.name}</span>
+              <span className="font-mono text-[11px] text-signal">{String(i + 1).padStart(2, "0")}</span>
+            </span>
+            <span className="mt-1.5 block text-[13px] leading-relaxed text-muted">{s.body}</span>
+            <span className="mt-2 block font-mono text-[10.5px] uppercase tracking-[0.14em] text-dim">{s.fact}</span>
+          </li>
+        ))}
+      </ol>
+    );
+  }
   if (variant === "fold") {
     return (
       <details id="how-it-works" className="group mt-5 rounded-lg border border-line px-4 py-3 lg:hidden">
