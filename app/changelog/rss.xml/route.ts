@@ -2,18 +2,20 @@
 // as dated proof of shipping. Built from the same entries as /changelog, so it never drifts from the page.
 import { CHANGELOG } from "@/lib/changelog";
 import { SITE_URL, X_URL } from "@/lib/site";
+import { feedIds } from "@/lib/feedIds";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 export function GET() {
-  const items = CHANGELOG.map((e) => {
+  const ids = feedIds(CHANGELOG);
+  const items = CHANGELOG.map((e, idx) => {
     const link = `${SITE_URL}/changelog#${e.date}`;
     const body = `<ul>${e.items.map((i) => `<li>${esc(i)}</li>`).join("")}</ul>`;
     return [
       "<item>",
       `<title>${esc(e.title)}</title>`,
       `<link>${link}</link>`,
-      `<guid isPermaLink="false">crux-changelog-${e.date}</guid>`,
+      `<guid isPermaLink="false">${ids[idx]}</guid>`,
       `<pubDate>${new Date(`${e.date}T12:00:00Z`).toUTCString()}</pubDate>`,
       `<description>${esc(body)}</description>`,
       "</item>",
