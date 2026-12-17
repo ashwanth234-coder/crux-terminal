@@ -84,7 +84,17 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
   // A coin launched on Crux carries its picture in its own contract: shown when the market sites have none yet (they
   // don't know a brand-new coin; founder 2026-12-07, $QB showed a blank circle).
   const meta = useTokenMeta(token as Address, network === "base" && looksLikeCrux(token) && !market?.icon);
-  const coin = useMemo(() => (market && !market.icon && meta.image ? { ...market, icon: meta.image } : market), [market, meta.image]);
+  // Any other EVM coin with no market picture: the one it stores in itself (/api/coin-art; Elysium coins, 2026-12-17).
+  const art = useQuery({
+    queryKey: ["coin-art", network, token],
+    queryFn: async () => ((await (await fetch(`/api/coin-art?network=${network}&token=${token}`)).json()) as { icon?: string | null }).icon ?? null,
+    enabled: network !== "solana" && !!market && !market.icon && !meta.image,
+    staleTime: 10 * 60_000,
+  });
+  const coin = useMemo(() => {
+    const icon = market?.icon || meta.image || art.data || undefined;
+    return market && !market.icon && icon ? { ...market, icon } : market;
+  }, [market, meta.image, art.data]);
   const stats = useQuery({ queryKey: ["coin-pool", network, token], queryFn: () => poolStats(network, token), refetchInterval: (q) => (q.state.data ? 20_000 : 4_000), staleTime: 10_000 });
   const pool = stats.data?.pool;
   const trades = useQuery({

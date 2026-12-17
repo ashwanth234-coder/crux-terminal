@@ -7,6 +7,11 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-17",
+    title: "Coin pictures on Elysium",
+    items: ["New Elysium coins now show their picture in the coin list and on the coin page, read straight from the coin itself."],
+  },
+  {
+    date: "2026-12-17",
     title: "Invite friends",
     items: [
       "Every account now has an invite link on the Rewards page. Friends who sign up through it earn you 30% of the Crux fee on every trade they make, for as long as they trade.",

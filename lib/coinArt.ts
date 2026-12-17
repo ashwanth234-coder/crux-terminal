@@ -6,12 +6,14 @@
  * (/api/market), one batched node call per list, remembered per coin.
  */
 
-export type ArtNetwork = "bsc" | "base" | "robinhood";
+export type ArtNetwork = "bsc" | "base" | "robinhood" | "elysium";
 
 const RPC: Record<ArtNetwork, string> = {
   base: "https://base-rpc.publicnode.com",
   bsc: "https://bsc-rpc.publicnode.com",
   robinhood: "https://rpc.mainnet.chain.robinhood.com",
+  // Elysium launchpads (launchblitz) keep a JSON link in tokenURI()/logo() whose `image` is the picture (live 2026-12-17).
+  elysium: "https://elysium-rpc.publicnode.com",
 };
 
 /** ipfs.io refuses many coin pictures ("blocked") and Pinata's public gateway puts up a bot check; Filebase serves them. */
