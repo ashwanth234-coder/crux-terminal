@@ -10,6 +10,7 @@ import { NETWORK } from "@/lib/network";
 import { LAUNCH_HREF } from "@/lib/site";
 import { shareImage } from "@/lib/shareImage";
 import type { RewardRow } from "@/app/api/rewards/route";
+import { InviteFriends } from "@/components/rewards/InviteFriends";
 
 /**
  * /rewards: what Crux coins paid this account (or any wallet pasted in): creator payouts from the coins it launched
@@ -38,6 +39,11 @@ export function Rewards() {
   return (
     <main className="mx-auto max-w-[960px] px-4 pb-20 pt-24 sm:px-8 md:pt-28">
       <h1 className="font-display text-[clamp(2rem,6vw,3rem)] text-bright">Rewards</h1>
+      <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">What Crux pays you: a share of your friends&apos; trading fees, and payouts from the coins you launch or hold.</p>
+
+      <InviteFriends />
+
+      <h2 className="mt-14 font-display text-[clamp(1.5rem,4vw,2.1rem)] text-bright">Coin payouts</h2>
       <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
         Early buyers of a Crux coin pay a fee, and its creator chooses where it goes. This is what that paid you: as a creator, and as a holder through a coin&apos;s
         first day.

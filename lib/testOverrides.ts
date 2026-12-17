@@ -18,6 +18,8 @@ export type TestOverrides = {
    * The login's public profile (hooks/useProfile), kept in the page instead of Crux's server: null shows the
    * first-login dialog. `socials`: the social logins Privy would let it link.
    */
+  /** The login's invite code and earnings (hooks/useReferral), in place of Crux's server. */
+  referral?: import("@/hooks/useReferral").Referral;
   profile?: { profile: { name: string | null; avatar: number; socials: Record<string, string>; skipped: boolean; updatedAt: number } | null; socials?: ("twitter" | "discord" | "telegram")[] };
 };
 

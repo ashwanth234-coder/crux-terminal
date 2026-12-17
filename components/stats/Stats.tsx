@@ -176,6 +176,82 @@ export function Stats() {
           </div>
         </>
       ) : null}
+      {crux.loggedIn && q.data && <ReferralPayouts />}
     </main>
+  );
+}
+
+type Owed = { userId: string; name: string | null; owed6: string; wallet: string | null };
+
+/**
+ * Who the invite program owes (crux-solver referrals.ts), each Monday: pay each one in USDC on Base to the wallet shown
+ * (it is their Crux balance), then record the payment's transaction here so it isn't paid twice.
+ */
+function ReferralPayouts() {
+  const { getAccessToken } = usePrivy();
+  const [busy, setBusy] = useState<string | null>(null);
+  const [refs, setRefs] = useState<Record<string, string>>({});
+  const [msg, setMsg] = useState<string | null>(null);
+  const q = useQuery({
+    queryKey: ["crux-referral-payouts"],
+    retry: false,
+    queryFn: async () => {
+      const token = await getAccessToken();
+      if (!token) throw new Error("Log in first.");
+      return relay<{ owed: Owed[]; nextPayoutAt: number }>("/v1/admin/referral-payouts", { token });
+    },
+  });
+  const markPaid = async (o: Owed) => {
+    const ref = (refs[o.userId] ?? "").trim();
+    if (!/^0x[0-9a-fA-F]{64}$/.test(ref)) return setMsg("Paste the payment's Base transaction hash first.");
+    setBusy(o.userId);
+    setMsg(null);
+    try {
+      const token = await getAccessToken();
+      await relay("/v1/admin/referral-paid", { token, userId: o.userId, usd6: o.owed6, ref });
+      await q.refetch();
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <section className="mt-12 rounded-2xl border border-line-2 bg-panel p-5">
+      <h2 className="text-[17px] font-semibold text-chrome">Invite payouts owed</h2>
+      <p className="mt-1 text-[13px] text-muted">
+        Every Monday: send each person their amount in USDC on Base to the wallet shown (their Crux balance), then paste the transaction and mark it paid.
+        {q.data && ` Next payout day: ${new Date(q.data.nextPayoutAt).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}.`}
+      </p>
+      {q.isPending ? (
+        <p className="mt-4 animate-pulse text-muted">Reading…</p>
+      ) : q.isError ? (
+        <p className="mt-4 text-down">{(q.error as Error).message}</p>
+      ) : q.data.owed.length === 0 ? (
+        <p className="mt-4 text-muted">No one is owed $1 or more yet.</p>
+      ) : (
+        <ul className="mt-4 divide-y divide-line-2">
+          {q.data.owed.map((o) => (
+            <li key={o.userId} className="flex flex-wrap items-center gap-3 py-3">
+              <span className="min-w-[8rem] font-semibold text-chrome">{o.name ?? `${o.userId.slice(10, 14)}…${o.userId.slice(-4)}`}</span>
+              <span className="font-mono text-[14px] text-bright">${(Number(o.owed6) / 1e6).toFixed(2)}</span>
+              <span className="break-all font-mono text-[12px] text-dim">{o.wallet ?? "wallet unknown"}</span>
+              <input
+                value={refs[o.userId] ?? ""}
+                onChange={(e) => setRefs((r) => ({ ...r, [o.userId]: e.target.value }))}
+                placeholder="Payment transaction (0x…)"
+                aria-label="Payment transaction"
+                spellCheck={false}
+                className="h-9 min-w-0 flex-1 rounded-md border border-line-2 bg-transparent px-2 font-mono text-[12px] text-chrome placeholder:text-dim focus:border-signal focus:outline-none"
+              />
+              <button type="button" disabled={busy !== null} onClick={() => void markPaid(o)} className={buttonClass("outline", "sm")}>
+                {busy === o.userId ? "Saving…" : "Mark paid"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {msg && <p className="mt-3 text-[13px] text-down">{msg}</p>}
+    </section>
   );
 }

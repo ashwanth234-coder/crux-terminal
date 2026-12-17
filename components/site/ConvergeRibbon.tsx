@@ -218,7 +218,7 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
   // Black glass in both themes, so the strands read the same on a white page.
   const tint = (pct: number) => `rgb(255 255 255 / ${pct / 100})`;
   // The chains the one account trades (BNB Chain included: NETWORKS' `live` is about paying for Crux launches).
-  const chains = ROUTES.map((key) => ACCOUNT_NETWORKS.find((x) => x.key === key)!).map((n) => (n.key === "robinhood" ? { ...n, live: robinhoodLive } : n));
+  const chains = ROUTES.flatMap((key) => ACCOUNT_NETWORKS.filter((x) => x.key === key).slice(0, 1)).map((n) => (n.key === "robinhood" ? { ...n, live: robinhoodLive } : n));
 
   return (
     <div

@@ -6,6 +6,15 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-17",
+    title: "Invite friends",
+    items: [
+      "Every account now has an invite link on the Rewards page. Friends who sign up through it earn you 30% of the Crux fee on every trade they make, for as long as they trade.",
+      "If a friend you invited launches coins on Crux, you also earn 20% of the Crux fee on every trade of those coins, whoever trades them.",
+      "Earnings are paid every Monday into your Crux balance once they reach $1.",
+    ],
+  },
+  {
     date: "2026-12-16",
     title: "Trade Elysium coins",
     items: [
