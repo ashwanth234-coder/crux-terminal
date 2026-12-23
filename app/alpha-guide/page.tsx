@@ -131,7 +131,7 @@ export default function AlphaGuidePage() {
 
         <div className="mt-10 lg:col-span-9 lg:mt-0">
           <header className="pb-10">
-            <h1 className="font-display text-[clamp(2.2rem,4.8vw,3.8rem)] leading-[0.95]">
+            <h1 className="page-title">
               <span className="block text-bright">Alpha tester guide.</span>
               <span className="block text-steel">{NETWORK_LONG}.</span>
             </h1>

@@ -7,6 +7,14 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-23",
+    title: "A calmer, more consistent look across the site",
+    items: [
+      "Every page now uses the same title style, so Discover, Rewards, Portfolio, Launch, your account and the safety pages read as one product.",
+      "The top bar is quieter: Log in is the one clear button, while Connect wallet and Crux Desk step back.",
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Insider-buying warning and Crux Desk on Robinhood Chain",
     items: [
       "Coin pages now warn in plain words when a few wallets grabbed a big share of a coin in its first seconds and still hold it, or when many wallets hold almost the same amount (likely one buyer). Red when it's half the coin or more.",

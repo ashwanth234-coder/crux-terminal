@@ -43,7 +43,7 @@ export function TokenList() {
       <main className="mx-auto max-w-[1100px] px-4 pb-16 pt-24 sm:px-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
-            <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.4rem)] text-bright">Discover</h1>
+            <h1 className="page-title">Discover</h1>
             <p className="mt-1 text-[13px] text-muted">{blurb}</p>
           </div>
           <Link href={LAUNCH_HREF} className={buttonClass("primary", "sm", "rounded-lg")}>

@@ -78,7 +78,7 @@ export default function SecurityPage() {
   return (
     <Shell mode="live">
       <header className="pb-10">
-        <h1 className="font-display text-[clamp(2.2rem,4.8vw,3.8rem)] leading-[0.95]">
+        <h1 className="page-title">
           <span className="block text-bright">Contracts & safety.</span>
           <span className="block text-steel">Check everything yourself.</span>
         </h1>

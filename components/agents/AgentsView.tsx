@@ -94,7 +94,7 @@ export function AgentsView() {
       <div className="flex flex-col gap-10">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Crux for AI agents</p>
-          <h1 className="mt-2 font-display-md text-[30px] text-chrome">Let your AI agent trade for you</h1>
+          <h1 className="page-title mt-2">Let your AI agent trade for you</h1>
           <p className="mt-2 max-w-[640px] text-[13.5px] leading-relaxed text-muted">
             Give your agent one line and a Crux key. It checks coins, buys with take profit and stop loss, sells, runs scans and copies wallets
             from your Crux balance, inside the limits you set. It can never withdraw.

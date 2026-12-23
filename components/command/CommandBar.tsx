@@ -215,7 +215,7 @@ function DeskFrame({ page, pulse, children, ...modal }: FrameProps) {
     // A click on the empty space around the box closes the page, as a click outside the popup does.
     <div className="min-h-[calc(100svh-80px)]" onClick={(e) => e.target === e.currentTarget && modal.onClose()}>
     <section aria-label={modal.title} onClick={(e) => e.target === e.currentTarget && modal.onClose()} className="mx-auto w-full max-w-3xl px-4 pb-16 pt-24 sm:px-8 md:pt-28">
-      <h1 className="flex items-center gap-3 font-display text-[clamp(2rem,6vw,3rem)] text-bright">
+      <h1 className="page-title flex items-center gap-3">
         {modal.titleIcon}
         {modal.title}
       </h1>

@@ -215,7 +215,7 @@ export function V4Create() {
           right, staying in view while the form scrolls (founder 2026-12-16: "make it better"). */}
       <main className="mx-auto max-w-[1200px] px-4 pb-20 pt-24 sm:px-8 md:pt-28">
         <div className="max-w-2xl">
-          <h1 className="font-display text-[clamp(2rem,4vw,3rem)] text-bright">Launch a coin</h1>
+          <h1 className="page-title">Launch a coin</h1>
           <p className="mt-3 text-[15px] leading-relaxed text-muted">
             From your Crux wallet on Base. Free to launch: Crux pays the network fee. Its liquidity is locked forever.
           </p>

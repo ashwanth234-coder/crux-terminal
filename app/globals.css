@@ -218,14 +218,14 @@ a {
   /* The Crux Desk button: the lit centre of the header (an orange hairline and a low glow, brighter on hover). */
   .desk-trigger {
     /* !important: the shared outline button's border and fill utilities would win over this layer otherwise. */
-    border-color: color-mix(in srgb, var(--color-signal) 45%, transparent) !important;
-    background: color-mix(in srgb, var(--color-signal) 6%, var(--color-panel)) !important;
-    box-shadow: 0 0 16px rgba(255, 85, 0, 0.14);
+    border-color: var(--color-line-2) !important;
+    background: var(--color-panel) !important;
+    box-shadow: none;
     transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
   }
   .desk-trigger:hover {
-    border-color: var(--color-signal) !important;
-    box-shadow: 0 0 20px rgba(255, 85, 0, 0.26);
+    border-color: color-mix(in srgb, var(--color-signal) 70%, transparent) !important;
+    box-shadow: 0 0 16px rgba(255, 85, 0, 0.16);
   }
   /* A trade that just landed: a crisp flash in its side's colour that fades, CSS only (it plays once, when the row
      mounts), so a busy coin never costs the page a re-render per trade. */
@@ -858,4 +858,15 @@ a:focus-visible .crux-logo-x {
 .tt-go:not(:disabled):active {
   transform: translateY(3px);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 1px 0 var(--line-2);
+}
+
+/* One page-title style for every app page (2026-12-23 site refresh): same size, weight and spacing everywhere. */
+.page-title {
+  font-family: var(--font-sans);
+  text-wrap: balance;
+  font-weight: 500;
+  font-size: clamp(2rem, 4vw, 3rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  color: var(--color-chrome);
 }

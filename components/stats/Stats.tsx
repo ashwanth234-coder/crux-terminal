@@ -52,7 +52,7 @@ export function Stats() {
     <main className="mx-auto max-w-[1100px] px-4 pb-20 pt-24 sm:px-8 md:pt-28">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-[clamp(2rem,6vw,3rem)] text-bright">Usage</h1>
+          <h1 className="page-title">Usage</h1>
           <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
             Who logs in to Crux and what they use. Counted from today on; visitors who don&apos;t log in are on{" "}
             <a className="text-signal underline-offset-2 hover:underline" href="https://vercel.com/dashboard" target="_blank" rel="noreferrer">

@@ -796,7 +796,7 @@ function Frame({ children, label, onLogout, status }: { children: ReactNode; lab
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-line pb-6">
           <div>
             <p className="text-[12px] text-dim">Crux account · {NETWORK_LONG}</p>
-            <h1 className="mt-1.5 font-display-md text-[30px] text-chrome">Your Crux account</h1>
+            <h1 className="page-title mt-1.5">Your Crux account</h1>
             {status && <div className="mt-3">{status}</div>}
           </div>
           {onLogout && (

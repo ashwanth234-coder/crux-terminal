@@ -154,7 +154,7 @@ export function Portfolio() {
       <div className="flex flex-col gap-8">
         <div>
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Portfolio · every chain</p>
-          <h1 className="mt-2 font-display text-[clamp(2rem,4vw,3rem)] text-bright">Your coins and trades</h1>
+          <h1 className="page-title mt-2">Your coins and trades</h1>
           <p className="mt-2 max-w-[640px] text-[13.5px] leading-relaxed text-muted">
             Every coin you hold on Base, Solana, BNB Chain, Robinhood Chain and Elysium, at today&apos;s price, with what you
             paid and your profit or loss.{IS_TESTNET && <> Test tokens and {USDC_WORD} only.</>}

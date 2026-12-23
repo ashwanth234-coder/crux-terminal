@@ -38,7 +38,7 @@ export function Rewards() {
 
   return (
     <main className="mx-auto max-w-[960px] px-4 pb-20 pt-24 sm:px-8 md:pt-28">
-      <h1 className="font-display text-[clamp(2rem,6vw,3rem)] text-bright">Rewards</h1>
+      <h1 className="page-title">Rewards</h1>
       <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">What Crux pays you: a share of your friends&apos; trading fees, and payouts from the coins you launch or hold.</p>
 
       <InviteFriends />

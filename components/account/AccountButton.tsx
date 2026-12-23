@@ -62,7 +62,7 @@ export function AccountButton({ today = false }: { /** The "Today" score pill: o
   if (!hydrated || !a.ready) return <span className={`${base} border-line text-dim`}>Account</span>;
   if (!a.loggedIn) {
     return (
-      <button type="button" onClick={a.login} className={`${base} border-line-2 uppercase tracking-[0.16em] text-chrome hover:border-chrome/50`} title="Log in with email or Google">
+      <button type="button" onClick={a.login} className={`${base} border-signal bg-signal font-semibold uppercase tracking-[0.16em] text-on-signal hover:border-signal-lift hover:bg-signal-lift`} title="Log in with email or Google">
         Log in
       </button>
     );
