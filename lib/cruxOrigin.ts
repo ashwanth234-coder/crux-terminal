@@ -3,6 +3,7 @@ import { base } from "viem/chains";
 import { dollarCoins } from "./dollarCoins.ts";
 import { BASE_RPCS, NETWORK } from "./network.ts";
 import { V4_FACTORY } from "./v4create.ts";
+import { PREVIOUS_V4_COINS } from "./v4launch.ts";
 
 /**
  * Whether a Base coin was really launched by Crux, read from Crux's own contracts (founder 2026-12-04: "can we protect
@@ -26,7 +27,7 @@ const client = createPublicClient({ chain: base, transport: fallback(BASE_RPCS.m
  * The dollar-coin set's locker (deployed 2026-11-28, Safe-owned): used when the server's /v1/health can't be reached,
  * so a slow server never turns a real dollar coin into a "not from Crux" warning.
  */
-const DOLLAR_LOCKER: Address = "0x06740E00322980C4c5802784F8DFd22dFc8428e7";
+const DOLLAR_LOCKER: Address = "0xeFaEcCc69C3EBcAb1Ae458eD1Dd4238632f91b62";
 
 let ethLocker: Promise<Address | null> | null = null;
 /** A failed read throws (the route answers 502 and the page shows nothing) rather than reading as "not Crux". */
@@ -48,6 +49,14 @@ export async function cruxOrigin(token: string): Promise<CruxOrigin> {
   const coin = getAddress(token);
   const hit = known.get(coin);
   if (hit && (hit.origin.crux || Date.now() - hit.at < NO_TTL_MS)) return hit.origin;
+  // A coin from the sets before 2026-12-23 (Crux's own test coins): its own locker has the creator.
+  const prev = PREVIOUS_V4_COINS[coin.toLowerCase()];
+  if (prev && !NETWORK.testnet) {
+    const creator = await client.readContract({ address: prev.locker, abi: lockerAbi, functionName: "creatorOf", args: [coin] });
+    const origin: CruxOrigin = { crux: true, kind: prev.quote === "USDC" ? "dollar" : "eth", creator: getAddress(creator) };
+    known.set(coin, { origin, at: Date.now() });
+    return origin;
+  }
 
   const [eth, dollar] = await Promise.all([lockerOfEthSet(), dollarCoins().then((d) => d?.locker ?? (NETWORK.testnet ? null : DOLLAR_LOCKER))]);
   const creatorIn = (locker: Address | null) =>

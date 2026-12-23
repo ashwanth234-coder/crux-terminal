@@ -11,7 +11,7 @@ import { evmRugFacts } from "@/lib/evmRug";
 import { evmSafety } from "@/lib/tokenSafety";
 import { erc20Abi, isAddress, type Address } from "viem";
 import { baseReads as baseClient } from "@/lib/baseReads";
-import { V4_HOOK, hookAbi } from "@/lib/v4launch";
+import { PREVIOUS_V4_COINS, V4_HOOK, hookAbi } from "@/lib/v4launch";
 import { dollarCoins, maybeDollarCoin } from "@/lib/dollarCoins";
 
 /**
@@ -44,6 +44,7 @@ export function isCruxV4Coin(coin: string): Promise<boolean> {
 /** True or false as the chain says; null when it couldn't be read. */
 async function readCruxV4(coin: string): Promise<boolean | null> {
   try {
+    if (PREVIOUS_V4_COINS[coin.toLowerCase()]) return true; // a coin from the sets before 2026-12-23
     const cfg = await baseClient.readContract({ address: V4_HOOK, abi: hookAbi, functionName: "configOf", args: [coin as Address] });
     if (Number(cfg.launchedAt) > 0) return true;
     // A dollar coin (USDC-paired): its own hook, once dollar coins are on.

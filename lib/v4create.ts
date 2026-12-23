@@ -3,7 +3,7 @@ import { mineTokenSalt } from "./tokenSalt.ts";
 import type { V4Launch } from "./v4launch.ts";
 
 /** CruxV4LaunchFactory on Base mainnet: coins launched from the login's own Base wallet (crux-solver /v1/v4/launch). */
-export const V4_FACTORY: Address = "0x8f4b00740343BEc81c57fbE3Ff6E8636574b0219";
+export const V4_FACTORY: Address = "0xeacB98371D5597c20A9ECDf6f09726817489722e";
 export const v4FactoryAbi = parseAbi([
   "function coinInitCodeHash(string name, string symbol, string metadataURI, address creator) pure returns (bytes32)",
   "function earlyStartBps() view returns (uint16)",

@@ -10,9 +10,14 @@ import { dollarCoins } from "./dollarCoins.ts";
  * (server side): what the anti-copycat check compares a new launch against, and the newest-launches lists (/api/v4-coins).
  * A V4 coin is never cancelled, so its ticker, artwork and X account stay taken for good. Empty on the test site.
  */
-const ETH_FACTORY_BLOCK = BigInt(62157561);
+const ETH_FACTORY_BLOCK = BigInt(74133628);
 /** The dollar-coin factory's deploy block (its address comes from the server's /v1/health). */
-const DOLLAR_FACTORY_BLOCK = BigInt(63458211);
+const DOLLAR_FACTORY_BLOCK = BigInt(74134345);
+/** The factories before 2026-12-23: their coins' tickers stay taken too. */
+const PREVIOUS_FACTORIES: { factory: Address; quote: "ETH" | "USDC"; block: bigint }[] = [
+  { factory: "0x8f4b00740343BEc81c57fbE3Ff6E8636574b0219", quote: "ETH", block: BigInt(62157561) },
+  { factory: "0x23a62d64Ab9FFF531F0D42f4E91370600cbCB964", quote: "USDC", block: BigInt(63458211) },
+];
 /** Blocks per log read (public nodes cap a range). */
 const CHUNK = BigInt(40_000);
 const launched = parseAbiItem(
@@ -62,6 +67,7 @@ export async function launchedAt(block: bigint): Promise<number> {
 
 async function scan(): Promise<V4GuardLaunch[]> {
   if (!sets.has(V4_FACTORY)) sets.set(V4_FACTORY, { factory: V4_FACTORY, quote: "ETH", scanned: ETH_FACTORY_BLOCK - BigInt(1) });
+  for (const p of PREVIOUS_FACTORIES) if (!sets.has(p.factory)) sets.set(p.factory, { factory: p.factory, quote: p.quote, scanned: p.block - BigInt(1) });
   const dollar = await dollarCoins();
   if (dollar && !sets.has(dollar.factory)) sets.set(dollar.factory, { factory: dollar.factory, quote: "USDC", scanned: DOLLAR_FACTORY_BLOCK - BigInt(1) });
   const head = await client.getBlockNumber();

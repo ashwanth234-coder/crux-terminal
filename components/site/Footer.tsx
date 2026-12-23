@@ -22,7 +22,7 @@ const LINKS = [
         { label: "Contracts & safety", href: "/security" },
         { label: "Changelog", href: "/changelog" },
         // A direct Basescan link on every page, so outside readers (HEY Research Lab) can tie Crux to its Base contracts.
-        { label: "Basescan", href: "https://basescan.org/address/0x8f4b00740343BEc81c57fbE3Ff6E8636574b0219#code" },
+        { label: "Basescan", href: "https://basescan.org/address/0xeacB98371D5597c20A9ECDf6f09726817489722e#code" },
         { label: "Source code", href: CONTRACTS_REPO_URL },
         { label: "X @crux_hq", href: X_URL },
       ]),

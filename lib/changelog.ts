@@ -7,6 +7,14 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-23",
+    title: "Stronger price floors for new coins",
+    items: [
+      "New coins launch on updated contracts: a coin's price floor now follows the price it has really held over the last 30 minutes, so a short spike can't move it. Thanks to the researcher who reported it.",
+      "If a coin's price swings hard right after launch, its floor waits until the price settles before going in.",
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "A calmer, more consistent look across the site",
     items: [
       "Every page now uses the same title style, so Discover, Rewards, Portfolio, Launch, your account and the safety pages read as one product.",

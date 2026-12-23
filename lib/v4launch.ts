@@ -2,11 +2,36 @@ import { formatEther, formatUnits, parseAbi, type Address, type PublicClient } f
 import { dollarCoins, maybeDollarCoin, type V4Contracts } from "./dollarCoins.ts";
 
 /** Crux V4 on Base mainnet (chain 8453): the coin's launch rules, read straight from the contracts. */
-export const V4_HOOK: Address = "0x71F19f5Fa71FF21F19453d7acD625932355d60cC";
-export const V4_LOCKER: Address = "0x0184596998D4FC7242cC35dD1230f821Be2B815f";
-export const V4_REWARDS: Address = "0x4c09Ed1C6D759E91b543073e2264E856236BF430";
-/** The ETH set (the live one); dollar coins come from dollarCoins(). */
-export const ETH_V4: V4Contracts = { quote: "ETH", factory: "0x8f4b00740343BEc81c57fbE3Ff6E8636574b0219", hook: V4_HOOK, locker: V4_LOCKER, rewards: V4_REWARDS };
+export const V4_HOOK: Address = "0x515608Ef81de5b1E868c81CdC47fB2984c10e0CC";
+export const V4_LOCKER: Address = "0x45bb8DE9b2D57f4979E9C0188A157a9b5B2c0D66";
+export const V4_REWARDS: Address = "0x11BF81a76aeB5295eb7b47956F699B159087C2b9";
+/** The ETH set new launches use (since 2026-12-23); dollar coins come from dollarCoins(). */
+export const ETH_V4: V4Contracts = { quote: "ETH", factory: "0xeacB98371D5597c20A9ECDf6f09726817489722e", hook: V4_HOOK, locker: V4_LOCKER, rewards: V4_REWARDS };
+
+/** The sets before 2026-12-23 (floors could follow a price pumped across one block). No new launches go there. */
+export const PREVIOUS_ETH_V4: V4Contracts = {
+  quote: "ETH",
+  factory: "0x8f4b00740343BEc81c57fbE3Ff6E8636574b0219",
+  hook: "0x71F19f5Fa71FF21F19453d7acD625932355d60cC",
+  locker: "0x0184596998D4FC7242cC35dD1230f821Be2B815f",
+  rewards: "0x4c09Ed1C6D759E91b543073e2264E856236BF430",
+};
+export const PREVIOUS_DOLLAR_V4: V4Contracts = {
+  quote: "USDC",
+  factory: "0x23a62d64Ab9FFF531F0D42f4E91370600cbCB964",
+  hook: "0x841E85dB609A1Dfac168598A3Adc4C9AA92b20cc",
+  locker: "0x06740E00322980C4c5802784F8DFd22dFc8428e7",
+  rewards: "0x9B60761fa6ed4699aeb4cC2e8Ad1C723Bfae039a",
+};
+/** Every coin those sets launched (Crux's own test coins), so they're found without an extra read for every coin. */
+export const PREVIOUS_V4_COINS: Record<string, V4Contracts> = {
+  "0x0c959d32561dbc20fdabd136220e177f7bab5afe": PREVIOUS_ETH_V4,
+  "0x8b54e53283cc03ccd3681d50ff37dcb89d525afe": PREVIOUS_ETH_V4,
+  "0x2250d427d030bd859412790d942b18a9df7c5afe": PREVIOUS_ETH_V4,
+  "0xc59360da33c4f7eb525bc2de65a85ff883805afe": PREVIOUS_ETH_V4,
+  "0xc7da7cb610064f97d12a8dcffc1467c4520c5afe": PREVIOUS_DOLLAR_V4,
+  "0xdf3c07421c59ec60658fb05eae94ee8f00475afe": PREVIOUS_DOLLAR_V4,
+};
 
 export const hookAbi = parseAbi([
   "struct Config { address coin; uint40 launchedAt; uint32 window; uint16 startBps; uint16 cruxEarlyBps; uint16 toCreatorBps; uint16 toLiquidityBps; uint16 toHoldersBps; }",
@@ -125,9 +150,9 @@ export async function readV4Launch(
   coin: Address,
   dollar?: V4Contracts | null,
 ): Promise<V4Launch | null> {
-  let set = ETH_V4;
+  let set = PREVIOUS_V4_COINS[coin.toLowerCase()] ?? ETH_V4;
   let cfg = await client.readContract({ address: set.hook, abi: hookAbi, functionName: "configOf", args: [coin] });
-  if (!cfg || Number(cfg.launchedAt) === 0) {
+  if ((!cfg || Number(cfg.launchedAt) === 0) && set === ETH_V4) {
     // Only an address that could be a dollar coin is looked up there (no extra read for any other coin).
     const d = maybeDollarCoin(coin) ? (dollar === undefined ? await dollarCoins() : dollar) : null;
     if (!d) return null;
