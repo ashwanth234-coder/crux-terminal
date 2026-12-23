@@ -7,6 +7,13 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-23",
+    title: "Happy holidays from Crux",
+    items: [
+      "A light holiday touch on the home page, the logo and Crux Desk's greeting, until 2 January. The trading screens stay exactly as they are.",
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Stronger price floors for new coins",
     items: [
       "New coins launch on updated contracts: a coin's price floor now follows the price it has really held over the last 30 minutes, so a short spike can't move it. Thanks to the researcher who reported it.",

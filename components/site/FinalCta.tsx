@@ -1,5 +1,6 @@
 import { ConvergeRibbon } from "./ConvergeRibbon";
 import { EnterCrux } from "./EnterCrux";
+import { HolidayNote } from "./Holiday";
 
 /** The close: one line, the liquid-chrome strands converging, and the one way in. */
 export function FinalCta() {
@@ -19,6 +20,7 @@ export function FinalCta() {
           <EnterCrux href="/account" label="Open an account" />
         </div>
       </div>
+      <HolidayNote />
     </section>
   );
 }

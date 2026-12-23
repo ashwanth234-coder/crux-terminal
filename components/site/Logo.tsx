@@ -1,3 +1,5 @@
+import { HolidaySparkle } from "./Holiday";
+
 /**
  * The CRUX mark: a bold X whose four arms meet around a diamond cut out of its centre, the crux where every chain's
  * route converges on one pool. Square-cut ends and straight edges keep it a letter and a mark at once: it stands alone
@@ -24,7 +26,10 @@ export function Logo({ className = "" }: { className?: string }) {
         CRU
       </span>
       {/* Sized so the drawn X matches the capitals (11px), lifted 0.8px onto their centre line; it turns once on hover. */}
-      <CruxMark className="crux-logo-x -ml-px h-[13.2px] w-[13.2px] -translate-y-[0.8px] text-signal" />
+      <span className="relative inline-flex">
+        <CruxMark className="crux-logo-x -ml-px h-[13.2px] w-[13.2px] -translate-y-[0.8px] text-signal" />
+        <HolidaySparkle />
+      </span>
     </span>
   );
 }

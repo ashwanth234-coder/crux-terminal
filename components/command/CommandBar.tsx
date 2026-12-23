@@ -54,6 +54,7 @@ import { noteBuy, noteSell } from "@/lib/coachSession";
 import { momentOf, voice } from "@/lib/coachVoice";
 import { play } from "@/lib/sound";
 import { planSummary } from "@/lib/planSummary";
+import { useHolidaySeason } from "@/lib/holiday";
 
 /** During the beta one buy is capped by the server (BETA_MAX_BUY_USDC); cards say so before anything is sent. */
 const BETA_MAX_BUY = 25;
@@ -243,6 +244,7 @@ function DeskFrame({ page, pulse, children, ...modal }: FrameProps) {
 
 function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolean; onClose: () => void; onWorking: (w: boolean) => void; page?: boolean }) {
   const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, from: "crux", text: "Hi! Tell me what to trade, or paste a coin's address and I'll check it for you.", options: STARTERS }]);
+  const holiday = useHolidaySeason();
   const [input, setInput] = useState("");
   const [template, setTemplate] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState<Set<number>>(new Set());
@@ -403,14 +405,14 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
                       onCoin={(coin) => (lastCoin.current = coin)}
                     />
                   ) : (
-                    <Said text={m.text ?? ""} options={m.options} onCommand={send} />
+                    <Said text={m.id === 0 && holiday ? "Season's greetings! Tell me what to trade, or paste a coin's address and I'll check it for you." : (m.text ?? "")} options={m.options} onCommand={send} />
                   )}
                 </div>
               ),
             )}
       </>
     ),
-    [msgs, earlier, send, markBusy],
+    [msgs, earlier, send, markBusy, holiday],
   );
 
   return (

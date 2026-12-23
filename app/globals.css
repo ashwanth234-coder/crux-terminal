@@ -328,6 +328,20 @@ a {
 a:focus-visible .crux-logo-x {
   rotate: 180deg;
 }
+/* Holiday season only (lib/holiday): the little gold star by the logo's X twinkles softly. */
+.holiday-sparkle {
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--gold) 70%, transparent));
+  animation: holiday-twinkle 3.2s ease-in-out infinite;
+}
+@keyframes holiday-twinkle {
+  0%, 100% { opacity: 1; scale: 1; }
+  50% { opacity: 0.55; scale: 0.8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .holiday-sparkle {
+    animation: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .crux-logo-x {
     transition: none;

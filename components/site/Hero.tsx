@@ -3,6 +3,7 @@ import { CruxEmblem } from "./CruxEmblem";
 import { ChainStrip } from "./ChainStrip";
 import { ProductDoors } from "./ProductDoors";
 import { IS_TESTNET } from "@/lib/network";
+import { HeroPillText } from "./Holiday";
 
 /** The promise in one line (one CRUX Account, every chain), then the three ways in: Launchpad, Terminal, Crux Desk. */
 export function Hero() {
@@ -17,7 +18,7 @@ export function Hero() {
           {/* Painted with the first frame: the headline is the LCP and is never held back by an animation. */}
           <span className="inline-flex items-center gap-2 rounded-full border border-line-2 bg-panel/60 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
             <span className="h-1.5 w-1.5 rounded-full bg-up" />
-            {IS_TESTNET ? "Testnet" : "Live on 5 networks"}
+            <HeroPillText testnet={IS_TESTNET} />
           </span>
           <h1 className="mt-5 font-display text-[clamp(2.6rem,9vw,4rem)] text-bright md:text-[min(5vw,10svh)] xl:text-[min(5vw,10svh,5.25rem)]">
             One balance.
