@@ -7,6 +7,7 @@ import { wagmiConfig } from "@/lib/wagmi";
 import { ConnectModal } from "@/components/terminal/ConnectModal";
 import { SolanaProvider } from "./SolanaProvider";
 import { LaunchProvider } from "./LaunchProvider";
+import { useIdlePause } from "./useIdlePause";
 
 type ConnectModalContext = { openConnect: () => void };
 
@@ -23,6 +24,7 @@ export function Web3Provider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false } } }),
   );
+  useIdlePause();
   const [open, setOpen] = useState(false);
   const openConnect = useCallback(() => setOpen(true), []);
   const value = useMemo(() => ({ openConnect }), [openConnect]);

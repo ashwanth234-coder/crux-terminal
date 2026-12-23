@@ -6,6 +6,11 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-23",
+    title: "Lighter pages when you step away",
+    items: ["Crux pages stop refreshing prices and lists after 5 minutes with no activity, and pick up again the moment you move the mouse, tap or type. Less load, same live view while you trade."],
+  },
+  {
     date: "2026-12-17",
     title: "Coin pictures on Elysium",
     items: ["New Elysium coins now show their picture in the coin list and on the coin page, read straight from the coin itself."],
