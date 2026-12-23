@@ -89,3 +89,27 @@ export function stripOf(o: {
 
 /** Levels a trader should look twice at (the scan's own limits where it has one). */
 export const RISKY = { top10: 40, dev: 10, snipers: 10, liquidityPct: 90 };
+
+/** Early or split-up wallets holding at least this share of the coin: called out as insider buying. */
+export const INSIDER_PCT = 25;
+/** ...and at least this much: shown in red. */
+export const INSIDER_DANGER_PCT = 50;
+
+/**
+ * Pure. The insider-buying warning above the strip (2026-12-23, after Robinhood Chain's Pons rug ring: wallets let off
+ * the early-buy tax took up to 86% of a coin within seconds). Says who and how much, from the early buyers' share they
+ * still hold, else wallets holding near-identical amounts. Null below INSIDER_PCT or when neither is known.
+ */
+export function insiderWarning(s: Pick<SafetyStrip, "snipers" | "bundle">): { text: string; danger: boolean } | null {
+  const fmt = (v: number) => `${Math.round(v)}%`;
+  const sn = s.snipers;
+  if (sn && sn.wallets > 0 && sn.pct >= INSIDER_PCT) {
+    const who = sn.wallets === 1 ? "1 wallet" : `${sn.wallets} wallets`;
+    return { text: `${who} bought in the first 15 seconds and still ${sn.wallets === 1 ? "holds" : "hold"} ${fmt(sn.pct)} of the coin`, danger: sn.pct >= INSIDER_DANGER_PCT };
+  }
+  const b = s.bundle;
+  if (b && b.wallets > 0 && b.pct >= INSIDER_PCT) {
+    return { text: `${b.wallets} wallets holding almost the same amount own ${fmt(b.pct)} of the coin, likely one buyer`, danger: b.pct >= INSIDER_DANGER_PCT };
+  }
+  return null;
+}

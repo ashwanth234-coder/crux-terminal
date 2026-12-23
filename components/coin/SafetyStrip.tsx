@@ -7,7 +7,7 @@ import { useCoinCreator } from "@/hooks/useCoinCreator";
 import { relay } from "@/hooks/useSolanaTrading";
 import { solanaFacts } from "@/lib/coinScan";
 import { evmSafety } from "@/lib/tokenSafety";
-import { RISKY, stripOf, type Liquidity } from "@/lib/safetyStrip";
+import { insiderWarning, RISKY, stripOf, type Liquidity } from "@/lib/safetyStrip";
 import { creatorSoldOut, rugSigns, type RugFacts } from "@/lib/rugSigns";
 import { evmRugFacts } from "@/lib/evmRug";
 import type { CoinTrade } from "@/lib/coinMarket";
@@ -82,6 +82,7 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
   const sold = network === "solana" ? solSold : (evm.data?.creatorSold ?? null);
   const rug = useMemo(() => (network === "solana" ? rugSigns({ ...own.data?.rug, creatorSold: solSold }) : evm.data ? rugSigns(evm.data) : []), [network, own.data?.rug, solSold, evm.data]);
   const sn = s.snipers;
+  const insider = insiderWarning(s);
   const p = (v: number) => `${v >= 10 ? v.toFixed(0) : v.toFixed(1)}%`;
   const liq = s.liquidity;
   return (
@@ -120,6 +121,12 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
         risky={liq?.kind === "pct" && liq.pct < RISKY.liquidityPct}
       />
     </dl>
+    {insider && (
+      <p role="alert" className={`flex items-baseline gap-2 border-t px-4 py-1.5 text-[12.5px] sm:px-5 ${insider.danger ? "border-down/20 bg-down/[0.06] text-down" : "border-gold/20 bg-gold/[0.06] text-gold"}`}>
+        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.08em]">Insider buying</span>
+        <span className="opacity-90">{insider.text}</span>
+      </p>
+    )}
     {rug.length > 0 && (
       <p role="alert" className="flex items-baseline gap-2 border-t border-down/20 bg-down/[0.06] px-4 py-1.5 text-[12.5px] text-down sm:px-5">
         <span className="shrink-0 font-semibold uppercase tracking-[0.08em] text-[11px]">Rug signs</span>

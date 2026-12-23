@@ -7,6 +7,14 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-23",
+    title: "Insider-buying warning and Crux Desk on Robinhood Chain",
+    items: [
+      "Coin pages now warn in plain words when a few wallets grabbed a big share of a coin in its first seconds and still hold it, or when many wallets hold almost the same amount (likely one buyer). Red when it's half the coin or more.",
+      "Crux Desk can now find, screen and check Robinhood Chain coins: ask for “Robinhood coins under an hour old with $50k volume” and it looks there too.",
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "A new home page",
     items: [
       "The home page now explains Crux as one trading account for onchain markets: one balance in dollars, five networks, an AI trading desk and a launchpad.",
