@@ -12,12 +12,13 @@ import { LAUNCH_HREF, TERMINAL_HREF } from "@/lib/site";
  */
 type Door = { key: string; name: string; title: string; body: string; cta: string; glow: string; ring: string; mark: ReactNode };
 
-const DOORS: Door[] = [
+// Order (2026-12-23): trading and the AI desk lead, issuance follows.
+const DOORS_RAW: Door[] = [
   {
     key: "launch",
     name: "Launchpad",
-    title: "Launch a coin",
-    body: "Free, no gas. Pair it with ETH or dollars. Early buyers pay a fee that falls to 1%, and you choose where it goes.",
+    title: "Issue an asset",
+    body: "Launch a coin with locked liquidity and rules that never change, from the first trade. Pair it with ETH or dollars, at no cost.",
     cta: "Launch a coin",
     glow: "from-signal/25",
     ring: "hover:border-signal/70 hover:shadow-[0_0_40px_-8px_var(--signal)]",
@@ -34,8 +35,8 @@ const DOORS: Door[] = [
   {
     key: "terminal",
     name: "Terminal",
-    title: "Trade any coin",
-    body: "Base, Solana, BNB Chain, Robinhood Chain and Elysium coins. Live charts, one-tap buys, take profit and stop loss.",
+    title: "Trade across five networks",
+    body: "Base, Solana, BNB Chain, Robinhood Chain and Elysium from one balance. Live charts, instant execution, take profit and stop loss.",
     cta: "Open terminal",
     glow: "from-up/25",
     ring: "hover:border-up/70 hover:shadow-[0_0_40px_-8px_var(--up)]",
@@ -53,14 +54,17 @@ const DOORS: Door[] = [
   {
     key: "desk",
     name: "Crux Desk",
-    title: "Tell Crux what to trade",
-    body: "Type it in plain words, like “buy $20 of a new coin with $50k volume”. Crux finds it and checks it. Nothing trades until you confirm.",
+    title: "Your AI trading desk",
+    body: "Describe the trade in plain words. Crux Desk finds the market, runs safety checks and sizes the order. Nothing executes until you approve it.",
     cta: "Open Crux Desk",
     glow: "from-gold/25",
     ring: "hover:border-gold/70 hover:shadow-[0_0_40px_-8px_var(--gold)]",
     mark: <CruxMark className="crux-hover-turn h-6 w-6 text-gold" />,
   },
 ];
+
+const ORDER = ["terminal", "desk", "launch"];
+const DOORS = ORDER.map((k) => DOORS_RAW.find((d) => d.key === k)!);
 
 const card =
   "group relative flex min-h-[190px] flex-col overflow-hidden rounded-2xl border border-line-2 bg-panel p-5 text-left transition duration-300 hover:-translate-y-1 md:min-h-[200px] md:p-6";

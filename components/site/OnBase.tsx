@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { Chapter } from "./Chapter";
-import { IS_TESTNET } from "@/lib/network";
 
 const svg = (children: ReactNode) => (
   <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -11,9 +10,9 @@ const svg = (children: ReactNode) => (
 // What keeps a first-timer safe, in four short promises (each one is in the product today), with how it shows up.
 const PARTS: { title: string; body: string; how: string; where: string; icon: ReactNode }[] = [
   {
-    title: "Checked before you buy.",
-    body: "Every coin page and every Crux Desk scan checks the coin first: can it be sold, is there a tax, can more be printed.",
-    how: "Any warning sign is shown before you buy",
+    title: "Pre-trade checks.",
+    body: "Every market is screened before you buy: can it be sold, is there a hidden tax, can more supply be printed, is the buying rigged.",
+    how: "Warning signs shown before any order",
     where: "Terminal · Crux Desk",
     icon: svg(
       <>
@@ -23,9 +22,9 @@ const PARTS: { title: string; body: string; how: string; where: string; icon: Re
     ),
   },
   {
-    title: "Nothing trades without you.",
-    body: "Crux Desk shows you the plan, then waits. A trade only happens when you confirm it.",
-    how: "You see the coin, amount and exits first",
+    title: "Approval-first AI.",
+    body: "Crux Desk proposes the full order, then waits. Nothing executes until you approve the market, size and exits.",
+    how: "You confirm every AI-planned trade",
     where: "Crux Desk",
     icon: svg(
       <>
@@ -36,21 +35,21 @@ const PARTS: { title: string; body: string; how: string; where: string; icon: Re
     ),
   },
   {
-    title: "Told when the creator sells.",
-    body: "Hold a coin and Crux tells you the moment its creator sells. You decide what to do.",
-    how: "An alert, never a sale made for you",
-    where: "Terminal",
+    title: "Spending and loss limits.",
+    body: "A daily spending limit and a daily loss limit on Crux Desk keep one bad day from becoming a bad month. Large withdrawals are rate-limited.",
+    how: "Limits on by default",
+    where: "Account",
     icon: svg(
       <>
-        <path d="M6 9.5a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15.5 6 9.5Z" />
-        <path d="M10.3 20.5a2 2 0 0 0 3.4 0" />
+        <path d="M4 17a8 8 0 1 1 16 0" />
+        <path d="m12 17 3.5-5" />
       </>,
     ),
   },
   {
-    title: "Fair from the first second.",
-    body: "Every coin launched on Crux has its market money locked forever and rules that can never change. Bots that rush in at the start pay more.",
-    how: "Its address ends in 5afe, so fakes are easy to spot",
+    title: "Fair issuance.",
+    body: "Every coin launched on Crux has its liquidity locked forever and rules that can never change. Early bots pay more, not less.",
+    how: "Crux coin addresses end in 5afe, so fakes are easy to spot",
     where: "Launchpad",
     icon: svg(
       <>
@@ -65,9 +64,10 @@ const PARTS: { title: string; body: string; how: string; where: string; icon: Re
 ];
 
 const FACTS = [
-  { value: "5", label: "chains live" },
-  { value: "$0", label: "gas to pay" },
+  { value: "5", label: "networks live" },
+  { value: "$0", label: "network fees to pay" },
   { value: "24/7", label: "take profit and stop loss" },
+  { value: "100%", label: "contracts verified and public" },
 ];
 
 /** Built for first-timers (founder 2026-12-03): four safety promises across the Terminal, Crux Desk and Launchpad, each with how it shows up and which part keeps it, and the numbers. Green throughout: this is protection, set apart from the colourful account cards above. */
@@ -75,7 +75,8 @@ export function OnBase() {
   return (
     <Chapter
       id="safety"
-      title="Safe from your first trade."
+      title="Risk controls, built in."
+      intro="The safeguards you would expect from a serious broker, applied to every order on Crux, from the first deposit to the last withdrawal."
     >
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {PARTS.map((p) => (
@@ -103,7 +104,7 @@ export function OnBase() {
           </li>
         ))}
       </ul>
-      <dl className="mt-10 grid grid-cols-2 border-t border-line md:grid-cols-3">
+      <dl className="mt-10 grid grid-cols-2 border-t border-line md:grid-cols-4">
         {FACTS.map((f) => (
           <div key={f.label} className="border-b border-line py-6 pr-4 md:border-b-0">
             <dt className="sr-only">{f.label}</dt>

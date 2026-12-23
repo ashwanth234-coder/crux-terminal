@@ -15,19 +15,34 @@ export function Hero() {
       <div className="mx-auto grid w-full max-w-[1440px] items-center gap-8 px-4 pb-4 pt-8 sm:px-8 md:grid-cols-12 md:gap-6 md:pt-[min(5svh,3rem)] lg:px-12">
         <div className="relative z-10 min-w-0 md:col-span-8">
           {/* Painted with the first frame: the headline is the LCP and is never held back by an animation. */}
-          <h1 className="font-display text-[clamp(2.6rem,9vw,4rem)] text-bright md:text-[min(5vw,10svh)] xl:text-[min(5vw,10svh,5.25rem)]">
-            One account.
+          <span className="inline-flex items-center gap-2 rounded-full border border-line-2 bg-panel/60 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
+            <span className="h-1.5 w-1.5 rounded-full bg-up" />
+            {IS_TESTNET ? "Testnet" : "Live on 5 networks"}
+          </span>
+          <h1 className="mt-5 font-display text-[clamp(2.6rem,9vw,4rem)] text-bright md:text-[min(5vw,10svh)] xl:text-[min(5vw,10svh,5.25rem)]">
+            One balance.
             <br />
-            <span className="text-sheen">Every chain.</span>
+            <span className="text-sheen">Every onchain market.</span>
           </h1>
           <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-muted md:text-[18px]">
             {/* Mainnet trades Base, Solana, BNB Chain, Robinhood Chain and Elysium today; Ethereum and Arbitrum follow. */}
-            <span className="text-chrome">{IS_TESTNET ? "5 chains. 1 account." : "Base, Solana, BNB, Robinhood, Elysium. 1 account."}</span> Add money once. Launch, trade, or tell Crux what
-            to buy. No gas, no bridges.
+            Crux is the trading account for onchain markets. Hold one balance in dollars, trade across every major network, and put an{" "}
+            <span className="text-chrome">AI trading desk</span> to work. Every order is checked first and approved by you.
           </p>
-          <Link href="/account" className="mt-4 inline-block text-[14px] font-medium text-signal transition-colors hover:text-signal-lift">
-            New here? Create your account →
-          </Link>
+          <div className="mt-7 flex flex-wrap items-center gap-3">
+            <Link
+              href="/account"
+              className="glow-signal inline-flex h-12 items-center rounded-md bg-signal px-6 text-[13px] font-semibold uppercase tracking-[0.14em] text-on-signal transition-colors hover:bg-signal-lift"
+            >
+              Open an account
+            </Link>
+            <Link
+              href="/discover"
+              className="inline-flex h-12 items-center rounded-md border border-line-2 px-6 text-[13px] font-semibold uppercase tracking-[0.14em] text-chrome transition-colors hover:border-chrome/60"
+            >
+              Explore markets
+            </Link>
+          </div>
         </div>
 
         <div className="relative mx-auto hidden w-full min-w-0 md:col-span-4 md:block md:max-w-[min(340px,36svh)]">

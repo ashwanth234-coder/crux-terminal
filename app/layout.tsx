@@ -29,12 +29,12 @@ FIRST VIEWPORT: One account. / Every chain. painted with the first frame, one su
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Crux — One account. Every chain.",
+  title: "Crux — One balance. Every onchain market.",
   description:
-    `Crux is a launchpad and terminal: one account for Base, Solana, BNB Chain, Robinhood Chain and Elysium coins. Add money once, launch and trade with no gas and no bridges, set exits that keep running, or tell Crux Desk what to trade.${IS_TESTNET ? ` Testnet on ${NETWORK_NAME}.` : ""}`,
+    `Crux is the trading account for onchain markets: one balance in dollars across Base, Solana, BNB Chain, Robinhood Chain and Elysium, a trading terminal, an AI trading desk that trades only with your approval, and a launchpad. No network fees, no bridges.${IS_TESTNET ? ` Testnet on ${NETWORK_NAME}.` : ""}`,
   openGraph: {
-    title: "Crux — One account. Every chain.",
-    description: "Launchpad and terminal. One account for Base, Solana, BNB Chain, Robinhood Chain and Elysium. Launch, trade, or tell Crux Desk what to buy.",
+    title: "Crux — One balance. Every onchain market.",
+    description: "The trading account for onchain markets. One balance in dollars, five networks, an AI trading desk and a launchpad.",
     type: "website",
   },
   twitter: { card: "summary_large_image", site: "@crux_hq", creator: "@crux_hq" },

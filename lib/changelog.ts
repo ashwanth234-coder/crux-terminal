@@ -7,6 +7,14 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-23",
+    title: "A new home page",
+    items: [
+      "The home page now explains Crux as one trading account for onchain markets: one balance in dollars, five networks, an AI trading desk and a launchpad.",
+      "New sections show how the account works, from deposit to withdrawal, and the risk controls on every order.",
+    ],
+  },
+  {
+    date: "2026-12-23",
     title: "Lighter pages when you step away",
     items: ["Crux pages stop refreshing prices and lists after 5 minutes with no activity, and pick up again the moment you move the mouse, tap or type. Less load, same live view while you trade."],
   },
