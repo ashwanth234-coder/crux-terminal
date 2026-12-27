@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { HeroX } from "@/components/site/HeroX";
 import Link from "next/link";
+import { ChainMark } from "@/components/site/ChainMarks";
 import { DeskDemo } from "@/components/site/DeskDemo";
 import { HolidayNote } from "@/components/site/Holiday";
 import { HeroMarket, MarketRow } from "@/components/site/HomeMarkets";
@@ -8,6 +9,7 @@ import { CRUX_MARK_PATH } from "@/components/site/Logo";
 import { buttonClass } from "@/components/ui/Button";
 import { UNLOCKED_STOCK_POOL } from "@/lib/buySafety";
 import { describeStep, parseCommand } from "@/lib/commandIntent";
+import { ACCOUNT_NETWORKS } from "@/lib/networks";
 import { LAUNCH_HREF } from "@/lib/site";
 
 const WRAP = "mx-auto w-full max-w-[1240px] px-4 sm:px-6";
@@ -43,8 +45,26 @@ export function HomeHero() {
         <div className="mt-6 text-left">
           <MarketRow />
         </div>
+        <HomeChains />
       </div>
     </section>
+  );
+}
+
+/** Every chain the one balance trades on (lib/networks.ts), said once, right under the markets. */
+function HomeChains() {
+  return (
+    <div className="mt-14 md:mt-20">
+      <h2 className="text-[17px] text-muted md:text-[20px]">Trade on five chains. No bridging, and no gas coins to buy.</h2>
+      <ul className="mt-7 flex flex-wrap justify-center gap-x-8 gap-y-5 md:gap-x-12">
+        {ACCOUNT_NETWORKS.filter((n) => n.live).map((n) => (
+          <li key={n.key} className="flex items-center gap-2.5 text-[17px] font-medium text-chrome md:text-[20px]">
+            <ChainMark chain={n.key} className="h-6 w-6 md:h-7 md:w-7" />
+            {n.name}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -107,6 +127,34 @@ export function HomeDesk() {
         Say the trade. <span className="text-dim">Approve the plan.</span>
       </h2>
       <DeskDemo ask={DESK_EXAMPLE} plan={deskExamplePlan()} warning={UNLOCKED_STOCK_POOL} />
+    </section>
+  );
+}
+
+/** Who controls the money: each line is a rule the site already keeps (app/security/page.tsx). Change them together. */
+const CONTROL = [
+  { name: "Only to your wallet", line: "Withdrawals go only to the wallet you saved. Changing it takes 48 hours, so a stolen login can't send your money away at once." },
+  { name: "Stop everything", line: "One card on your account page stops all automatic trading and takes your money out." },
+  { name: "Check it yourself", line: "Every Crux contract on Base is public, with who controls it and what it does." },
+];
+
+export function HomeControl() {
+  return (
+    <section aria-labelledby="control-h" className={`${WRAP} pt-24 md:pt-32`}>
+      <h2 id="control-h" className={`${H2} text-center text-[clamp(2.25rem,5.5vw,4rem)]`}>
+        Your money. <span className="text-dim">Your say.</span>
+      </h2>
+      <dl className="mt-10 grid gap-7 md:mt-12 md:grid-cols-3 md:gap-12">
+        {CONTROL.map((c) => (
+          <div key={c.name}>
+            <dt className="text-[22px] font-medium tracking-[-0.02em] text-chrome">{c.name}</dt>
+            <dd className="mt-2 text-pretty text-[16px] leading-normal text-muted">{c.line}</dd>
+          </div>
+        ))}
+      </dl>
+      <Link href="/security" className={buttonClass("outline", "md", "mt-10")}>
+        Contracts and safety
+      </Link>
     </section>
   );
 }
