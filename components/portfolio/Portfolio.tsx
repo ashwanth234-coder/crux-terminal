@@ -153,7 +153,6 @@ export function Portfolio() {
     <Shell mode="live">
       <div className="flex flex-col gap-8">
         <div>
-          <p className="font-mono text-[12px] text-dim">Portfolio · every chain</p>
           <h1 className="page-title mt-2">Your coins and trades</h1>
           <p className="mt-2 max-w-[640px] text-[14px] leading-relaxed text-muted">
             Every coin you hold on Base, Solana, BNB Chain, Robinhood Chain and Elysium, at today&apos;s price, with what you
@@ -250,7 +249,7 @@ export function Portfolio() {
                 {!reading && holdings.length === 0 && (
                   <div className="px-4 py-10 text-center">
                     <p className="text-[13px] text-muted">No Crux launch tokens in this {viaAccount ? "account" : "wallet"} yet.</p>
-                    <Link href="/launches" className={buttonClass("outline", "sm", "mt-4")}>
+                    <Link href="/discover" className={buttonClass("outline", "sm", "mt-4")}>
                       Discover launches
                     </Link>
                   </div>

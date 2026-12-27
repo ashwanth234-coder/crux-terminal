@@ -39,7 +39,6 @@ import { CreatorRewards } from "@/components/launch/V9Creator";
 import { V9_ON } from "@/lib/v9";
 import { useV9Holdings } from "@/hooks/useV9Holdings";
 import Link from "next/link";
-import { NETWORK_LONG } from "@/lib/network";
 import { USDC_WORD, USDC_WORD_CAP } from "@/lib/network";
 import { IS_TESTNET } from "@/lib/network";
 
@@ -795,8 +794,7 @@ function Frame({ children, label, onLogout, status }: { children: ReactNode; lab
       <div className="flex flex-col gap-6">
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-b border-line pb-6">
           <div>
-            <p className="text-[12px] text-dim">Crux account · {NETWORK_LONG}</p>
-            <h1 className="page-title mt-1.5">Your Crux account</h1>
+            <h1 className="page-title">Your Crux account</h1>
             {status && <div className="mt-3">{status}</div>}
           </div>
           {onLogout && (

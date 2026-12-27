@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 const STEPS = [
   { name: "You ask", line: "Type it the way you'd say it." },
   { name: "Crux reads it", line: "It finds the market and writes the plan." },
-  { name: "Crux checks it", line: "Anything worth knowing is shown before you buy." },
+  { name: "Crux checks it", line: "Can it be sold again? Can someone print more? Is the buying rigged? You see what it finds." },
   { name: "You approve", line: "Nothing is bought until you press Confirm." },
   { name: "It's done", line: "You get a receipt, and Crux watches the price for you." },
 ] as const;

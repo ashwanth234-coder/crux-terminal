@@ -7,12 +7,9 @@ import { CONTACT_EMAIL, CONTRACTS_REPO_URL, TELEGRAM_URL, X_URL } from "@/lib/si
 import { NETWORK_NAME } from "@/lib/network";
 import { IS_TESTNET } from "@/lib/network";
 
-// Only destinations that exist: no legal pages have been published yet.
+// What the top menu doesn't have. Only destinations that exist: no legal pages have been published yet.
 const LINKS = [
-  { label: "Markets", href: "/discover" },
-  { label: "Crux Desk", href: "/desk" },
   { label: "Rewards", href: "/rewards" },
-  { label: "How launches work", href: "/launch/new#how-it-works" },
   ...(IS_TESTNET ? [{ label: "Docs", href: "/alpha-guide" }] : []),
   { label: "API", href: "/developers" },
   { label: "AI agents", href: "/agents" },

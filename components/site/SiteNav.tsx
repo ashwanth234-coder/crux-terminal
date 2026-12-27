@@ -15,7 +15,7 @@ export const isLaunchForm = (pathname: string) => /^\/launch(\/v9)?\/new\/?$/.te
 
 /**
  * The site's menu, one source for every header: Markets, Portfolio, Desk and Launch in the bar ("inline"), and those
- * plus Terminal, Stocks and Rewards in the ☰ menu ("rows"). The page you are on is marked current.
+ * plus Terminal and Rewards (Stocks is a tab in Markets) in the ☰ menu ("rows"). The page you are on is marked current.
  */
 export function SiteNav({ variant, onNavigate }: { variant: "inline" | "rows"; onNavigate?: () => void }) {
   const pathname = usePathname();

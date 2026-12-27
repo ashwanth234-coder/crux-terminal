@@ -93,7 +93,6 @@ export function AgentsView() {
     <Shell mode="live">
       <div className="flex flex-col gap-10">
         <div>
-          <p className="font-mono text-[12px] text-dim">Crux for AI agents</p>
           <h1 className="page-title mt-2">Let your AI agent trade for you</h1>
           <p className="mt-2 max-w-[640px] text-[14px] leading-relaxed text-muted">
             Give your agent one line and a Crux key. It checks coins, buys with take profit and stop loss, sells, runs scans and copies wallets

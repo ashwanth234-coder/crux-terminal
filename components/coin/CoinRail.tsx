@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useAfterChart } from "@/hooks/useAfterChart";
+import { isRepeatMajor } from "@/lib/majors";
 import { BASE_MAJORS, baseStocks, BNB_MAJORS, bnbMajors, evmMajors, freshBnbCoins, freshEvmCoins, trendingBnbCoins, trendingEvmCoins, type MajorCoin } from "@/lib/coinMarket";
 import { fmtCompact, freshSolanaCoins, solanaCoins, SOLANA_MAJORS_LISTED, solanaStocks, trendingSolanaCoins, type CurveCoin } from "@/lib/solanaCoins";
 
@@ -157,7 +158,8 @@ export function CoinRail({ current, initialCat = "trending" }: { current: string
     const ba = wantBase ? [...baseLaunches.map((c) => baseItem(c)), ...notCrux(baseTop.data ?? BASE_MAJORS.map((m): MajorCoin => ({ ...m, name: m.symbol }))).map((c) => baseCoin(c, { change: c.change24h }))] : [];
     const r = wantRh ? (rhHot.data ?? []).map((c) => rh(c)) : [];
     const e = wantEly ? (elyHot.data ?? []).map((c) => ely(c)) : [];
-    items = [...s, ...b, ...ba, ...r, ...e].sort((x, y) => (y.mcap ?? 0) - (x.mcap ?? 0));
+    // Every chain at once: ETH and Bitcoin once each (lib/majors); one chain picked: all of its own.
+    items = [...s, ...b, ...ba, ...r, ...e].filter((c) => chain !== "all" || !isRepeatMajor(c.key)).sort((x, y) => (y.mcap ?? 0) - (x.mcap ?? 0));
     loading = (wantSol && solTop.isLoading) || baseLoading || (wantRh && rhHot.isLoading) || (wantEly && elyHot.isLoading);
   } else if (cat === "new") {
     const s = wantSol ? (solNew.data ?? []).slice(0, 30).map((c) => sol(c, { createdAt: c.createdAt })) : [];

@@ -263,7 +263,7 @@ export function V9Create() {
           </button>
           {error && <p className="text-[13px] text-down">{error}</p>}
           <p className="text-[12px] text-dim">
-            <Link href="/launch/v9" className="underline decoration-line-2 hover:text-chrome">
+            <Link href="/discover" className="underline decoration-line-2 hover:text-chrome">
               See every launch
             </Link>
           </p>

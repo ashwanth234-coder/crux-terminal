@@ -59,11 +59,11 @@ export function HeroMarket() {
   );
 }
 
-/** Five markets in a row, each a link to its page. */
+/** Four more markets in a row (the hero card has the first), each a link to its page. */
 export function MarketRow() {
   return (
-    <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] lg:grid lg:grid-cols-5 [&::-webkit-scrollbar]:hidden">
-      {useShown().map((s) => (
+    <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] lg:grid lg:grid-cols-4 [&::-webkit-scrollbar]:hidden">
+      {useShown().slice(1).map((s) => (
         <li key={s.ticker} className="min-w-[230px] lg:min-w-0">
           <Link href={s.href} className="flex items-center gap-3 rounded-2xl bg-panel p-4 transition-colors hover:bg-panel-2">
             <Icon src={s.icon} className="h-10 w-10" />

@@ -1,5 +1,5 @@
 import { Header } from "@/components/site/Header";
-import { HomeDesk, HomeHero, HomeLaunch, HomePrice, HomeProducts, HomeTerminal, HomeWhy } from "@/components/site/Home";
+import { HomeDesk, HomeHero, HomeLaunch, HomePrice, HomeProducts, HomeTerminal } from "@/components/site/Home";
 import { Footer } from "@/components/site/Footer";
 
 export default function Home() {
@@ -11,7 +11,6 @@ export default function Home() {
         <HomeProducts />
         <HomeDesk />
         <HomeTerminal />
-        <HomeWhy />
         <HomePrice />
         <HomeLaunch />
       </main>

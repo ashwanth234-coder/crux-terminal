@@ -128,7 +128,7 @@ function Missing({ token, title, children }: { token: Address; title: string; ch
         <h1 className="font-display-md text-[24px] text-chrome">{title}</h1>
         <p className="mt-3 text-[14px] leading-relaxed text-muted">{children}</p>
         <p className="mt-4 break-all font-mono text-[12px] text-dim">{token}</p>
-        <Link href="/launches" className={buttonClass("outline", "sm", "mt-6")}>
+        <Link href="/discover" className={buttonClass("outline", "sm", "mt-6")}>
           Browse Crux launches
         </Link>
       </div>

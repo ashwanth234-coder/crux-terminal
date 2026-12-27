@@ -48,7 +48,6 @@ export const MAIN_NAV = [
 /** The rest, in the ☰ menu under the main four. */
 export const MORE_NAV = [
   { label: "Terminal", href: TERMINAL_HREF },
-  { label: "Stocks", href: "/stocks" },
   { label: "Rewards", href: "/rewards" },
   ...(IS_TESTNET ? ([{ label: "Docs", href: "/alpha-guide" }] as const) : []),
 ] as const;

@@ -10,7 +10,7 @@ import { NETWORK } from "@/lib/network";
 /** How many of each factory's newest launches to consider. */
 const LOOKBACK = 20;
 /** Where to send traders when there is no launch to open (or the chain can't be read). */
-const FALLBACK = "/launches";
+const FALLBACK = "/discover";
 
 // Same Base Sepolia endpoint as the wagmi config: the override if set, else the chain's public RPC.
 const client = createPublicClient({

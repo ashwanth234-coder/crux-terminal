@@ -46,9 +46,11 @@ export function TokenList() {
             <h1 className="page-title">Markets</h1>
             <p className="mt-2 text-[15px] text-muted">{blurb}</p>
           </div>
-          <Link href={LAUNCH_HREF} className={buttonClass("primary", "sm")}>
-            Launch a token
-          </Link>
+          {tab === "new" && (
+            <Link href={LAUNCH_HREF} className={buttonClass("primary", "sm")}>
+              Launch a coin
+            </Link>
+          )}
         </div>
         <div role="tablist" aria-label="What to show" className="mt-6 flex gap-1 overflow-x-auto [scrollbar-width:none]">
           {(

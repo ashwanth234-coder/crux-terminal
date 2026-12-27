@@ -2,8 +2,8 @@
  * Live market facts for a Solana or BNB Chain coin's terminal (its deepest pool on GeckoTerminal's free API, read in the
  * browser): the stats bar, the trades tape, and BNB Chain's fresh coins for the Trenches tab.
  */
-import { deepestPair, isStable, type ChartNetwork, type DexPair } from "@/lib/solanaCoins";
-import { COINBASE_STOCKS, coinbaseStock, isFakeStock, STOCK_MIN_LIQUIDITY, type CoinbaseStock } from "@/lib/coinbaseStocks";
+import { deepestPair, isStable, type ChartNetwork, type DexPair } from "./solanaCoins.ts";
+import { COINBASE_STOCKS, coinbaseStock, isFakeStock, STOCK_MIN_LIQUIDITY, type CoinbaseStock } from "./coinbaseStocks.ts";
 
 const GT = "https://api.geckoterminal.com/api/v2/networks";
 const get = async <T,>(url: string): Promise<T | null> => {
@@ -24,6 +24,8 @@ async function viaSite<T>(network: EvmNetwork, kind: "new" | "trending" | "scan"
 }
 
 /** BNB Chain's big coins (deep PancakeSwap pools, checked on DexScreener 2026-11-19). */
+/** DexScreener has no picture for these, so each carries Trust Wallet's own. */
+const bnbLogo = (address: string) => `https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/smartchain/assets/${address}/logo.png`;
 export const BNB_MAJORS = [
   { address: "0xbb4CdB9CBd36B01bD1cBaEBF2De08d9173bc095c", symbol: "BNB" },
   { address: "0x7130d2A12B9BCbFAe4f2634d864A1Ee1Ce3Ead9c", symbol: "BTCB" },
@@ -32,11 +34,11 @@ export const BNB_MAJORS = [
   { address: "0x1D2F0da169ceB9fC7B3144628dB156f3F6c60dBE", symbol: "XRP" },
   { address: "0xF8A0BF9cF54Bb92F17374d9e9A321E6a111a51bD", symbol: "LINK" },
   { address: "0xbA2aE424d960c26247Dd6c32edC70B295c744C43", symbol: "DOGE" },
-];
+].map((m) => ({ ...m, logo: bnbLogo(m.address) }));
 
 /** Base's big coins (deep Uniswap / Aerodrome pools; Kyber routes them). ETH is wrapped ETH, which trades as ETH. */
 export const BASE_MAJORS = [
-  { address: "0x4200000000000000000000000000000000000006", symbol: "ETH" },
+  { address: "0x4200000000000000000000000000000000000006", symbol: "ETH", logo: "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/info/logo.png" },
   { address: "0xcbB7C0000aB88B473b1f5aFd9ef808440eed33Bf", symbol: "cbBTC" },
   { address: "0x940181a94A35A4569E4529A3CDfB74e38FD98631", symbol: "AERO" },
   { address: "0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b", symbol: "VIRTUAL" },
@@ -115,7 +117,7 @@ export async function bnbMajors(): Promise<MajorCoin[]> {
 /** A chain's majors' live facts (BNB_MAJORS / BASE_MAJORS), from each one's deepest DexScreener market. */
 export async function evmMajors(network: EvmNetwork): Promise<MajorCoin[]> {
   type Pair = { baseToken: { address: string; name?: string }; priceUsd?: string; priceChange?: { h24?: number }; marketCap?: number; fdv?: number; liquidity?: { usd?: number }; info?: { imageUrl?: string } };
-  const list = network === "base" ? BASE_MAJORS : BNB_MAJORS;
+  const list: { address: string; symbol: string; logo?: string }[] = network === "base" ? BASE_MAJORS : BNB_MAJORS;
   const pairs = (await get<Pair[]>(`https://api.dexscreener.com/tokens/v1/${network}/${list.map((m) => m.address).join(",")}`)) ?? [];
   return list.map((m) => {
     const best = pairs
@@ -125,7 +127,7 @@ export async function evmMajors(network: EvmNetwork): Promise<MajorCoin[]> {
       address: m.address,
       symbol: m.symbol,
       name: m.symbol === "BNB" || m.symbol === "ETH" ? m.symbol : (best?.baseToken.name ?? m.symbol),
-      icon: best?.info?.imageUrl,
+      icon: m.logo ?? best?.info?.imageUrl,
       price: best?.priceUsd ? Number(best.priceUsd) : undefined,
       change24h: best?.priceChange?.h24,
       mcap: best?.marketCap ?? best?.fdv,

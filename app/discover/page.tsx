@@ -2,11 +2,10 @@ import type { Metadata } from "next";
 import { LaunchesFeed } from "@/components/launch/LaunchesFeed";
 import { TokenList } from "@/components/launch/TokenList";
 import { V9_ON } from "@/lib/v9";
-import { NETWORK_LONG } from "@/lib/network";
 
 export const metadata: Metadata = {
-  title: "Discover · Crux",
-  description: `Every token launched on Crux on ${NETWORK_LONG}: on its curve or trading on Uniswap.`,
+  title: "Markets · Crux",
+  description: "Live prices for big coins on Solana, Base and BNB Chain, brand-new coins, coins launched on Crux, and stock tokens.",
 };
 
 export default function DiscoverPage() {

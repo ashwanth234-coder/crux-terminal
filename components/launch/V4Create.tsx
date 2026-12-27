@@ -18,7 +18,6 @@ import { RELAY_URL, postRelay } from "@/lib/session";
 import { BASE_USDC, dollarCoins } from "@/lib/dollarCoins";
 import { rulesText } from "@/lib/v4launch";
 import { LaunchRules } from "@/components/launch/LaunchRules";
-import { LaunchGuide, LaunchPromises } from "@/components/launch/LaunchGuide";
 import { CoinPreview } from "@/components/launch/CoinPreview";
 import { DEFAULT_MIX, DEFAULT_WINDOW, DESCRIPTION_MAX_CHARS, ETH_USD_FEED, ethUsdFeedAbi, firstBuyFunds, MAX_FIRST_BUY_USD, NAME_MAX_BYTES, TICKER_MAX_BYTES, V4_FACTORY, V4_WINDOWS, fitBytes, makeSaltKeeper, mixBps, mixProblem, previewLaunch, v4FactoryAbi, type Mix } from "@/lib/v4create";
 
@@ -218,11 +217,9 @@ export function V4Create() {
         <div className="max-w-2xl">
           <h1 className="page-title">Launch a coin</h1>
           <p className="mt-3 text-[15px] leading-relaxed text-muted">
-            From your Crux wallet on Base. Free to launch: Crux pays the network fee. Its liquidity is locked forever.
+            It&apos;s free: Crux pays the network fee. Your coin opens for trading on Base the moment it launches, and its address ends in 5afe, so fakes are easy to spot.
           </p>
         </div>
-        <LaunchGuide variant="fold" />
-        <LaunchGuide variant="strip" />
 
         <div className="mt-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_24rem]">
           <div className="space-y-4 text-[13px]">
@@ -365,10 +362,9 @@ export function V4Create() {
                 <p className="text-chrome">Your coin&apos;s rules</p>
                 {rules.length === 0 ? <p className="mt-1">Loading…</p> : rules.map((line) => <p key={line} className="mt-1">{line}</p>)}
                 <p className="mt-1">No creator holds more than 2% unlocked at launch.</p>
-                <p className="mt-1 text-[12px] text-dim">These are set at launch and can never change.</p>
+                <p className="mt-1 text-[12px] text-dim">These are set at launch and can never change. <a href="#how-it-works" className="text-muted underline underline-offset-2 hover:text-chrome">See everything that locks</a></p>
               </div>
 
-              <LaunchPromises />
               <button type="button" disabled={!ready || busy !== null} onClick={() => void launch()} className="launch-go relative h-12 w-full overflow-hidden rounded-xl text-[15px] font-semibold text-[#160b00] transition disabled:cursor-not-allowed disabled:opacity-50">
                 {busy ?? (crux.loggedIn ? "Launch" : "Log in to launch")}
               </button>
@@ -391,7 +387,7 @@ export function V4Create() {
             </div>
           </aside>
         </div>
-        <section aria-labelledby="rules-h" className="mt-20">
+        <section id="how-it-works" aria-labelledby="rules-h" className="mt-20 scroll-mt-24">
           <h2 id="rules-h" className="mb-6 text-[28px] font-medium tracking-[-0.03em] text-chrome md:text-[36px]">
             You set the rules. <span className="text-dim">Then they lock.</span>
           </h2>
