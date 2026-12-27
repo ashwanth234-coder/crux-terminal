@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { FillMark } from "@/components/ui/FillMark";
 
 const STEPS = [
   { name: "You ask", line: "Type it the way you'd say it." },
@@ -73,7 +74,11 @@ export function DeskDemo({ ask, plan, warning }: { ask: string; plan: string[]; 
         <div className="mt-3 rounded-[20px] bg-panel-2 p-4 text-[14px] md:p-5 md:text-[15px]">
           <div className={from(1)}>
             <p className="flex items-center justify-between gap-3">
-              <span className="font-medium text-chrome">NVDA</span>
+              <span className="flex items-center gap-2.5 font-medium text-chrome">
+                {/* The real order's own mark: apart until it is done. */}
+                <FillMark state={done ? "done" : "sent"} className="h-8 w-8" />
+                NVDA
+              </span>
               <span className="text-[13px] text-muted">NVIDIA stock token on Base</span>
             </p>
             <ol className="mt-3 space-y-2">

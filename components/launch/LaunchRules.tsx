@@ -1,3 +1,5 @@
+import { Glyph } from "@/components/ui/Glyph";
+
 /**
  * What a creator chooses, and what locks the moment the coin launches. Every line is what the live contracts do
  * (crux-contracts src/launch/v4: CruxV4Locker never removes liquidity, CruxLaunchToken mints once, CruxV4Hook and the
@@ -9,13 +11,6 @@ const LOCKED = [
   ["The number of coins", "All made at launch, and no one can print more"],
   ["The fees", "The 1% trading fee, the early fee and who gets what share"],
 ] as const;
-
-const Lock = () => (
-  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <rect x="5" y="11" width="14" height="9" rx="2.5" />
-    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-  </svg>
-);
 
 export function LaunchRules() {
   return (
@@ -46,7 +41,7 @@ export function LaunchRules() {
           </ul>
         </div>
         <span className="absolute left-1/2 top-1/2 hidden h-16 w-16 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-chrome text-void ring-8 ring-void md:grid">
-          <Lock />
+          <Glyph name="lock" className="h-6 w-6" />
         </span>
       </div>
       <p className="mt-4 max-w-3xl text-[14px] leading-relaxed text-muted">

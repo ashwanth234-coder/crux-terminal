@@ -25,6 +25,8 @@ import { useCoinSupply, useLivePrice } from "@/components/coin/livePriceContext"
 import { usePhone } from "@/hooks/usePhone";
 import { cruxFeeUsd } from "@/lib/cruxFee";
 import { SlideToTrade } from "@/components/coin/SlideToTrade";
+import { FilledSheet } from "@/components/coin/FilledSheet";
+import { FillMark } from "@/components/ui/FillMark";
 import { TradeSheetAsk } from "@/components/coin/tradeSheet";
 import { atPrice } from "@/components/coin/CoinOrderForm";
 
@@ -153,7 +155,9 @@ function Ticket(props: Venue) {
   };
 
   const tabs = (
-    <div className="tt-track flex gap-1 rounded-xl p-1" role="tablist">
+    <div className="tt-track relative flex gap-1 rounded-xl p-1 max-lg:rounded-full" role="tablist">
+      {/* The picked side's colour slides across, so the switch reads as one control. */}
+      <span aria-hidden="true" className={`absolute inset-y-1 left-1 w-[calc((100%-12px)/2)] rounded-lg transition-[translate,background-color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none max-lg:rounded-full ${shownSide === "buy" ? "tt-tab-buy" : "tt-tab-sell translate-x-[calc(100%+4px)]"}`} />
       {(["buy", "sell"] as const).map((s) => (
         <button
           key={s}
@@ -169,8 +173,7 @@ function Ticket(props: Venue) {
               setOrderType("market");
             });
           }}
-          // The picked side is filled in its own colour.
-          className={`relative h-9 flex-1 rounded-lg text-[14px] max-lg:h-11 max-lg:rounded-full font-semibold transition-[color,background-color,border-color,transform,box-shadow] duration-150 ${shownSide === s ? (s === "buy" ? "tt-tab-buy text-void" : "tt-tab-sell text-void") : "text-muted hover:text-chrome"}`}
+          className={`relative h-9 flex-1 rounded-lg text-[14px] max-lg:h-11 max-lg:rounded-full font-semibold transition-[color,background-color,border-color,transform,box-shadow] duration-150 ${shownSide === s ? "text-void" : "text-muted hover:text-chrome"}`}
         >
           {s === "buy" ? "Buy" : "Sell"}
         </button>
@@ -423,25 +426,30 @@ function LogIn({ text }: { text: string }) {
   );
 }
 
-function Result({ r, receipt, testRun }: { r: { kind: string; label?: string; message?: string; side?: Side; ms?: number; confirmed?: boolean }; receipt?: string; testRun?: boolean }) {
-  if (r.kind === "busy") return <p className="text-[13px] text-muted">{r.label}</p>;
-  if (r.kind === "error") return <p className="rounded-lg border border-down/50 px-3 py-2 text-[13px] text-down">{r.message}</p>;
-  if (r.kind !== "done") return null;
+export function Result({ r, symbol, chain, receipt, testRun }: { r: { kind: string; label?: string; message?: string; side?: Side; ms?: number; confirmed?: boolean }; symbol: string; chain: string; receipt?: string; testRun?: boolean }) {
+  if (r.kind === "error") return <p className="rounded-2xl bg-down/10 px-3 py-2.5 text-[13px] text-down">{r.message}</p>;
+  if (r.kind !== "busy" && r.kind !== "done") return null;
+  const done = r.kind === "done";
+  const side = r.side ?? "buy";
+  const note = testRun ? "Test run: your test USDC comes back" : undefined;
   return (
-    <p className="rounded-lg border border-up/40 px-3 py-2 text-[13px] text-up">
-      {/* Just what happened (founder 2026-12-03: "only bought or sold, no need for secs"). */}
-      {r.side === "buy" ? "Bought" : "Sold"}
-      <span className="text-muted">{r.confirmed ? " · confirmed ✓" : " · confirming…"}</span>
-      {testRun && <span className="text-muted"> · test run: your test USDC comes back</span>}
-      {receipt && (
-        <>
-          {" · "}
-          <a href={receipt} target="_blank" rel="noopener noreferrer" className="underline decoration-line-2">
-            receipt
+    <>
+      {/* The Crux mark tells it: arms apart while the order travels, joined once the chain confirms (components/ui/FillMark). */}
+      <div role="status" className={`flex items-center gap-3 rounded-2xl bg-panel-2 px-3 py-2.5 text-[14px] ${done ? "max-lg:hidden" : ""}`}>
+        <FillMark state={!done ? "sending" : r.confirmed ? "done" : "sent"} side={side} className="h-9 w-9" />
+        <span className="min-w-0 flex-1 leading-snug">
+          {/* Just what happened (founder 2026-12-03: "only bought or sold, no need for secs"). */}
+          <span className="block font-medium text-chrome">{done ? `${r.confirmed ? (side === "buy" ? "Bought" : "Sold") : side === "buy" ? "Buying" : "Selling"} ${symbol}` : r.label}</span>
+          {done && <span className="block text-[13px] text-muted">{note ?? (r.confirmed ? `Confirmed on ${chain}` : `Sent. Waiting for ${chain} to confirm`)}</span>}
+        </span>
+        {done && receipt && (
+          <a href={receipt} target="_blank" rel="noopener noreferrer" className="shrink-0 rounded-full px-2 py-1 text-[13px] text-chrome underline underline-offset-2">
+            Receipt
           </a>
-        </>
-      )}
-    </p>
+        )}
+      </div>
+      {done && <FilledSheet id={`${side}:${r.ms}`} side={side} symbol={symbol} chain={chain} confirmed={!!r.confirmed} receipt={receipt} note={note} />}
+    </>
   );
 }
 
@@ -592,7 +600,7 @@ export function SolanaTicket({ mint, symbol, price }: { mint: string; symbol?: s
       }}
       sell={(a, slippageBps) => void t.sell(a, { turbo, slippageBps })}
       status={
-        one.status ?? <Result r={r} receipt={r.kind === "done" && r.signature ? `https://solscan.io/tx/${r.signature}` : undefined} testRun={r.kind === "done" && r.how === "account"} />
+        one.status ?? <Result symbol={symbol || "coin"} chain="Solana" r={r} receipt={r.kind === "done" && r.signature ? `https://solscan.io/tx/${r.signature}` : undefined} testRun={r.kind === "done" && r.how === "account"} />
       }
       footnote={`Paid from your Crux balance. ${solanaFeeText(mint)}`}
       feeBps={SOLANA_MAJORS.includes(mint) ? 15 : 50}
@@ -642,7 +650,7 @@ export function BnbTicket({ address, symbol, price }: { address: string; symbol?
       prepare={(side, amount, slippageBps) => t.prepare(side, side === "buy" && typeof amount === "bigint" ? amount * BigInt(1_000_000_000_000) : amount, slippageBps)}
       buy={(d, slippageBps) => void one.buy(BigInt(Math.round(d * 1e6)), () => void t.buy(units(d), slippageBps))}
       sell={(a, slippageBps) => void t.sell(a, slippageBps)}
-      status={one.status ?? <Result r={r} receipt={r.kind === "done" ? `https://bscscan.com/tx/${r.hash}` : undefined} />}
+      status={one.status ?? <Result symbol={symbol || "coin"} chain="BNB Chain" r={r} receipt={r.kind === "done" ? `https://bscscan.com/tx/${r.hash}` : undefined} />}
       footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the network fee.`}
     />
   );
@@ -689,7 +697,7 @@ export function RobinhoodTicket({ address, symbol, price }: { address: string; s
       prepare={(side, amount, slippageBps) => t.prepare(side, amount, slippageBps)}
       buy={(d, slippageBps) => void one.buy(units(d), () => void t.buy(units(d), slippageBps))}
       sell={(a, slippageBps) => void t.sell(a, slippageBps)}
-      status={one.status ?? <Result r={r} receipt={r.kind === "done" ? `https://robinhoodchain.blockscout.com/tx/${r.hash}` : undefined} />}
+      status={one.status ?? <Result symbol={symbol || "coin"} chain="Robinhood Chain" r={r} receipt={r.kind === "done" ? `https://robinhoodchain.blockscout.com/tx/${r.hash}` : undefined} />}
       footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the network fee.`}
     />
   );
@@ -736,7 +744,7 @@ export function ElysiumTicket({ address, symbol, price }: { address: string; sym
       prepare={(side, amount, slippageBps) => t.prepare(side, amount, slippageBps)}
       buy={(d, slippageBps) => void one.buy(units(d), () => void t.buy(units(d), slippageBps))}
       sell={(a, slippageBps) => void t.sell(a, slippageBps)}
-      status={one.status ?? <Result r={r} receipt={r.kind === "done" ? `https://elysium.kinetiq.xyz/tx/${r.hash}` : undefined} />}
+      status={one.status ?? <Result symbol={symbol || "coin"} chain="Elysium" r={r} receipt={r.kind === "done" ? `https://elysium.kinetiq.xyz/tx/${r.hash}` : undefined} />}
       footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the network fee.`}
     />
   );
@@ -774,7 +782,7 @@ export function BaseTicket({ address, symbol, price }: { address: string; symbol
       prepare={(side, amount, slippageBps) => t.prepare(side, amount, slippageBps)}
       buy={(d, slippageBps, acceptEarlyBps) => void one.buy(units(d), () => void t.buy(units(d), slippageBps, undefined, acceptEarlyBps))}
       sell={(a, slippageBps) => void t.sell(a, slippageBps)}
-      status={one.status ?? <Result r={r} receipt={r.kind === "done" ? `https://basescan.org/tx/${r.hash}` : undefined} />}
+      status={one.status ?? <Result symbol={symbol || "coin"} chain="Base" r={r} receipt={r.kind === "done" ? `https://basescan.org/tx/${r.hash}` : undefined} />}
       footnote={`Paid from your Crux balance. ${bnbFeeText} Crux pays the network fee.`}
     />
   );

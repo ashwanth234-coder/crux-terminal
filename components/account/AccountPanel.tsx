@@ -210,7 +210,7 @@ export function AccountPanel() {
             placeholder="0x…"
             value={typed}
             onChange={(e) => setWithdrawTo(e.target.value.trim())}
-            className="mt-1.5 w-full rounded-lg border border-line bg-void/60 px-3 py-2.5 font-mono text-[13px] text-chrome outline-none focus:border-line-2"
+            className="mt-1.5 w-full rounded-xl border border-transparent bg-panel-2 px-3 py-2.5 font-mono text-[13px] text-chrome outline-none focus:border-chrome/40"
           />
           <p className="mt-1.5 text-[12px] text-dim">
             {bad
@@ -335,18 +335,18 @@ export function AccountPanel() {
   const status = (
     <div className="flex flex-wrap items-center gap-2">
       {bound ? (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-up/40 bg-up/[0.06] px-3 py-1 text-[12px] text-up">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-up/10 px-3 py-1 text-[12px] text-up">
           <span className="h-1.5 w-1.5 rounded-full bg-up" aria-hidden="true" />
           {t("vault.protected", { address: short(bound) })}
         </span>
       ) : (
-        <a href="#withdrawal-wallet" className="inline-flex items-center gap-1.5 rounded-full border border-down/60 bg-down/[0.06] px-3 py-1 text-[12px] text-down hover:border-down">
+        <a href="#withdrawal-wallet" className="inline-flex items-center gap-1.5 rounded-full bg-down/10 px-3 py-1 text-[12px] text-down hover:bg-down/20">
           <span className="h-1.5 w-1.5 rounded-full bg-down" aria-hidden="true" />
           {t("vault.notProtected")}
         </a>
       )}
       {pending && (
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/60 bg-gold/[0.06] px-3 py-1 text-[12px] text-gold">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-gold/10 px-3 py-1 text-[12px] text-gold">
           Change pending → {short(pending)}
         </span>
       )}
@@ -356,7 +356,7 @@ export function AccountPanel() {
   return (
     <Frame label={a.label} onLogout={() => void a.logout()} status={IS_TESTNET ? status : undefined}>
       {legacyHeld.map((l) => (
-        <section key={l.account} className="rounded-xl border border-signal/50 bg-signal/[0.04] p-4 text-[13px]">
+        <section key={l.account} className="rounded-2xl bg-panel p-4 text-[13px]">
           <h2 className="font-medium text-chrome">Move what&rsquo;s left in your {l.label === "previous" ? "previous" : l.label} account</h2>
           <p className="mt-1 text-muted">
             Your earlier account {short(l.account)} still holds{" "}
@@ -404,7 +404,7 @@ export function AccountPanel() {
       ))}
 
       {(error || notice) && (
-        <p role="status" className={`rounded-lg border px-4 py-3 text-[13px] ${error ? "border-down/50 text-down" : "border-up/40 text-up"}`}>
+        <p role="status" className={`rounded-2xl px-4 py-3 text-[13px] ${error ? "bg-down/10 text-down" : "bg-up/10 text-up"}`}>
           {error ?? notice}
         </p>
       )}
@@ -514,7 +514,7 @@ export function AccountPanel() {
                         role="radio"
                         aria-checked={withdrawNet?.chainId === n?.chainId}
                         onClick={() => setWithdrawNet(n)}
-                        className={`rounded-lg border px-3 py-2 text-left ${withdrawNet?.chainId === n?.chainId ? "border-chrome/60 bg-tint/[0.05]" : "border-line hover:border-line-2"}`}
+                        className={`rounded-lg border px-3 py-2 text-left ${withdrawNet?.chainId === n?.chainId ? "border-transparent bg-raise" : "border-transparent bg-panel-2 hover:bg-raise"}`}
                       >
                         <span className="block text-[14px] text-chrome">{n ? n.label : "Base"}</span>
                         <span className="block text-[12px] text-dim">{n ? `As ${n.coin} · fee $0.20 + 0.1%` : `As ${USDC_WORD} · free`}</span>
@@ -537,7 +537,7 @@ export function AccountPanel() {
                   .
                 </>
               )}</p>
-              <div className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-void/60 px-3 py-2.5 focus-within:border-line-2">
+              <div className="mt-3 flex items-center gap-2 rounded-xl border border-transparent bg-panel-2 px-3 py-2.5 focus-within:border-chrome/40">
                 <span className="font-mono text-dim">$</span>
                 <label htmlFor="withdraw-amount" className="sr-only">USDC to withdraw</label>
                 <input
@@ -605,9 +605,9 @@ export function AccountPanel() {
                 </>
               ) : (
                 <>
-                  <code className="block break-all rounded-lg border border-line bg-void/60 px-3 py-2.5 font-mono text-[13px] text-chrome">{bound}</code>
+                  <code className="block break-all rounded-xl border border-transparent bg-panel-2 px-3 py-2.5 font-mono text-[13px] text-chrome">{bound}</code>
                   {pending ? (
-                    <div className="mt-4 rounded-lg border border-signal/50 px-4 py-3">
+                    <div className="mt-4 rounded-xl bg-panel-2 px-4 py-3">
                       <p className="text-[13px] text-chrome">
                         Change requested to <span className="font-mono">{short(pending)}</span>
                       </p>
@@ -728,7 +728,7 @@ function AddressField({ value, onChange, invalid, wallet, onConnect }: { value: 
         placeholder="0x… a wallet you control"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full rounded-lg border bg-void/60 px-3 py-2.5 font-mono text-[13px] text-chrome outline-none placeholder:font-sans placeholder:text-dim ${invalid ? "border-down/60" : "border-line focus:border-line-2"}`}
+        className={`w-full rounded-lg border bg-void/60 px-3 py-2.5 font-mono text-[13px] text-chrome outline-none placeholder:font-sans placeholder:text-dim ${invalid ? "border-down/60" : "border-line focus:border-chrome/40"}`}
       />
       <div className="mt-1.5 flex items-center justify-between text-[12px]">
         <span className="text-down">{invalid ? "Use a wallet address you control (not the account or its login key)." : ""}</span>
@@ -757,7 +757,7 @@ function ProfileChip() {
         type="button"
         onClick={() => setEditing(true)}
         title="Change your name and avatar"
-        className="inline-flex items-center gap-2 rounded-full border border-line-2 py-1 pl-1 pr-3 text-[13px] text-chrome hover:border-chrome/50"
+        className="inline-flex items-center gap-2 rounded-full bg-panel-2 py-1 pl-1 pr-3 text-[13px] text-chrome transition-colors hover:bg-raise"
       >
         <ProfilePic avatar={profile?.avatar ?? 0} photo={profile?.photo} size={26} />
         {profile?.name ? <span className="font-mono">@{profile.name}</span> : <span className="text-muted">Pick your name</span>}

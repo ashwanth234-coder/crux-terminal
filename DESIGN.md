@@ -32,3 +32,15 @@ The light theme has its own values in the same file. Corners: 8, 12, 16, 24px; b
 - Coin page order: name, price, line chart (`ProChart simple`), checks, facts, trades.
 - Buy and sell is a sheet. `SlideToTrade` places the order; a tap never does.
 - Touch targets are at least 40px.
+
+## The signature (components/ui/FillMark)
+- The mark's four arms wait apart while an order travels and join when the chain confirms it. Joined means confirmed, always: never show it for something that hasn't happened.
+- Used by the trade ticket, the phone sheet (`FilledSheet`), Crux Desk's "Bought" and the home page's Desk example. Nowhere else, so it keeps its meaning.
+
+## Motion
+- One ease: `cubic-bezier(0.16, 1, 0.3, 1)`. Presses 150ms, switches and small moves 300ms, sheets 380ms, the signature 620ms.
+- Move only `translate`, `scale` and `opacity`. Nothing bounces, nothing fades in on scroll, and no one ever waits for an animation to trade.
+- Live prices use `RollingPrice`: only changed digits move. "Reduce motion" turns all of it off.
+
+## Icons
+- `Glyph` (components/ui/Glyph.tsx) is the only icon set: 24 grid, weight 2, square ends, sharp corners, straight and 45° lines, like the mark. Add new icons there.

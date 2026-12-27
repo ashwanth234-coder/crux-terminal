@@ -105,7 +105,7 @@ export function EmergencyExit() {
     });
 
   return (
-    <details className="group rounded-2xl border border-down/40 bg-panel px-5 py-4 sm:px-6" open={Boolean(pending)}>
+    <details className="group rounded-2xl bg-panel px-5 py-4 sm:px-6" open={Boolean(pending)}>
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="block text-[14px] text-down">Emergency</span>

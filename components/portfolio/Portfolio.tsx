@@ -155,14 +155,12 @@ export function Portfolio() {
         <div>
           <h1 className="page-title mt-2">Your coins and trades</h1>
           <p className="mt-2 max-w-[640px] text-[14px] leading-relaxed text-muted">
-            Every coin you hold on Base, Solana, BNB Chain, Robinhood Chain and Elysium, at today&apos;s price, with what you
-            paid and your profit or loss.{IS_TESTNET && <> Test tokens and {USDC_WORD} only.</>}
+            Everything you hold on every chain, what you paid, and your profit or loss.{IS_TESTNET && <> Test tokens and {USDC_WORD} only.</>}
           </p>
         </div>
 
         {crux.loggedIn && crux.account && (
           <div role="radiogroup" aria-label="Positions of" className="-mt-4 flex items-center gap-1.5 text-[12px]">
-            <span className="mr-1 text-dim">Showing</span>
             {(["account", "wallet"] as const).map((v) => (
               <button
                 key={v}
@@ -170,7 +168,7 @@ export function Portfolio() {
                 role="radio"
                 aria-checked={view === v}
                 onClick={() => setView(v)}
-                className={`h-7 rounded-lg border px-2.5 transition-colors ${view === v ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
+                className={`h-9 rounded-full px-4 text-[14px] font-medium transition-colors ${view === v ? "bg-panel-2 text-chrome" : "text-muted hover:text-chrome"}`}
               >
                 {v === "account" ? "Crux account" : "Wallet"}
               </button>

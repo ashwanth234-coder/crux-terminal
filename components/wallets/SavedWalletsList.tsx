@@ -48,7 +48,7 @@ export function SavedWalletsList() {
           onChange={(e) => setPaste(e.target.value)}
           placeholder="Paste a wallet to follow (a trader, a KOL)"
           aria-label="Wallet address to save"
-          className="min-w-0 flex-1 rounded-lg border border-line bg-void px-3 py-2 font-mono text-[12px] text-chrome placeholder:font-sans placeholder:text-dim"
+          className="min-w-0 flex-1 rounded-xl border border-transparent bg-panel-2 px-3 py-2.5 focus:border-chrome/40 focus:outline-none font-mono text-[12px] text-chrome placeholder:font-sans placeholder:text-dim"
         />
         <input
           value={nick}
@@ -56,19 +56,19 @@ export function SavedWalletsList() {
           maxLength={24}
           placeholder="Name (e.g. Ansem)"
           aria-label="Name for this wallet"
-          className="w-[170px] min-w-0 rounded-lg border border-line bg-void px-3 py-2 text-[12px] text-chrome placeholder:text-dim"
+          className="w-[170px] min-w-0 rounded-xl border border-transparent bg-panel-2 px-3 py-2.5 focus:border-chrome/40 focus:outline-none text-[12px] text-chrome placeholder:text-dim"
         />
         {kind === "solana" && (
-          <button type="button" onClick={() => void add("solana")} className="rounded-lg border border-signal px-3 py-2 text-[12px] text-signal hover:bg-signal/10">
+          <button type="button" onClick={() => void add("solana")} className="rounded-full bg-panel-2 px-4 py-2 text-[13px] text-chrome hover:bg-raise">
             Save Solana wallet
           </button>
         )}
         {kind === "evm" && (
           <>
-            <button type="button" onClick={() => void add("base")} className="rounded-lg border border-signal px-3 py-2 text-[12px] text-signal hover:bg-signal/10">
+            <button type="button" onClick={() => void add("base")} className="rounded-full bg-panel-2 px-4 py-2 text-[13px] text-chrome hover:bg-raise">
               Save on Base
             </button>
-            <button type="button" onClick={() => void add("bnb")} className="rounded-lg border border-signal px-3 py-2 text-[12px] text-signal hover:bg-signal/10">
+            <button type="button" onClick={() => void add("bnb")} className="rounded-full bg-panel-2 px-4 py-2 text-[13px] text-chrome hover:bg-raise">
               Save on BNB Chain
             </button>
           </>

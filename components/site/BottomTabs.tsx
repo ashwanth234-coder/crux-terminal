@@ -3,16 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CruxMark } from "@/components/site/Logo";
+import { Glyph } from "@/components/ui/Glyph";
 import { isLaunchForm } from "@/components/site/SiteNav";
 import { LAUNCH_HREF } from "@/lib/site";
 import { DESK_PATH } from "@/lib/cruxDesk";
 import { useT } from "@/providers/I18nProvider";
-
-const icon = (d: string) => (
-  <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d={d} />
-  </svg>
-);
 
 /** Coin pages have their own Buy and Sell bar at the bottom (components/coin/CoinTerminal), so the tabs step aside there. */
 const COIN_PAGE = /^\/(sol|solana|bnb|base|rh|ely)\/.+/;
@@ -23,11 +18,11 @@ export function BottomTabs() {
   const t = useT();
   if (COIN_PAGE.test(pathname) || pathname.startsWith("/dev")) return null;
   const tabs = [
-    { key: "Home", href: "/", on: pathname === "/", icon: icon("M4 11l8-7 8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5z") },
-    { key: "Markets", href: "/discover", on: /^\/(discover|stocks|markets)/.test(pathname), icon: icon("M4 18l5-6 4 3 7-9M15 6h5v5") },
+    { key: "Home", href: "/", on: pathname === "/", icon: <Glyph name="home" className="h-6 w-6" /> },
+    { key: "Markets", href: "/discover", on: /^\/(discover|stocks|markets)/.test(pathname), icon: <Glyph name="markets" className="h-6 w-6" /> },
     { key: "Desk", href: DESK_PATH, on: pathname === DESK_PATH, icon: <CruxMark className="h-6 w-6" /> },
-    { key: "Launch", href: LAUNCH_HREF, on: isLaunchForm(pathname), icon: icon("M12 20V5M6 11l6-6 6 6") },
-    { key: "Portfolio", href: "/portfolio", on: /^\/(portfolio|account)/.test(pathname), icon: icon("M4 8.5A2.5 2.5 0 0 1 6.5 6H18v3M4 8.5V17a2 2 0 0 0 2 2h14V9H6M16 14h.01") },
+    { key: "Launch", href: LAUNCH_HREF, on: isLaunchForm(pathname), icon: <Glyph name="launch" className="h-6 w-6" /> },
+    { key: "Portfolio", href: "/portfolio", on: /^\/(portfolio|account)/.test(pathname), icon: <Glyph name="wallet" className="h-6 w-6" /> },
   ] as const;
   return (
     <>

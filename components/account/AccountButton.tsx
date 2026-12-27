@@ -75,7 +75,7 @@ export function AccountButton({ today = false }: { /** The "Today" score pill: o
       {/* Every trade Crux made for this login while it wasn't looking (the header is on every page). */}
       <OrderActivity />
       {/* Add money sits beside the balance, wherever the balance is shown. */}
-      <AddMoneyButton />
+      <AddMoneyButton compact />
       {today && <TodayPill />}
       <Link
         href="/account"

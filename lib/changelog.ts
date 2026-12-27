@@ -9,6 +9,9 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-27",
     title: "A new home page, and a cleaner terminal",
     items: [
+      "When you place an order, the four arms of the Crux mark wait apart, then join the moment the chain confirms it. On phones it fills the sheet, with your receipt.",
+      "Live prices roll only the digits that change, the phone Buy sheet slides up smoothly, and Crux has its own set of icons.",
+      "Tidier account, portfolio and Desk pages: one main button per screen, no boxes in boxes, and Add money always says so.",
       "Markets shows each big coin once, with its real logo: one ETH and one Bitcoin instead of one per chain. Every version is still in search.",
       "A shorter, simpler site: repeated sections are gone from the home page, the Launch page explains its rules once, and pages that showed the same list now lead to Markets.",
       "The home page now shows Crux Desk working step by step: you ask, it reads and checks, you approve, it's done.",

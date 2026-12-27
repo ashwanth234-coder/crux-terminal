@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { usePrivy } from "@privy-io/react-auth";
@@ -15,7 +16,7 @@ type Net = "base" | "solana" | "bnb" | "robinhood" | "elysium";
  * Copy and a QR code. Both land in the one Crux balance: the account address takes Base USDC (and, later, every 0x
  * network); the Solana address takes Solana USDC. Nothing else about chains is said.
  */
-export function AddMoneyButton({ className = "" }: { className?: string }) {
+export function AddMoneyButton({ className = "", compact = false }: { className?: string; /** In the header: quiet, so the page keeps its one orange button; on phones a round + alone. */ compact?: boolean }) {
   const crux = useCruxAccount();
   const [open, setOpen] = useState(false);
   // Mainnet cash goes to the login's own wallets, so the Savings Vault isn't needed (founder 2026-12-07: a login with no
@@ -26,11 +27,11 @@ export function AddMoneyButton({ className = "" }: { className?: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-signal px-3 text-[12px] font-semibold text-on-signal transition-[background-color,transform] duration-150 hover:bg-signal-lift active:scale-[0.98] ${className}`}
+        className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full ${compact ? "bg-panel-2 px-3.5 text-chrome hover:bg-raise max-sm:w-9 max-sm:justify-center max-sm:px-0" : "bg-signal px-4 text-on-signal hover:bg-signal-lift"} text-[13px] font-semibold transition-[background-color,transform] duration-150 active:scale-[0.98] ${className}`}
         title="Add money to your Crux account"
       >
-        <span aria-hidden="true">+</span>
-        <span className="hidden sm:inline">Add money</span>
+        <Glyph name="plus" className="h-3.5 w-3.5" />
+        <span className={compact ? "max-sm:sr-only" : undefined}>Add money</span>
       </button>
       {open && <AddMoneySheet onClose={() => setOpen(false)} />}
     </>

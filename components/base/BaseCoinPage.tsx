@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { CoinTerminal } from "@/components/coin/CoinTerminal";
@@ -37,8 +37,10 @@ export function BaseCoinPage({ address }: { address: string }) {
   // A Crux V4 coin trades on Crux from its first block, straight in its own pool; the market sites list it minutes later.
   const v4 = useQuery({ queryKey: ["v4-facts", address], queryFn: () => cruxV4Facts(address), enabled: coin.data === null, staleTime: Infinity });
   const fresh = coin.data === null ? (v4.data ?? null) : null;
-  const c: BnbCoin | null | undefined = coin.data === null ? fresh : coin.data;
+  const read: BnbCoin | null | undefined = coin.data === null ? fresh : coin.data;
   const stock = coinbaseStock(address);
+  // Coinbase's own stock tokens are named NVDAc onchain; Crux says NVDA everywhere (matched by address, never by name).
+  const c = useMemo(() => (read && stock ? { ...read, symbol: read.symbol.replace(/c$/, "") } : read), [read, stock]);
   const copy = !stock && isFakeStock(c?.symbol, address) ? coinbaseStockBySymbol(c?.symbol) : undefined;
   return (
     <CoinTerminal
@@ -52,8 +54,8 @@ export function BaseCoinPage({ address }: { address: string }) {
           {c === null && !v4.isPending && <p className="mb-3 text-[13px] text-down">This coin has no market on Base yet, so it can&rsquo;t be traded here.</p>}
           {stock && (
             <p className="mb-3 text-[13px] leading-snug text-muted">
-              {stock.etf ? "An ETF" : "A stock"} token from Coinbase: it follows {stock.name}&rsquo;s price, trades around the clock, and dividends are added to its value. It isn&rsquo;t the share itself, and nights and weekends its price can drift from the market&rsquo;s.{" "}
-              <a href={stockInfoUrl(stock)} target="_blank" rel="noopener noreferrer" className="text-chrome underline underline-offset-2">Coinbase&rsquo;s details</a>
+              {stock.etf ? "An ETF" : "A stock"} token from Coinbase that follows {stock.name}&rsquo;s price. It isn&rsquo;t the share itself, and nights and weekends it can drift from the market.{" "}
+              <a href={stockInfoUrl(stock)} target="_blank" rel="noopener noreferrer" className="text-chrome underline underline-offset-2">Details</a>
             </p>
           )}
           {copy && (

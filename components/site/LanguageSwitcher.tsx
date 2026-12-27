@@ -17,7 +17,7 @@ export function LanguageSwitcher({ className = "", compact = false }: { classNam
         <select
           value={lang}
           onChange={(e) => isLang(e.target.value) && setLang(e.target.value)}
-          className="h-9 cursor-pointer appearance-none rounded-lg border border-line-2 bg-transparent pl-2.5 pr-6 font-mono text-[12px] text-chrome transition-colors hover:border-chrome/50"
+          className="h-9 cursor-pointer appearance-none rounded-full bg-raise pl-3.5 pr-6 text-[13px] text-chrome"
         >
           {LANGS.map((l) => (
             <option key={l.code} value={l.code} lang={l.code} className="bg-void text-chrome">

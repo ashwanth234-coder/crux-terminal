@@ -13,6 +13,8 @@ import { AI_HISTORY, assistantTurn, cardsToReplies, goesToAi, pageCoin, type AiA
 import { Modal } from "@/components/ui/Modal";
 import { buttonClass } from "@/components/ui/Button";
 import { CruxMark } from "@/components/site/Logo";
+import { FillMark } from "@/components/ui/FillMark";
+import { Glyph } from "@/components/ui/Glyph";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
 import { useServerScans, useServerScansOn, type ServerScan } from "@/hooks/useServerScans";
 import { useServerCopies, useServerCopiesOn, type ServerCopy } from "@/hooks/useServerCopies";
@@ -70,10 +72,13 @@ type Outcome = { ok: boolean; text: string; link?: string; entryTx?: string; ord
 
 const STARTERS: ChatOption[] = [
   { label: "buy $5 of BONK", command: "buy $5 of BONK" },
-  { label: "tell me if BONK drops 20%", command: "tell me if BONK drops 20%" },
   { label: "scan Solana for 1 hour, buy $5, sell at 2x", command: "scan solana for 1 hour, buy $5 of a coin with 50k volume, sell at 2x" },
   { label: "buy $10 of NVDA (stock)", command: "buy $10 of NVDA" },
   { label: "buy $20 of NVDA if it dips 5%", command: "buy $20 of NVDA if it drops 5%" },
+];
+/** The rest of what it can do, in the menu ("help"). */
+const MORE_STARTERS: ChatOption[] = [
+  { label: "tell me if BONK drops 20%", command: "tell me if BONK drops 20%" },
   { label: "stop loss 20% on BONK", command: "stop loss 20% on BONK" },
   { label: "copy a wallet's trades", command: "copy a wallet" },
   { label: "questions? join our Telegram", command: "telegram", href: TELEGRAM_URL },
@@ -85,6 +90,7 @@ const MENU: ChatOption[] = [
   { label: "What's trending?", command: "what's trending?" },
   { label: "Show my orders", command: "show my orders" },
   ...STARTERS,
+  ...MORE_STARTERS,
 ];
 
 /** Crux's own launches (the header search's cached list): matched first when a command names a coin. */
@@ -232,9 +238,7 @@ function DeskFrame({ page, children, ...modal }: FrameProps) {
             aria-label="Close Crux Desk"
             className="absolute -top-[104px] right-0 grid h-10 w-10 place-items-center rounded-full bg-panel-2 text-muted transition-colors hover:bg-raise hover:text-chrome"
           >
-            <svg viewBox="0 0 16 16" className="h-4 w-4" fill="none" aria-hidden="true">
-              <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-            </svg>
+            <Glyph name="close" className="h-4 w-4" />
           </button>
           {children}
         </div>
@@ -245,7 +249,7 @@ function DeskFrame({ page, children, ...modal }: FrameProps) {
 }
 
 function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolean; onClose: () => void; onWorking: (w: boolean) => void; page?: boolean }) {
-  const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, from: "crux", text: "Hi! Tell me what to trade, or paste a coin's address and I'll check it for you.", options: STARTERS }]);
+  const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, from: "crux", text: "Hi! Tell me what to trade, or paste a coin's address and I'll check it for you.", options: [...STARTERS, { label: "what else can you do?", command: "help" }] }]);
   const holiday = useHolidaySeason();
   const [input, setInput] = useState("");
   const [template, setTemplate] = useState<string | undefined>(undefined);
@@ -422,7 +426,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
       // The Crux X: turns while Crux works (thinking, scanning, buying); a turn on hover otherwise.
       titleIcon={
         <span className="group inline-grid place-items-center" aria-hidden="true">
-          <CruxMark className={`${page ? "h-8 w-8 text-gold" : "h-5 w-5 text-signal"} ${busy.size > 0 ? "crux-thinking" : "crux-hover-turn"}`} />
+          <CruxMark className={`${page ? "h-8 w-8 text-signal" : "h-5 w-5 text-signal"} ${busy.size > 0 ? "crux-thinking" : "crux-hover-turn"}`} />
         </span>
       }
     >
@@ -441,7 +445,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
           ref={box}
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder={voice.listening ? "Listening… say your trade, then pause to send" : template ? "Type your answer…" : "Type a trade or paste a coin's address"}
+          placeholder={voice.listening ? "Listening… say your trade, then pause to send" : template ? "Type your answer…" : "Type a trade or address"}
           aria-label="Message to Crux"
           className="h-11 min-w-0 flex-1 rounded-full border border-transparent bg-panel-2 px-4 text-[15px] text-chrome placeholder:text-dim focus:border-chrome/40 focus:outline-none"
         />
@@ -455,10 +459,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
             className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full border transition-colors ${voice.listening ? "border-signal text-signal" : "border-transparent bg-panel-2 text-muted hover:bg-raise hover:text-chrome"}`}
           >
             {voice.listening && <span className="absolute inset-0 animate-ping rounded-lg border border-signal/60" aria-hidden="true" />}
-            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="9" y="3" width="6" height="11" rx="3" />
-              <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
-            </svg>
+            <Glyph name="mic" className="h-[18px] w-[18px]" />
           </button>
         )}
         <button type="submit" disabled={input.trim() === ""} className={buttonClass("primary", "sm", "h-11")}>
@@ -2491,13 +2492,17 @@ function BoughtPopup({ coin, onClose }: { coin: FoundCoin; onClose: () => void }
   }, [coin]);
   if (typeof document === "undefined") return null;
   return createPortal(
-    <div role="status" aria-live="polite" className="fixed bottom-6 left-1/2 z-[300] w-[min(92vw,380px)] -translate-x-1/2 rounded-xl border border-signal/60 bg-panel p-4 shadow-2xl">
+    <div role="status" aria-live="polite" className="fixed bottom-6 left-1/2 z-[300] w-[min(92vw,380px)] -translate-x-1/2 rounded-3xl bg-panel-2 p-4 shadow-2xl">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[14px] text-chrome">
-          <span className="text-up">Bought</span> <span className="font-medium">${coin.symbol}</span> <span className="text-dim">on {CHAIN_NAME[coin.chain]}</span>
+        <p className="flex items-center gap-3 text-[15px] text-chrome">
+          <FillMark state="done" className="h-11 w-11" />
+          <span>
+            <span className="block font-medium">Bought {coin.symbol}</span>
+            <span className="block text-[13px] text-muted">on {CHAIN_NAME[coin.chain]}</span>
+          </span>
         </p>
         <button type="button" aria-label="Close" onClick={onClose} className="-mr-1 -mt-1 h-7 w-7 rounded text-dim hover:text-chrome">
-          ✕
+          <Glyph name="close" className="mx-auto h-3.5 w-3.5" />
         </button>
       </div>
       <Link
@@ -2508,7 +2513,7 @@ function BoughtPopup({ coin, onClose }: { coin: FoundCoin; onClose: () => void }
         }}
         className={buttonClass("primary", "md", "mt-3 w-full font-semibold")}
       >
-        Open ${coin.symbol} →
+        Open {coin.symbol}
       </Link>
     </div>,
     document.body,

@@ -60,13 +60,13 @@ export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }
         title="Slippage, quick sizes and one-click trading"
         className={
           look === "chip"
-            ? `tt-key inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border pl-2.5 pr-1 text-[12px] transition-colors ${shown > 2_000 ? "border-down/50 text-down" : "border-line-2 text-muted hover:border-gold/50 hover:text-chrome"}`
+            ? `tt-key inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pl-2.5 pr-1 text-[12px] transition-colors ${shown > 2_000 ? "text-down" : "text-muted hover:text-chrome"}`
             : `inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-[12px] transition-colors ${
                 shown > 2_000 ? "border-down/50 text-down" : "border-line-2 text-muted hover:border-chrome/50 hover:text-chrome"
               }`
         }
       >
-        <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 ${look === "chip" && shown <= 2_000 ? "text-gold" : ""}`} aria-hidden="true">
+        <svg viewBox="0 0 16 16" className={`h-3.5 w-3.5 ${look === "chip" && shown <= 2_000 ? "text-muted" : ""}`} aria-hidden="true">
           <path
             d="M8 5.6a2.4 2.4 0 1 0 0 4.8 2.4 2.4 0 0 0 0-4.8Zm5.2 3.3.1-.9-.1-.9 1.4-1.1-1.4-2.4-1.7.6a5 5 0 0 0-1.5-.9L9.7 1.5H6.3L6 3.3a5 5 0 0 0-1.5.9l-1.7-.6-1.4 2.4 1.4 1.1-.1.9.1.9-1.4 1.1 1.4 2.4 1.7-.6c.5.4 1 .7 1.5.9l.3 1.8h3.4l.3-1.8c.6-.2 1-.5 1.5-.9l1.7.6 1.4-2.4-1.4-1.1Z"
             fill="none"
@@ -76,7 +76,7 @@ export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }
           />
         </svg>
         Slippage{" "}
-        <span className={look === "chip" ? `rounded-full px-1.5 py-0.5 font-mono text-[12px] ${shown > 2_000 ? "bg-down/15 text-down" : "bg-gold/15 text-gold"}` : "font-mono"}>{pctOf(shown)}</span>
+        <span className={look === "chip" ? `rounded-full px-1.5 py-0.5 font-mono text-[12px] ${shown > 2_000 ? "bg-down/15 text-down" : "bg-raise text-chrome"}` : "font-mono"}>{pctOf(shown)}</span>
       </button>
 
       {open && (

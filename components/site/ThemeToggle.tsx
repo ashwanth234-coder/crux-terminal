@@ -34,7 +34,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
       onClick={flip}
       aria-label={light ? "Switch to dark mode" : "Switch to light mode"}
       title={light ? "Dark mode" : "Light mode"}
-      className={`grid h-8 w-8 place-items-center rounded-md border border-line-2 text-muted transition-colors hover:border-signal hover:text-signal ${className}`}
+      className={`grid h-9 w-9 place-items-center rounded-full bg-raise text-muted transition-colors hover:text-chrome ${className}`}
     >
       {light ? (
         <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true">

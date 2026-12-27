@@ -1,5 +1,6 @@
 "use client";
 
+import { Glyph } from "@/components/ui/Glyph";
 import { useRef, useState } from "react";
 import type { TradeSide } from "@/components/coin/tradeSheet";
 
@@ -46,9 +47,7 @@ export function SlideToTrade({ side, label, disabled, busy, onReady, onDone }: {
         style={{ transform: `translateX(${x}px)` }}
         className={`absolute left-1 top-1 grid h-14 w-14 touch-none place-items-center rounded-full text-void ${held ? "" : "transition-transform duration-200"} ${off ? "bg-raise text-dim" : side === "buy" ? "bg-up" : "bg-down"}`}
       >
-        <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M5 12h14M13 6l6 6-6 6" />
-        </svg>
+        <Glyph name="arrow" className="h-6 w-6" />
       </button>
     </div>
   );

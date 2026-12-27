@@ -35,8 +35,8 @@ export function AppMenu({ className = "" }: { className?: string }) {
         className="grid h-10 w-10 place-items-center rounded-full text-chrome transition-colors duration-150 hover:bg-panel-2"
       >
         <span className="relative block h-2.5 w-[18px]">
-          <span className={`absolute left-0 h-[1.5px] w-full rounded-full bg-current transition-transform duration-200 ${open ? "top-1 rotate-45" : "top-0"}`} />
-          <span className={`absolute left-0 h-[1.5px] w-full rounded-full bg-current transition-transform duration-200 ${open ? "top-1 -rotate-45" : "top-2"}`} />
+          <span className={`absolute left-0 h-0.5 w-full bg-current transition-transform duration-200 ${open ? "top-1 rotate-45" : "top-0"}`} />
+          <span className={`absolute left-0 h-0.5 w-full bg-current transition-transform duration-200 ${open ? "top-1 -rotate-45" : "top-2"}`} />
         </span>
       </button>
       {open && (

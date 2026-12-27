@@ -28,7 +28,8 @@ import { livePriceOf } from "@/lib/livePrice";
 import { CoinSupply, LivePrice } from "@/components/coin/livePriceContext";
 import { useTokenMeta } from "@/hooks/useTokenMeta";
 import { usePhone } from "@/hooks/usePhone";
-import { TradeSheetAsk, type TradeSide } from "@/components/coin/tradeSheet";
+import { RollingPrice } from "@/components/ui/RollingPrice";
+import { TradeSheetAsk, TradeSheetClose, type TradeSide } from "@/components/coin/tradeSheet";
 
 type JupiterToken = { id: string; website?: string; twitter?: string; telegram?: string; discord?: string; launchpad?: string };
 
@@ -174,6 +175,7 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
     setAsk((a) => ({ side, n: a.n + 1 }));
     setSheet(true);
   };
+  const closeSheet = useCallback(() => setSheet(false), []);
   const sheetOn = sheet && phone === true;
   useEffect(() => {
     if (!sheetOn) return;
@@ -241,13 +243,13 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
             {s && <Flow stats={s} />}
           </div>
         )}
-        {sheetOn && <button type="button" tabIndex={-1} aria-label="Close" onClick={() => setSheet(false)} className="fixed inset-0 z-40 bg-black/60 lg:hidden" />}
+        {sheetOn && <button type="button" tabIndex={-1} aria-label="Close" onClick={() => setSheet(false)} className="sheet-backdrop fixed inset-0 z-40 bg-black/60 lg:hidden" />}
         <aside
           ref={sheetRef}
           tabIndex={-1}
           aria-label="Buy and sell"
           {...(sheetOn ? { role: "dialog", "aria-modal": true } : {})}
-          className={`relative rounded-2xl bg-panel p-3 outline-none max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[92svh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-b-none max-lg:rounded-t-[28px] max-lg:px-5 max-lg:pb-[calc(20px+env(safe-area-inset-bottom))] max-lg:transition-[transform,visibility] max-lg:duration-300 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:overflow-y-auto ${sheet ? "" : "max-lg:invisible max-lg:translate-y-full"}`}
+          className={`relative rounded-2xl bg-panel p-3 outline-none max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[92svh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-b-none max-lg:rounded-t-[28px] max-lg:px-5 max-lg:pb-[calc(20px+env(safe-area-inset-bottom))] max-lg:transition-[translate,visibility] max-lg:duration-[380ms] max-lg:ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:overflow-y-auto ${sheet ? "" : "max-lg:invisible max-lg:translate-y-full"}`}
         >
           <div className="flex items-center justify-between pb-2 lg:hidden">
             <span className="text-[17px] font-medium text-chrome">{coin?.name || `$${symbol}`}</span>
@@ -258,7 +260,9 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
           <PaneHandle edge="left" label="Resize the Buy and Sell panel" {...drag("side")} />
           <LivePrice.Provider value={price}>
             <CoinSupply.Provider value={supply > 0 ? supply : undefined}>
-              <TradeSheetAsk.Provider value={ask}>{trade}</TradeSheetAsk.Provider>
+              <TradeSheetClose.Provider value={closeSheet}>
+                <TradeSheetAsk.Provider value={ask}>{trade}</TradeSheetAsk.Provider>
+              </TradeSheetClose.Provider>
             </CoinSupply.Provider>
           </LivePrice.Provider>
           {s && phone !== true && (
@@ -471,17 +475,11 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
   );
 }
 
-/** The live price: it flashes green or red for a moment each time it moves (motion stops with "reduce motion"). */
+/** The live price: only the digits that change roll, green up or red down (still with "reduce motion"). */
 function PriceTick({ price, big = false }: { price?: number; big?: boolean }) {
-  const [last, setLast] = useState(price);
-  const [tick, setTick] = useState<{ dir: "up" | "down" | null; n: number }>({ dir: null, n: 0 });
-  if (price !== last) {
-    setLast(price);
-    if (price !== undefined && last !== undefined) setTick((t) => ({ dir: price > last ? "up" : "down", n: t.n + 1 }));
-  }
   return (
-    <div key={tick.n} className={`${big ? "mt-4 text-[44px] leading-none tracking-[-0.045em]" : "text-[26px] tracking-[-0.03em]"} font-medium text-bright ${tick.dir === "up" ? "price-tick-up" : tick.dir === "down" ? "price-tick-down" : ""}`}>
-      {price !== undefined ? fmtPrice(price) : "…"}
+    <div className={`${big ? "mt-4 text-[44px] leading-none tracking-[-0.045em]" : "text-[26px] tracking-[-0.03em]"} font-medium text-bright`}>
+      <RollingPrice value={price} format={fmtPrice} />
     </div>
   );
 }

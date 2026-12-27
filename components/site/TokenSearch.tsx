@@ -7,6 +7,7 @@ import { isAddress } from "viem";
 import { PHASE_WORDS } from "@/lib/phaseWords";
 import { fmtPrice, isSolanaAddress, searchSolanaCoins, solanaCoin } from "@/lib/solanaCoins";
 import { chainOf0x, coinsByAddress, searchBaseCoins, searchBnbCoins, searchElysiumCoins, searchRobinhoodCoins } from "@/lib/bnbCoins";
+import { Glyph } from "@/components/ui/Glyph";
 import { baseStocks } from "@/lib/coinMarket";
 import { isFakeStock, isMispricedLookalike, searchStocks } from "@/lib/coinbaseStocks";
 import { findShowcase, showcasePath } from "@/lib/showcase";
@@ -355,10 +356,7 @@ export function MobileSearch({ className = "" }: { className?: string }) {
         aria-label="Search coins"
         className={`grid h-9 w-9 place-items-center rounded-full text-chrome hover:bg-panel-2 ${className}`}
       >
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
+        <Glyph name="search" className="h-[18px] w-[18px]" />
       </button>
       {open && (
         <div className="fixed inset-x-0 top-14 z-[90] bg-void px-4 py-3">

@@ -105,7 +105,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
         <div className="mb-5 border-b border-line pb-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="text-[17px] font-medium text-chrome">Crux account</h2>
+              <h2 className="text-[17px] font-medium text-chrome">Your balance</h2>
               <p className="mt-1 max-w-[440px] text-[13px] leading-relaxed text-muted">
                 One balance for Base, Solana, BNB Chain, Robinhood Chain and Elysium. Money comes in with Add money and leaves only to your locked wallet.
               </p>
@@ -121,7 +121,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
       </div>
       <p className="mt-1 text-[12px] text-dim">From your whole balance, every chain together, to your own wallet.</p>
       {one.other.length > 0 && (
-        <p className="mt-2 rounded-md border border-signal/30 bg-signal/5 px-3 py-2 text-[12px] leading-relaxed text-muted">
+        <p className="mt-2 rounded-xl bg-panel-2 px-3 py-2 text-[12px] leading-relaxed text-muted">
           You also sent {describeOther(one.other)}. It&apos;s safe in your Crux wallet, but Crux trades with cash (USDC), so it isn&apos;t in your balance yet. Next time, send USDC.
         </p>
       )}
@@ -129,7 +129,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
       {binding.isLoading ? (
         <p className="mt-4 text-[13px] text-dim">Reading your withdrawal wallet…</p>
       ) : !bound && pending && !changing ? (
-        <div className="mt-4 rounded-lg border border-signal/50 px-3 py-2.5 text-[12px]">
+        <div className="mt-4 rounded-xl bg-panel-2 px-3 py-2.5 text-[12px]">
           <p className="text-chrome">
             Withdrawals can go to <span className="font-mono">{short(pending.wallet)}</span> from {new Date(pending.eta).toLocaleString()}.
           </p>
@@ -150,7 +150,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
             placeholder="0x…"
             value={typed || (bound ? "" : (suggested ?? ""))}
             onChange={(e) => setTyped(e.target.value.trim())}
-            className="mt-3 w-full rounded-lg border border-line bg-void/60 px-3 py-2.5 font-mono text-[13px] text-chrome outline-none focus:border-line-2"
+            className="mt-3 w-full rounded-xl border border-transparent bg-panel-2 px-3 py-2.5 font-mono text-[13px] text-chrome outline-none focus:border-chrome/40"
           />
           {!typed && !bound && suggested && <p className="mt-1 text-[12px] text-dim">The wallet your earlier Crux account withdraws to.</p>}
           <div className="mt-3 flex gap-2">
@@ -175,7 +175,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
             )}
           </p>
           {pending && (
-            <div className="mt-3 rounded-lg border border-signal/50 px-3 py-2.5 text-[12px]">
+            <div className="mt-3 rounded-xl bg-panel-2 px-3 py-2.5 text-[12px]">
               <p className="text-chrome">
                 Change to <span className="font-mono">{short(pending.wallet)}</span> takes effect {new Date(pending.eta).toLocaleString()}.
               </p>
@@ -194,14 +194,14 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
                 role="radio"
                 aria-checked={to === c}
                 onClick={() => setTo(c)}
-                className={`rounded-lg border px-3 py-2 text-left ${to === c ? "border-chrome/60 bg-tint/[0.05]" : "border-line hover:border-line-2"}`}
+                className={`rounded-lg border px-3 py-2 text-left ${to === c ? "border-transparent bg-raise" : "border-transparent bg-panel-2 hover:bg-raise"}`}
               >
                 <span className="block text-[14px] text-chrome">{ARRIVE[c].label}</span>
                 <span className="block text-[12px] text-dim">As {ARRIVE[c].coin}</span>
               </button>
             ))}
           </div>
-          <div className="mt-3 flex items-center gap-2 rounded-lg border border-line bg-void/60 px-3 py-2.5 focus-within:border-line-2">
+          <div className="mt-3 flex items-center gap-2 rounded-xl border border-transparent bg-panel-2 px-3 py-2.5 focus-within:border-chrome/40">
             <span className="font-mono text-dim">$</span>
             <input
               aria-label="Dollars to withdraw"

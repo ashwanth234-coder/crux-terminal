@@ -14,7 +14,7 @@ export function SoundToggle({ className = "" }: { className?: string }) {
       aria-pressed={on}
       aria-label={label}
       title={label}
-      className={`h-9 w-9 place-items-center rounded-lg border transition-colors duration-150 ${on ? "border-signal/50 text-signal" : "border-line-2 text-dim hover:text-chrome"} ${className}`}
+      className={`h-9 w-9 place-items-center rounded-full bg-raise transition-colors duration-150 ${on ? "text-chrome" : "text-dim hover:text-chrome"} ${className}`}
     >
       <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M2.5 6h2.2L8 3.2v9.6L4.7 10H2.5z" />

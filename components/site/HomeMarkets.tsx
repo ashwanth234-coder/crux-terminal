@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { baseStocks } from "@/lib/coinMarket";
 import { COINBASE_STOCKS } from "@/lib/coinbaseStocks";
+import { RollingPrice } from "@/components/ui/RollingPrice";
 import { fmtPrice } from "@/lib/solanaCoins";
 
 /** The home page's stocks: real markets on Base, read live. Shown before the read lands, with "—" for the numbers. */
@@ -48,7 +49,9 @@ export function HeroMarket() {
         </div>
         <span className="rounded-full bg-panel-2 px-3 py-1.5 text-[13px] text-chrome">Open 24/7</span>
       </div>
-      <p className="mt-7 text-[56px] font-medium leading-none tracking-[-0.045em] text-chrome">{s.price !== undefined ? fmtPrice(s.price) : "—"}</p>
+      <p className="mt-7 text-[56px] font-medium leading-none tracking-[-0.045em] text-chrome">
+        <RollingPrice value={s.price} format={fmtPrice} />
+      </p>
       <p className="mt-2 text-[15px] text-muted">
         <Change v={s.change} /> past 24 hours
       </p>
