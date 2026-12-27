@@ -200,3 +200,37 @@ export function samePriceAsStock<T extends { price?: number; verified?: boolean;
   if (!ref) return list;
   return list.filter((c) => c.verified || c.crux || (c.price !== undefined && Math.abs(c.price / ref - 1) <= 0.15));
 }
+
+/**
+ * The stocks a search box's words could mean, best first: the ticker or token symbol exactly ("nvda", "NVDAc"), then
+ * those starting with it ("goo" → GOOGLc), then a word of the company's name ("apple", "s&p", "gold"). 2+ letters.
+ */
+export function searchStocks(query: string, limit = 6): CoinbaseStock[] {
+  const q = query.trim().replace(/^\$/, "").toLowerCase();
+  if (q.length < 2) return [];
+  const score = (s: CoinbaseStock): number => {
+    const t = bare(s.symbol);
+    if (t === q || s.symbol.toLowerCase() === q) return 0;
+    if (t.startsWith(q)) return 1;
+    if (s.name.toLowerCase().split(/[\s,.()]+/).some((w) => w.startsWith(q))) return 2;
+    if (s.name.toLowerCase().includes(q) && q.length >= 3) return 3;
+    return 9;
+  };
+  return COINBASE_STOCKS.map((s) => ({ s, n: score(s) }))
+    .filter((x) => x.n < 9)
+    .sort((a, b) => a.n - b.n || a.s.symbol.length - b.s.symbol.length)
+    .slice(0, limit)
+    .map((x) => x.s);
+}
+
+/**
+ * A search row from another chain wearing a real stock's ticker ("NVDA" on Robinhood Chain at $103 when NVDAc trades
+ * at $142): junk unless priced within 15% of the real one. `ref`: the real stock's price.
+ */
+export function isMispricedLookalike(symbol: string, price: number | undefined, query: string, ref: number | undefined): boolean {
+  const stock = stockForWord(query);
+  if (!stock || !ref) return false;
+  const s = symbol.trim().replace(/^\$/, "").toLowerCase();
+  if (s !== bare(stock.symbol) && s !== stock.symbol.toLowerCase()) return false;
+  return price === undefined || Math.abs(price / ref - 1) > 0.15;
+}

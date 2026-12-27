@@ -16,10 +16,13 @@ export function Hero() {
       <div className="mx-auto grid w-full max-w-[1440px] items-center gap-8 px-4 pb-4 pt-8 sm:px-8 md:grid-cols-12 md:gap-6 md:pt-[min(5svh,3rem)] lg:px-12">
         <div className="relative z-10 min-w-0 md:col-span-8">
           {/* Painted with the first frame: the headline is the LCP and is never held back by an animation. */}
-          <span className="inline-flex items-center gap-2 rounded-full border border-line-2 bg-panel/60 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
+          <Link
+            href={IS_TESTNET ? "/" : "/stocks"}
+            className="inline-flex items-center gap-2 rounded-full border border-line-2 bg-panel/60 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted transition-colors hover:border-chrome/60 hover:text-chrome"
+          >
             <span className="h-1.5 w-1.5 rounded-full bg-up" />
             <HeroPillText testnet={IS_TESTNET} />
-          </span>
+          </Link>
           <h1 className="mt-5 font-display text-[clamp(2.6rem,9vw,4rem)] text-bright md:text-[min(5vw,10svh)] xl:text-[min(5vw,10svh,5.25rem)]">
             One balance.
             <br />

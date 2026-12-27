@@ -7,6 +7,8 @@ import { isAddress } from "viem";
 import { PHASE_WORDS } from "@/lib/phaseWords";
 import { fmtPrice, isSolanaAddress, searchSolanaCoins, solanaCoin } from "@/lib/solanaCoins";
 import { chainOf0x, coinsByAddress, searchBaseCoins, searchBnbCoins, searchElysiumCoins, searchRobinhoodCoins } from "@/lib/bnbCoins";
+import { baseStocks } from "@/lib/coinMarket";
+import { isFakeStock, isMispricedLookalike, searchStocks } from "@/lib/coinbaseStocks";
 import { findShowcase, showcasePath } from "@/lib/showcase";
 
 export type Hit = { key: string; version: number; auctionId: number; token: string; pool: string | null; name: string; symbol: string; phase: string };
@@ -100,6 +102,13 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
     enabled: wanted && !direct && q.replace(/^\$/, "").length >= 2,
     staleTime: 60_000,
   });
+  // Coinbase's real stocks and ETFs on Base (the Stocks list's own cached read): matched by ticker or company name.
+  const stocks = useQuery({
+    queryKey: ["base-stocks"],
+    queryFn: baseStocks,
+    enabled: wanted && !direct && q.replace(/^\$/, "").length >= 2,
+    staleTime: 60_000,
+  });
   // A pasted address: the coin is looked up and shown as a row to click (founder 2026-12-02: show it, don't jump).
   const pastedCoin = useQuery({
     queryKey: ["address-coin", q.toLowerCase()],
@@ -132,9 +141,26 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
         ? []
         : [{ key: "open", href: "", symbol: short, name: "Open this coin", chain: isSolanaAddress(q) ? "Solana" : "Base", right: "" }];
   const cruxTokens = new Set((feed.data ?? []).map((h) => h.token.toLowerCase()));
+  const tradable = new Map((stocks.data ?? []).map((c) => [c.address.toLowerCase(), c]));
+  const stockHits = direct ? [] : searchStocks(q).filter((s) => tradable.has(s.address.toLowerCase()));
+  const stockAddrs = new Set(stockHits.map((s) => s.address.toLowerCase()));
+  // The real stock's price: other chains' rows wearing its ticker but priced unlike it are junk pools.
+  const refPrice = stockHits[0] ? tradable.get(stockHits[0].address.toLowerCase())?.price : undefined;
+  const real = (r: Row & { price?: number }) => !isMispricedLookalike(r.symbol, r.price, q, refPrice);
   const hits: Row[] = direct
     ? directRows
     : [
+        ...stockHits.map((st) => {
+          const c = tradable.get(st.address.toLowerCase());
+          return {
+            key: `stock:${st.address}`,
+            href: `/base/${st.address}`,
+            symbol: st.symbol,
+            name: `${st.name} · ${st.etf ? "ETF" : "Stock"}`,
+            chain: "Base" as const,
+            right: c?.price !== undefined ? fmtPrice(c.price) : "",
+          };
+        }),
         ...search(feed.data ?? [], q).map((h) => ({
           key: h.key,
           href: `/launch/v${h.version}/${h.auctionId}`,
@@ -150,9 +176,10 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
           name: c.name,
           chain: "Solana" as const,
           right: c.price !== undefined ? fmtPrice(c.price) : "",
-        })),
+          price: c.price,
+        })).filter(real),
         ...(baseCoins.data ?? [])
-          .filter((c) => !cruxTokens.has(c.address.toLowerCase()))
+          .filter((c) => !cruxTokens.has(c.address.toLowerCase()) && !stockAddrs.has(c.address.toLowerCase()) && !isFakeStock(c.symbol, c.address))
           .map((c) => ({
             key: `base:${c.address}`,
             href: `/base/${c.address}`,
@@ -168,7 +195,8 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
           name: c.name,
           chain: "BNB" as const,
           right: c.price !== undefined ? fmtPrice(c.price) : "",
-        })),
+          price: c.price,
+        })).filter(real),
         ...(rhCoins.data ?? []).map((c) => ({
           key: `rh:${c.address}`,
           href: `/rh/${c.address}`,
@@ -176,7 +204,8 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
           name: c.name,
           chain: "Robinhood" as const,
           right: c.price !== undefined ? fmtPrice(c.price) : "",
-        })),
+          price: c.price,
+        })).filter(real),
         ...(elyCoins.data ?? []).map((c) => ({
           key: `ely:${c.address}`,
           href: `/ely/${c.address}`,
@@ -184,7 +213,8 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
           name: c.name,
           chain: "Elysium" as const,
           right: c.price !== undefined ? fmtPrice(c.price) : "",
-        })),
+          price: c.price,
+        })).filter(real),
       ];
 
   const go = (href: string) => {

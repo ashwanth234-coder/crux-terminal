@@ -7,6 +7,15 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-27",
+    title: "Stocks and ETFs on every screen",
+    items: [
+      "A new Stocks page lists every tradable stock and ETF with its price and daily move, on phones, tablets and computers. Find it in the menu, or tap the \"New: stocks and ETFs\" note on the home page.",
+      "On phones and tablets, the terminal now has a Coins and stocks button that opens the full coin list: Trending, New, Stocks and the rest, one tap from any coin.",
+      "Search finds stocks by ticker or company name (\"NVDA\", \"apple\", \"S&P\"), with Coinbase's real token first. Look-alike tokens priced nothing like the real stock no longer show up.",
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Stocks and ETFs on Base, the real ones only",
     items: [
       "The Stocks list on Base now shows Coinbase's tokenized stocks and ETFs, including the new iShares S&P 500 and semiconductor ETF tokens, traded around the clock from your one balance.",

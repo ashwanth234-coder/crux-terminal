@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { getAddress } from "viem";
 import { COINBASE_STOCKS, coinbaseStock, coinbaseStockBySymbol, isFakeStock, samePriceAsStock, stockForWord } from "./coinbaseStocks.ts";
 import { parseCommand } from "./commandIntent.ts";
+import * as mod from "./coinbaseStocks.ts";
 
 const steps = (t: string) => {
   const r = parseCommand(t);
@@ -72,4 +73,22 @@ test("a ticker that is a real stock: junk priced unlike the verified token is dr
   assert.deepEqual(out.map((c) => c.address).sort(), [NVDAC, "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC"].sort());
   // No stock in the list: nothing is dropped.
   assert.equal(samePriceAsStock(found.slice(0, 3)).length, 3);
+});
+
+test("search: exact ticker first, then prefixes, then company-name words", () => {
+  const { searchStocks, isMispricedLookalike } = mod;
+  assert.equal(searchStocks("nvda")[0].symbol, "NVDAc");
+  assert.equal(searchStocks("goo")[0].symbol, "GOOGLc");
+  assert.ok(searchStocks("apple").some((s) => s.symbol === "AAPLc"));
+  assert.ok(searchStocks("s&p").some((s) => s.symbol === "IVVc"));
+  assert.ok(searchStocks("gold").some((s) => s.symbol === "IAUc"));
+  assert.deepEqual(searchStocks("n"), []);
+  assert.deepEqual(searchStocks("bonk"), []);
+  // Junk wearing the ticker is dropped; the real other-chain tokens and other tickers stay.
+  assert.equal(isMispricedLookalike("NVDA", 102.97, "NVDA", 141.88), true);
+  assert.equal(isMispricedLookalike("NVDA", 0.00005, "nvda", 141.88), true);
+  assert.equal(isMispricedLookalike("NVDA", 142.17, "NVDA", 141.88), false);
+  assert.equal(isMispricedLookalike("NVDAon", 143.14, "NVDA", 141.88), false);
+  assert.equal(isMispricedLookalike("BONK", 0.00001, "BONK", 1), false);
+  assert.equal(isMispricedLookalike("NVDA", 102.97, "NVDA", undefined), false);
 });

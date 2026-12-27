@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useAfterChart } from "@/hooks/useAfterChart";
@@ -74,9 +74,9 @@ const age = (ms: number) => {
  * together), New (seconds old), Bonding (about to graduate from a launchpad curve), Graduated (just did), Gainers
  * (biggest movers this hour, on real trading), Stocks (tokenized stocks) and Top (the big coins). No stablecoins. Clicking one switches the terminal.
  */
-export function CoinRail({ current }: { current: string }) {
+export function CoinRail({ current, initialCat = "trending" }: { current: string; initialCat?: Category }) {
   const [chain, setChain] = useState<Chain>("all");
-  const [cat, setCat] = useState<Category>("trending");
+  const [cat, setCat] = useState<Category>(initialCat);
   const wantSol = chain === "all" || chain === "sol";
   const wantBnb = chain === "all" || chain === "bnb";
   const wantBase = chain === "all" || chain === "base";
@@ -211,7 +211,7 @@ export function CoinRail({ current }: { current: string }) {
   }
   const note = cat === "bonding" || cat === "graduated" ? CURVE_NOTE[chain] : undefined;
 
-  const chip = (on: boolean) => `rounded-[4px] px-2 py-1 text-[11.5px] transition-colors ${on ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`;
+  const chip = (on: boolean) => `rounded-[4px] px-2 py-1 text-[11.5px] max-xl:px-2.5 max-xl:py-1.5 max-xl:text-[12.5px] transition-colors ${on ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`;
   return (
     <nav aria-label="Coins" className="flex min-h-0 flex-col bg-void">
       <div className="flex flex-wrap gap-1 border-b border-line p-2">
@@ -247,7 +247,7 @@ function List({ items, current, empty }: { items: Item[]; current: string; empty
             <Link
               href={c.href}
               aria-current={on ? "page" : undefined}
-              className={`flex items-center gap-2 px-3 py-1.5 text-[12px] ${on ? "bg-panel-2 text-chrome" : "text-muted hover:bg-tint/[0.04] hover:text-chrome"}`}
+              className={`flex items-center gap-2 px-3 py-1.5 text-[12px] max-xl:py-2.5 max-xl:text-[13px] ${on ? "bg-panel-2 text-chrome" : "text-muted hover:bg-tint/[0.04] hover:text-chrome"}`}
             >
               <CoinIcon src={c.icon} symbol={c.symbol} seed={c.key} />
               <span className="min-w-0 flex-1 truncate">${c.symbol}</span>
@@ -276,5 +276,36 @@ function List({ items, current, empty }: { items: Item[]; current: string; empty
         );
       })}
     </ul>
+  );
+}
+
+/**
+ * The coin list on phones and tablets (the side rail shows only on wide screens): a panel from the left with every
+ * chain and category, Stocks included. Closes on Escape, on the backdrop, and when a coin is picked.
+ */
+export function CoinRailDrawer({ current, open, onClose }: { current: string; open: boolean; onClose: () => void }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-modal="true" aria-label="Coins and stocks">
+      <button type="button" aria-label="Close the coin list" onClick={onClose} className="absolute inset-0 bg-void/70 backdrop-blur-[2px]" />
+      <div className="absolute inset-y-0 left-0 flex w-[min(88vw,380px)] flex-col border-r border-line bg-void shadow-2xl">
+        <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
+          <span className="text-[13px] font-semibold text-chrome">Coins and stocks</span>
+          <button type="button" onClick={onClose} className="rounded px-2 py-1 text-[12.5px] text-muted hover:text-chrome">
+            Close
+          </button>
+        </div>
+        {/* Tapping a coin closes the panel as the page changes behind it. */}
+        <div className="flex min-h-0 flex-1 flex-col" onClick={(e) => (e.target as HTMLElement).closest("a") && onClose()}>
+          <CoinRail current={current} />
+        </div>
+      </div>
+    </div>
   );
 }

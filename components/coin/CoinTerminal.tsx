@@ -6,7 +6,7 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState, useSyncExterna
 import { PaneHandle } from "@/components/pro/PaneHandle";
 import { usePaneSizes } from "@/hooks/usePaneSizes";
 import { useQuery } from "@tanstack/react-query";
-import { CoinRail } from "@/components/coin/CoinRail";
+import { CoinRail, CoinRailDrawer } from "@/components/coin/CoinRail";
 import { TerminalShell } from "@/components/pro/TerminalShell";
 import { ChartGrid } from "@/components/chart/ChartGrid";
 import { zeroAddress, type Address } from "viem";
@@ -159,16 +159,33 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
   const area = useRef<HTMLDivElement>(null);
   const areaHeight = useCallback(() => area.current?.clientHeight, []);
   const { sizes: panes, drag, toggleBottom } = usePaneSizes(areaHeight);
+  // Phones and tablets: the coin list opens as a panel (the side rail shows only on wide screens).
+  const [railOpen, setRailOpen] = useState(false);
+  const closeRail = useCallback(() => setRailOpen(false), []);
 
   return (
     <TerminalShell>
       <CoinBar network={network} token={token} coin={coin} price={price} mcap={liveMcap} stats={s ?? undefined} />
       <SafetyStripOnce network={network} token={token} trades={tradeList} startedAt={startedAt} supply={supply} />
+      <div className="flex items-center gap-2 border-b border-line bg-void px-3 py-2 xl:hidden">
+        <button
+          type="button"
+          onClick={() => setRailOpen(true)}
+          className="inline-flex items-center gap-2 rounded-md border border-line-2 px-3 py-1.5 text-[12.5px] text-chrome transition-colors hover:border-chrome/60"
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M4 6h16M4 12h16M4 18h10" />
+          </svg>
+          Coins and stocks
+        </button>
+        <span className="text-[11.5px] text-dim">Trending, new, stocks, ETFs and more</span>
+      </div>
+      <CoinRailDrawer current={path} open={railOpen} onClose={closeRail} />
       <div
         className="flex min-h-0 flex-1 gap-px bg-line"
         style={{ "--rail-w": `${panes.rail}px`, "--side-w": `${panes.side}px`, "--bottom-h": panes.bottomHidden ? "34px" : `${panes.bottom}px` } as CSSProperties}
       >
-      {/* Every chain's coins, one click from each other (wide screens; phones use the header search). */}
+      {/* Every chain's coins, one click from each other (wide screens; phones and tablets open CoinRailDrawer). */}
       <div className="relative hidden shrink-0 xl:flex xl:w-[var(--rail-w)] xl:flex-col">
         <CoinRailOnce current={path} />
         <PaneHandle edge="right" label="Resize the coin list" {...drag("rail")} />
