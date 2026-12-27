@@ -34,7 +34,7 @@ export function HomeHero() {
           </Link>
         </div>
         <div className="relative mx-auto mt-6 grid min-h-[400px] max-w-[900px] place-items-center md:min-h-[600px]">
-          <Image unoptimized src="/home/x-hero.webp" alt="" width={1400} height={1011} priority sizes="(max-width: 768px) 170vw, 900px" className="pointer-events-none absolute left-1/2 top-1/2 w-[170%] max-w-none -translate-x-1/2 -translate-y-1/2 md:w-full" />
+          <Image unoptimized src="/home/x-hero-2.webp" alt="" width={2200} height={1589} priority sizes="(max-width: 768px) 170vw, 900px" className="pointer-events-none absolute left-1/2 top-1/2 w-[170%] max-w-none -translate-x-1/2 -translate-y-1/2 md:w-full" />
           <div className="relative flex w-full justify-center">
             <HeroMarket />
           </div>
@@ -137,7 +137,7 @@ export function HomeLaunch() {
   return (
     <section className="px-2 py-2">
       <div className="relative flex min-h-[500px] items-end overflow-clip rounded-[32px] bg-[#050505] p-6 md:min-h-[560px] md:p-20">
-        <Image unoptimized src="/home/x-macro.webp" alt="" width={1800} height={990} className="pointer-events-none absolute -right-[430px] -top-[70px] w-[1500px] max-w-none max-md:-right-[380px] max-md:-top-[40px] max-md:w-[1000px]" />
+        <Image unoptimized src="/home/x-macro-2.webp" alt="" width={2800} height={1540} className="pointer-events-none absolute -right-[430px] -top-[70px] w-[1500px] max-w-none max-md:-right-[380px] max-md:-top-[40px] max-md:w-[1000px]" />
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(90deg,#050505_18%,transparent_72%)] max-md:bg-[linear-gradient(0deg,#050505_38%,transparent_80%)]" />
         <div className="relative text-white">
           <h2 className="max-w-[620px] text-balance text-[clamp(2.5rem,6vw,4.5rem)] font-medium leading-[1.02] tracking-[-0.045em]">You set the rules. Then they lock.</h2>
