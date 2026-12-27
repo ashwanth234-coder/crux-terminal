@@ -2,61 +2,52 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight } from "@/components/ui/Button";
 import { LaunchTokenButton } from "@/components/launch/LaunchTokenButton";
-import { NAV_LINKS, TERMINAL_HREF } from "@/lib/site";
+import { MAIN_NAV, MORE_NAV, TERMINAL_HREF } from "@/lib/site";
+import { DESK_PATH, openCruxDesk } from "@/lib/cruxDesk";
 import { useT } from "@/providers/I18nProvider";
 
-const INLINE =
-  "relative inline-flex items-center py-2 text-[11.5px] font-medium uppercase leading-none tracking-[0.18em] text-chrome/75 transition-colors duration-200 hover:text-chrome aria-[current=page]:text-signal";
+const INLINE = "inline-flex h-10 items-center rounded-full px-3.5 text-[15px] font-medium text-muted transition-colors duration-150 hover:text-chrome aria-[current=page]:text-chrome";
+const ROW = "flex h-12 w-full items-center rounded-xl px-3 text-[16px] font-medium text-chrome transition-colors hover:bg-tint/[0.06] aria-[current=page]:bg-tint/[0.06]";
 
-const ROW =
-  "group flex w-full items-center justify-between border-b border-line py-4 text-[13px] font-medium uppercase tracking-[0.18em] text-chrome aria-[current=page]:text-signal";
+/** The launch form (/launch/new, or /launch/v9/new on testnet): Launch is the current page there. */
+export const isLaunchForm = (pathname: string) => /^\/launch(\/v9)?\/new\/?$/.test(pathname);
 
 /**
- * Discover | Launch | Terminal | Portfolio | Protocol | Docs, as one source for the landing header,
- * its mobile menu, the launch pages and the pro terminal. Launch opens the token launch
- * modal. The link for the page you are on is marked current and set in Signal Orange.
+ * The site's menu, one source for every header: Markets, Portfolio, Desk and Launch in the bar ("inline"), and those
+ * plus Terminal, Stocks and Rewards in the ☰ menu ("rows"). The page you are on is marked current.
  */
-/** The launch form (/launch/new, or /launch/v9/new on testnet): Launch is the current tab there, not Terminal. */
-const isLaunchForm = (pathname: string) => /^\/launch(\/v9)?\/new\/?$/.test(pathname);
-
-export function SiteNav({ variant, onNavigate, hide = [] }: { variant: "inline" | "rows"; onNavigate?: () => void; hide?: string[] }) {
+export function SiteNav({ variant, onNavigate }: { variant: "inline" | "rows"; onNavigate?: () => void }) {
   const pathname = usePathname();
   const t = useT();
-  const items = NAV_LINKS.filter((l) => !hide.includes(l.label));
+  const items = variant === "inline" ? MAIN_NAV : [...MAIN_NAV, ...MORE_NAV];
+  const cls = variant === "inline" ? INLINE : ROW;
   return (
-    <ul className={variant === "inline" ? "flex items-center gap-6 lg:gap-7" : "flex flex-col"}>
+    <ul className={variant === "inline" ? "flex items-center" : "flex flex-col"}>
       {items.map((link) => (
         <li key={link.label}>
           {link.href === null ? (
-            <LaunchTokenButton
-              onOpen={onNavigate}
-              label={t(`nav.${link.label}`)}
-              icon={variant === "rows"}
-              current={isLaunchForm(pathname)}
-              className={variant === "inline" ? INLINE : ROW}
-            />
+            <LaunchTokenButton onOpen={onNavigate} label={t(`nav.${link.label}`)} icon={false} current={isLaunchForm(pathname)} className={cls} />
           ) : link.href === TERMINAL_HREF ? (
-            // A redirect to the newest live launch: a plain anchor, never prefetched. Current on any auction page.
-            <a
-              href={link.href}
-              onClick={onNavigate}
-              aria-current={pathname.startsWith("/launch/") && !isLaunchForm(pathname) ? "page" : undefined}
-              className={variant === "inline" ? INLINE : ROW}
-            >
+            // A redirect to the last coin you had open: a plain anchor, never prefetched.
+            <a href={link.href} onClick={onNavigate} className={cls}>
               {t(`nav.${link.label}`)}
-              {variant === "rows" && <ArrowUpRight className="h-4 w-4 text-dim" />}
             </a>
           ) : (
             <Link
               href={link.href}
-              onClick={onNavigate}
+              onClick={(e) => {
+                // The Desk opens over the page you're on, so a trader keeps their chart (Ctrl / ⌘ + click opens its page).
+                if (link.href === DESK_PATH && pathname !== DESK_PATH && !e.metaKey && !e.ctrlKey) {
+                  e.preventDefault();
+                  openCruxDesk();
+                }
+                onNavigate?.();
+              }}
               aria-current={link.href === pathname ? "page" : undefined}
-              className={variant === "inline" ? INLINE : ROW}
+              className={cls}
             >
               {t(`nav.${link.label}`)}
-              {variant === "rows" && <ArrowUpRight className="h-4 w-4 text-dim" />}
             </Link>
           )}
         </li>

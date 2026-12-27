@@ -26,7 +26,7 @@ export function AddMoneyButton({ className = "" }: { className?: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-[4px] border border-signal bg-signal px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-on-signal glow-signal transition-[background-color,transform] duration-150 hover:bg-signal-lift active:scale-[0.98] ${className}`}
+        className={`inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-full bg-signal px-3 text-[12px] font-semibold text-on-signal transition-[background-color,transform] duration-150 hover:bg-signal-lift active:scale-[0.98] ${className}`}
         title="Add money to your Crux account"
       >
         <span aria-hidden="true">+</span>
@@ -101,14 +101,14 @@ function AddMoneySheet({ onClose }: { onClose: () => void }) {
               className={`rounded-lg border px-3 py-2.5 text-left ${net === n.key ? "border-chrome/60 bg-tint/[0.05]" : "border-line hover:border-line-2"}`}
             >
               <span className="block text-[14px] text-chrome">{n.label}</span>
-              <span className="block text-[11px] text-dim">{n.note}</span>
+              <span className="block text-[12px] text-dim">{n.note}</span>
             </button>
           ))}
         </div>
 
         {address ? <SendTo address={address} /> : <p className="mt-5 text-[13px] text-dim">Getting your address…</p>}
 
-        <p className="mt-4 text-[11.5px] leading-relaxed text-dim">
+        <p className="mt-4 text-[12px] leading-relaxed text-dim">
           Send <span className="text-chrome">{net === "bnb" ? "USDT only" : net === "robinhood" ? "USDG only" : "USDC only"}</span>, on the network you picked.
           {net === "robinhood" && !rhLive ? " It goes to your own Crux wallet and joins your balance when Robinhood Chain trading opens on Crux (soon). Until then it stays there, safe." : " It lands in your Crux balance by itself"}
           {net === "robinhood"
@@ -149,7 +149,7 @@ function SendTo({ address }: { address: string }) {
       ) : (
         <div className="h-44 w-44 rounded-lg bg-line" />
       )}
-      <code className="w-full break-all rounded-lg border border-line bg-void/60 px-3 py-2 text-center font-mono text-[12.5px] text-chrome">{address}</code>
+      <code className="w-full break-all rounded-lg border border-line bg-void/60 px-3 py-2 text-center font-mono text-[13px] text-chrome">{address}</code>
       <button
         type="button"
         onClick={() =>

@@ -259,11 +259,11 @@ function Field({
       </label>
       <div className="mt-1.5">{children}</div>
       {error ? (
-        <p id={`${id}-msg`} className="mt-1.5 text-[11.5px] text-down">
+        <p id={`${id}-msg`} className="mt-1.5 text-[12px] text-down">
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-msg`} className="mt-1.5 text-[11.5px] text-dim">
+        <p id={`${id}-msg`} className="mt-1.5 text-[12px] text-dim">
           {hint}
         </p>
       ) : null}
@@ -655,7 +655,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
       {phase.kind === "done" ? (
         <div className="space-y-4">
           <div className={`rounded-xl border p-4 ${phase.simulated ? "border-line-2 bg-void/60" : "border-signal/40 bg-signal/[0.06]"}`}>
-            <p className="text-[11px] text-muted">{phase.simulated ? "Preview token address (simulated, not on-chain)" : "Token address"}</p>
+            <p className="text-[12px] text-muted">{phase.simulated ? "Preview token address (simulated, not on-chain)" : "Token address"}</p>
             <p className="mt-1.5 break-all font-mono text-[13px] text-chrome">{phase.token}</p>
             {!phase.simulated && phase.hash && (
               <a
@@ -720,7 +720,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                   </li>
                 );
               })}
-              <li className="pt-1 text-center text-[11.5px] text-dim">Simulated: nothing is deployed until the factory is live.</li>
+              <li className="pt-1 text-center text-[12px] text-dim">Simulated: nothing is deployed until the factory is live.</li>
             </ol>
           ) : (
             <div className="flex flex-col items-center gap-3 py-6 text-center">
@@ -731,7 +731,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                   href={`${TESTNET_EXPLORER}/tx/${phase.hash}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="break-all font-mono text-[11px] text-muted underline decoration-line-2"
+                  className="break-all font-mono text-[12px] text-muted underline decoration-line-2"
                 >
                   {phase.hash} ↗
                 </a>
@@ -766,7 +766,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                 <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-mono text-[14px] text-dim">$</span>
                 <input
                   id={id("symbol")}
-                  className={`${inputCls} pl-6 font-mono uppercase`}
+                  className={`${inputCls} pl-6 font-mono`}
                   placeholder="CRUX"
                   maxLength={10}
                   value={form.symbol}
@@ -871,7 +871,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
           {LAUNCH_FACTORY && (
             <fieldset className="rounded-xl border border-line p-4">
               <legend className="px-1 text-[13px] text-chrome">Who&apos;s buying?</legend>
-              <p className="text-[11.5px] leading-snug text-dim">
+              <p className="text-[12px] leading-snug text-dim">
                 {IS_TESTNET ? "On testnet every launch is Small" : "Every launch here is Small"}: a 30-second opening, and it always goes live (Crux tops up the opening). Bigger
                 launches arrive with V9, where no launch needs a goal at all.
               </p>
@@ -910,12 +910,12 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                       <span className={`flex items-center justify-between gap-1 text-[13px] ${active ? "text-chrome" : "text-muted"}`}>
                         {s.title}
                         {s.key !== "small" && (
-                          <span className="rounded-[3px] border border-line-2 px-1 py-px font-mono text-[9px] uppercase tracking-[0.1em] text-dim">V9</span>
+                          <span className="rounded-md border border-line-2 px-1 py-px font-mono text-[12px] text-dim">V9</span>
                         )}
                       </span>
-                      <span className="mt-1 block text-[11.5px] leading-snug text-dim">{s.who}</span>
+                      <span className="mt-1 block text-[12px] leading-snug text-dim">{s.who}</span>
                       {r && (
-                        <span className="mt-2 block font-mono text-[11px] leading-snug text-chrome/80">
+                        <span className="mt-2 block font-mono text-[12px] leading-snug text-chrome/80">
                           <span className="block">goal {cents(r.graduationTarget)}</span>
                           <span className="block">
                             {r.buyers}+ buyer{r.buyers === 1 ? "" : "s"}
@@ -923,7 +923,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                           <span className="block text-dim">up to {cents(r.perWallet)} each</span>
                         </span>
                       )}
-                      {s.window && <span className="mt-1.5 block text-[11px] text-dim">{openFor(Number(s.window))}</span>}
+                      {s.window && <span className="mt-1.5 block text-[12px] text-dim">{openFor(Number(s.window))}</span>}
                     </button>
                   );
                 })}
@@ -975,7 +975,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                 error={showErr("startsIn")}
                 hint={form.startNow ? "Opens about a minute after you launch" : "Minutes from now until it opens, so buyers can gather"}
               >
-                <div role="radiogroup" aria-label="Start" className="mb-2 flex gap-1.5 text-[11.5px]">
+                <div role="radiogroup" aria-label="Start" className="mb-2 flex gap-1.5 text-[12px]">
                   {[
                     { now: true, label: "Right away" },
                     { now: false, label: "Later" },
@@ -986,7 +986,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                       role="radio"
                       aria-checked={form.startNow === o.now}
                       onClick={() => set("startNow", o.now)}
-                      className={`h-7 flex-1 rounded-[4px] border transition-colors ${form.startNow === o.now ? "border-signal text-signal" : "border-line-2 text-muted hover:text-chrome"}`}
+                      className={`h-7 flex-1 rounded-lg border transition-colors ${form.startNow === o.now ? "border-signal text-signal" : "border-line-2 text-muted hover:text-chrome"}`}
                     >
                       {o.label}
                     </button>
@@ -1051,12 +1051,12 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                       className={`rounded-lg border p-3 text-left transition-colors ${active ? "border-signal/70 bg-panel-2" : "border-line hover:border-line-2"}`}
                     >
                       <span className={`block text-[13px] ${active ? "text-chrome" : "text-muted"}`}>{c.title}</span>
-                      <span className="mt-1.5 block text-[11.5px] leading-snug text-dim">{c.note}</span>
+                      <span className="mt-1.5 block text-[12px] leading-snug text-dim">{c.note}</span>
                     </button>
                   );
                 })}
               </div>
-              <p className="mt-3 text-[11.5px] leading-snug text-dim">
+              <p className="mt-3 text-[12px] leading-snug text-dim">
                 Everyone who buys before the countdown ends pays the same opening price, and the first trading minutes clear the same
                 way, so bots get no first-block edge. Enforced by the contract.
               </p>
@@ -1064,7 +1064,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                 type="button"
                 aria-expanded={protectionAdvanced}
                 onClick={() => setProtectionAdvanced((v) => !v)}
-                className="mt-2 text-[11.5px] text-dim transition-colors hover:text-chrome"
+                className="mt-2 text-[12px] text-dim transition-colors hover:text-chrome"
               >
                 <span aria-hidden="true">⚙️</span> Advanced {protectionAdvanced ? "▴" : "▾"}
               </button>
@@ -1093,7 +1093,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                   );
                 })}
               </div>
-              <p className="mt-3 text-[11.5px] leading-snug text-dim">
+              <p className="mt-3 text-[12px] leading-snug text-dim">
                 Every buy in the opening clears at one price, whatever its length. Longer openings give buyers time to find the launch.
               </p>
             </fieldset>
@@ -1107,7 +1107,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="text-[13px] text-chrome">{form.instantUnlock ? "⚠️ Creator allocation unlocked at graduation" : "🛡️ Creator allocation vested 30 days"}</p>
-                  <p className="mt-1.5 text-[11.5px] leading-snug text-dim">
+                  <p className="mt-1.5 text-[12px] leading-snug text-dim">
                     {form.instantUnlock
                       ? "Your 10% of the supply and your share of the raise (49%) are released to you at graduation, and you can sell at once. Buyers see a red Instant unlock badge on the launch and a warning in the buy box. Fixed on-chain at launch."
                       : "Your 10% of the supply and your share of the raise unlock linearly over 30 days from graduation. Buyers see it as a trust badge. Fixed on-chain at launch."}
@@ -1116,7 +1116,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                 <VestingBadge days={form.instantUnlock ? 0 : 30} />
               </div>
               {custom && (
-                <div role="radiogroup" aria-label="Creator vesting" className="mt-3 flex flex-wrap gap-1.5 text-[11.5px]">
+                <div role="radiogroup" aria-label="Creator vesting" className="mt-3 flex flex-wrap gap-1.5 text-[12px]">
                   {[
                     { instant: false, label: "30-day vesting (recommended)" },
                     { instant: true, label: "Instant unlock" },
@@ -1130,7 +1130,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                         set("instantUnlock", o.instant);
                         set("instantAck", false);
                       }}
-                      className={`h-7 rounded-[4px] border px-2.5 transition-colors ${
+                      className={`h-7 rounded-lg border px-2.5 transition-colors ${
                         form.instantUnlock === o.instant ? (o.instant ? "border-down/60 text-down" : "border-up/60 text-up") : "border-line-2 text-muted hover:text-chrome"
                       }`}
                     >
@@ -1140,12 +1140,12 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                 </div>
               )}
               {form.instantUnlock && (
-                <label className="mt-3 flex items-start gap-2 text-[11.5px] leading-snug text-chrome">
+                <label className="mt-3 flex items-start gap-2 text-[12px] leading-snug text-chrome">
                   <input type="checkbox" checked={form.instantAck} onChange={(e) => set("instantAck", e.target.checked)} className="mt-0.5 accent-[var(--color-down)]" />
                   I understand buyers will see that I can take my share of the raise and sell my tokens at graduation.
                 </label>
               )}
-              {showErr("instantAck") && <p className="mt-1.5 text-[11.5px] text-down">{showErr("instantAck")}</p>}
+              {showErr("instantAck") && <p className="mt-1.5 text-[12px] text-down">{showErr("instantAck")}</p>}
             </div>
           )}
 
@@ -1175,12 +1175,12 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                         <span className={`text-[13px] ${active ? "text-chrome" : "text-muted"}`}>{o.title}</span>
                         <AntiSniperBadge seconds={o.on ? (factoryWindow ?? 60) : 0} />
                       </span>
-                      <span className="mt-1.5 block text-[11.5px] leading-snug text-dim">{o.note}</span>
+                      <span className="mt-1.5 block text-[12px] leading-snug text-dim">{o.note}</span>
                     </button>
                   );
                 })}
               </div>
-              <p className="mt-3 text-[11.5px] leading-snug text-dim">Fixed on-chain at launch: it can&apos;t be changed later, and buyers see it before they buy.</p>
+              <p className="mt-3 text-[12px] leading-snug text-dim">Fixed on-chain at launch: it can&apos;t be changed later, and buyers see it before they buy.</p>
             </fieldset>
           )}
 
@@ -1194,20 +1194,20 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
                   <button
                     type="button"
                     aria-describedby={id("ba-tip")}
-                    className="grid h-4 w-4 place-items-center rounded-full border border-line-2 text-[10px] text-muted hover:text-chrome focus-visible:text-chrome"
+                    className="grid h-4 w-4 place-items-center rounded-full border border-line-2 text-[12px] text-muted hover:text-chrome focus-visible:text-chrome"
                   >
                     i
                   </button>
                   <span
                     id={id("ba-tip")}
                     role="tooltip"
-                    className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-10 w-60 -translate-x-1/2 rounded-lg border border-line-2 bg-panel-2 px-3 py-2 text-[11.5px] leading-snug text-chrome/85 opacity-0 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.9)] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
+                    className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-10 w-60 -translate-x-1/2 rounded-lg border border-line-2 bg-panel-2 px-3 py-2 text-[12px] leading-snug text-chrome/85 opacity-0 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.9)] transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                   >
                     Mathematically neutralizes block-0 MEV snipers by clearing all orders at one uniform price.
                   </span>
                 </span>
               </p>
-              <p className="mt-1 text-[11.5px] text-dim">
+              <p className="mt-1 text-[12px] text-dim">
                 {form.batchAuction
                   ? "Every opening order clears at the same price. Recommended."
                   : `Off: a ${OPEN_SALE_HOURS}-hour pro-rata sale. Everyone still pays one price, but buyers wait a full day to claim.`}
@@ -1233,7 +1233,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
           )}
 
           {LAUNCH_FACTORY && (
-            <ul className="space-y-2 rounded-xl border border-line p-4 text-[12.5px] leading-snug text-muted">
+            <ul className="space-y-2 rounded-xl border border-line p-4 text-[13px] leading-snug text-muted">
               <li className="flex items-start gap-2">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-signal" aria-hidden="true" />
                 <span>
@@ -1275,21 +1275,21 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
           {canLaunchFromAccount ? (
             <div className="flex flex-col gap-1.5">
               {accountLaunch ? (
-                <p className="rounded-lg border border-signal/40 bg-signal/5 px-3 py-2 text-[11.5px] leading-relaxed text-muted">
+                <p className="rounded-lg border border-signal/40 bg-signal/5 px-3 py-2 text-[12px] leading-relaxed text-muted">
                   <span className="text-chrome">Launching from your Crux account · no gas.</span> Signed with your login and launched on Base by
                   Crux, whatever chain your coins are on. Your Crux account is the creator, so the creator fee and your share land there,
                   withdrawable only to your bound address.
                   {accountOnV8 ? " The token gets a …5afe address, like your account." : LAUNCH_FACTORY?.version === 8 && " Account launches get an ordinary token address; a wallet launch gets a …5afe one."}
                 </p>
               ) : (
-                <p className="text-[11.5px] leading-relaxed text-dim">
+                <p className="text-[12px] leading-relaxed text-dim">
                   Launching from your wallet: you pay a little {NETWORK_NAME} gas{LAUNCH_FACTORY?.version === 8 ? " and the token gets a …5afe address" : ""}.
                 </p>
               )}
               <button
                 type="button"
                 onClick={() => setLaunchAs(accountLaunch ? "wallet" : "account")}
-                className="self-start text-[11.5px] text-dim underline decoration-line-2 underline-offset-2 transition-colors hover:text-chrome"
+                className="self-start text-[12px] text-dim underline decoration-line-2 underline-offset-2 transition-colors hover:text-chrome"
               >
                 {accountLaunch ? "Launch from a wallet instead" : "← Launch from my Crux account"}
               </button>
@@ -1299,7 +1299,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
           )}
 
           {!canLaunchFromAccount && FACTORY_V7 !== null && !crux.loggedIn && (
-            <p className="rounded-lg border border-line px-3 py-2 text-[11.5px] leading-snug text-muted">
+            <p className="rounded-lg border border-line px-3 py-2 text-[12px] leading-snug text-muted">
               <span className="text-chrome">Launch from a Crux account:</span> no gas, nothing needed on Base, and your creator earnings land in
               the account.{" "}
               <button type="button" onClick={crux.login} className="text-signal hover:underline">
@@ -1320,18 +1320,18 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
           </button>
           {LAUNCH_FACTORY && (
             <>
-              <p className="text-center text-[11.5px] leading-snug text-dim">
+              <p className="text-center text-[12px] leading-snug text-dim">
                 {accountLaunch ? "No gas · " : ""}liquidity locked forever · you earn {V2_FEE.feeBps * V2_FEE.creatorShareBps / 1_000_000}% of the raise in fees
                 {form.instantUnlock ? "" : ", plus your share, unlocked over 30 days"}
               </p>
               <div>
-                <p className="mb-1.5 text-[11.5px] text-muted">What happens next</p>
+                <p className="mb-1.5 text-[12px] text-muted">What happens next</p>
                 <LaunchSteps current={null} />
               </div>
             </>
           )}
-          {guard.checking && !vamp && <p className="text-center text-[11.5px] text-dim">Checking the ticker, artwork and X link against existing Crux tokens…</p>}
-          {live && !isConnected && !accountLaunch && <p className="text-center text-[11.5px] text-dim">You&apos;ll be asked to connect a wallet first.</p>}
+          {guard.checking && !vamp && <p className="text-center text-[12px] text-dim">Checking the ticker, artwork and X link against existing Crux tokens…</p>}
+          {live && !isConnected && !accountLaunch && <p className="text-center text-[12px] text-dim">You&apos;ll be asked to connect a wallet first.</p>}
         </form>
       )}
     </Modal>

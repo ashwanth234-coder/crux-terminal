@@ -106,7 +106,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="text-[17px] font-medium text-chrome">Crux account</h2>
-              <p className="mt-1 max-w-[440px] text-[12.5px] leading-relaxed text-muted">
+              <p className="mt-1 max-w-[440px] text-[13px] leading-relaxed text-muted">
                 One balance for Base, Solana, BNB Chain, Robinhood Chain and Elysium. Money comes in with Add money and leaves only to your locked wallet.
               </p>
             </div>
@@ -127,7 +127,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
       )}
 
       {binding.isLoading ? (
-        <p className="mt-4 text-[12.5px] text-dim">Reading your withdrawal wallet…</p>
+        <p className="mt-4 text-[13px] text-dim">Reading your withdrawal wallet…</p>
       ) : !bound && pending && !changing ? (
         <div className="mt-4 rounded-lg border border-signal/50 px-3 py-2.5 text-[12px]">
           <p className="text-chrome">
@@ -140,7 +140,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
         </div>
       ) : !bound || changing ? (
         <div className="mt-4">
-          <p className="text-[12.5px] leading-relaxed text-muted">
+          <p className="text-[13px] leading-relaxed text-muted">
             {bound
               ? "The new wallet takes over after 48 hours, and you'll get an alert. Until then withdrawals still go to the current one."
               : "Choose the one wallet withdrawals go to: a wallet you hold yourself (MetaMask, Rabby…), not an exchange address. Changing it later waits 48 hours (and a first wallet waits 24 hours once your balance holds money), so someone who got into your login couldn't send your money away."}
@@ -150,9 +150,9 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
             placeholder="0x…"
             value={typed || (bound ? "" : (suggested ?? ""))}
             onChange={(e) => setTyped(e.target.value.trim())}
-            className="mt-3 w-full rounded-lg border border-line bg-void/60 px-3 py-2.5 font-mono text-[12.5px] text-chrome outline-none focus:border-line-2"
+            className="mt-3 w-full rounded-lg border border-line bg-void/60 px-3 py-2.5 font-mono text-[13px] text-chrome outline-none focus:border-line-2"
           />
-          {!typed && !bound && suggested && <p className="mt-1 text-[11.5px] text-dim">The wallet your earlier Crux account withdraws to.</p>}
+          {!typed && !bound && suggested && <p className="mt-1 text-[12px] text-dim">The wallet your earlier Crux account withdraws to.</p>}
           <div className="mt-3 flex gap-2">
             <button type="button" disabled={!targetOk || busy !== null || (bound !== null && target.toLowerCase() === bound.toLowerCase())} onClick={bind} className={buttonClass("primary", "sm", "font-semibold")}>
               {busy === "bind" ? "Saving…" : bound ? "Request change" : "Bind withdrawal wallet"}
@@ -166,7 +166,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
         </div>
       ) : (
         <>
-          <p className="mt-4 text-[12.5px] text-muted">
+          <p className="mt-4 text-[13px] text-muted">
             Goes only to <span className="font-mono text-chrome">{short(bound)}</span>.{" "}
             {!pending && (
               <button type="button" onClick={() => setChanging(true)} className="text-dim underline decoration-line-2 hover:text-chrome">
@@ -196,8 +196,8 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
                 onClick={() => setTo(c)}
                 className={`rounded-lg border px-3 py-2 text-left ${to === c ? "border-chrome/60 bg-tint/[0.05]" : "border-line hover:border-line-2"}`}
               >
-                <span className="block text-[13.5px] text-chrome">{ARRIVE[c].label}</span>
-                <span className="block text-[11px] text-dim">As {ARRIVE[c].coin}</span>
+                <span className="block text-[14px] text-chrome">{ARRIVE[c].label}</span>
+                <span className="block text-[12px] text-dim">As {ARRIVE[c].coin}</span>
               </button>
             ))}
           </div>
@@ -212,11 +212,11 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
               onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
               className="w-full min-w-0 bg-transparent font-mono text-[18px] text-chrome outline-none placeholder:text-dim"
             />
-            <button type="button" disabled={movable === BigInt(0)} onClick={() => setAmount((Number(movable) / 1e6).toFixed(2))} className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-muted hover:text-chrome disabled:opacity-40">
+            <button type="button" disabled={movable === BigInt(0)} onClick={() => setAmount((Number(movable) / 1e6).toFixed(2))} className="shrink-0 text-[12px] text-muted hover:text-chrome disabled:opacity-40">
               Max
             </button>
           </div>
-          <p className="mt-2 text-[11.5px] leading-relaxed text-dim">
+          <p className="mt-2 text-[12px] leading-relaxed text-dim">
             {crossing > BigInt(0)
               ? `$${dollars(crossing)} comes over from your other chains: Relay keeps about 1% of that plus a few cents, so a little less arrives. Cash already on ${ARRIVE[to].label} goes free.`
               : `Cash already on ${ARRIVE[to].label} goes straight over, free: Crux pays the network fee.`}
@@ -237,7 +237,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
           </button>
         </>
       )}
-      {(error || notice) && <p role="status" className={`mt-3 text-[12.5px] ${error ? "text-down" : "text-up"}`}>{error ?? notice}</p>}
+      {(error || notice) && <p role="status" className={`mt-3 text-[13px] ${error ? "text-down" : "text-up"}`}>{error ?? notice}</p>}
     </section>
   );
 }

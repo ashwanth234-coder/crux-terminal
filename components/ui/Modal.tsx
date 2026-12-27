@@ -49,7 +49,7 @@ export function Modal({ open, onClose, title, subtitle, children, locked = false
               {titleIcon}
               {title}
             </h2>
-            {subtitle && <p className="mt-1.5 text-[12.5px] text-muted">{subtitle}</p>}
+            {subtitle && <p className="mt-1.5 text-[13px] text-muted">{subtitle}</p>}
           </div>
           <button
             type="button"

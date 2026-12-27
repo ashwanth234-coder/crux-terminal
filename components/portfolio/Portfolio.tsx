@@ -153,9 +153,9 @@ export function Portfolio() {
     <Shell mode="live">
       <div className="flex flex-col gap-8">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Portfolio · every chain</p>
+          <p className="font-mono text-[12px] text-dim">Portfolio · every chain</p>
           <h1 className="page-title mt-2">Your coins and trades</h1>
-          <p className="mt-2 max-w-[640px] text-[13.5px] leading-relaxed text-muted">
+          <p className="mt-2 max-w-[640px] text-[14px] leading-relaxed text-muted">
             Every coin you hold on Base, Solana, BNB Chain, Robinhood Chain and Elysium, at today&apos;s price, with what you
             paid and your profit or loss.{IS_TESTNET && <> Test tokens and {USDC_WORD} only.</>}
           </p>
@@ -171,7 +171,7 @@ export function Portfolio() {
                 role="radio"
                 aria-checked={view === v}
                 onClick={() => setView(v)}
-                className={`h-7 rounded-[4px] border px-2.5 transition-colors ${view === v ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
+                className={`h-7 rounded-lg border px-2.5 transition-colors ${view === v ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
               >
                 {v === "account" ? "Crux account" : "Wallet"}
               </button>
@@ -224,13 +224,13 @@ export function Portfolio() {
             </dl>
 
             <section aria-labelledby="holdings-h">
-              <h2 id="holdings-h" className="mb-3 text-[12px] font-medium uppercase tracking-[0.18em] text-dim">
+              <h2 id="holdings-h" className="mb-3 text-[12px] font-medium text-dim">
                 Older Crux launch coins
               </h2>
               <div className="overflow-x-auto rounded-xl border border-line">
                 <table className="w-full min-w-[860px] border-collapse">
                   <thead>
-                    <tr className="border-b border-line text-left text-[11px] text-dim">
+                    <tr className="border-b border-line text-left text-[12px] text-dim">
                       <th className="px-4 py-2.5 font-normal">Token</th>
                       <th className="px-4 py-2.5 text-right font-normal">Balance</th>
                       <th className="px-4 py-2.5 text-right font-normal">Price</th>
@@ -265,7 +265,7 @@ export function Portfolio() {
 
             {v9.holdings.length > 0 && (
               <section aria-labelledby="v9-h">
-                <h2 id="v9-h" className="mb-3 text-[12px] font-medium uppercase tracking-[0.18em] text-dim">
+                <h2 id="v9-h" className="mb-3 text-[12px] font-medium text-dim">
                   Launch tokens
                 </h2>
                 <ul className="divide-y divide-line rounded-xl border border-line">
@@ -274,20 +274,20 @@ export function Portfolio() {
                       <Link href={`/launch/v9/${h.id}`} className="text-[13px] text-chrome hover:text-signal">
                         ${h.symbol}
                       </Link>
-                      <span className="text-right font-mono text-[12.5px] text-muted">
+                      <span className="text-right font-mono text-[13px] text-muted">
                         {Number(fmtUnits(h.balance, 18)).toLocaleString("en-US", { maximumFractionDigits: 0 })}
                         <span className="ml-3 text-chrome">{h.value !== null ? `$${Number(fmtUnits(h.value, 6)).toLocaleString("en-US", { maximumFractionDigits: 2 })}` : "…"}</span>
                       </span>
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-[11.5px] text-dim">Value: what each would sell for now. Trade them on their page.</p>
+                <p className="mt-2 text-[12px] text-dim">Value: what each would sell for now. Trade them on their page.</p>
               </section>
             )}
 
             {claims.length > 0 && (
               <section aria-labelledby="claims-h">
-                <h2 id="claims-h" className="mb-3 text-[12px] font-medium uppercase tracking-[0.18em] text-dim">
+                <h2 id="claims-h" className="mb-3 text-[12px] font-medium text-dim">
                   Waiting to be claimed
                 </h2>
                 <ul className="divide-y divide-line rounded-xl border border-line">
@@ -312,7 +312,7 @@ export function Portfolio() {
             )}
 
             {holdings.length > 0 && (
-              <p className="text-[11.5px] leading-relaxed text-dim">
+              <p className="text-[12px] leading-relaxed text-dim">
                 Selling an older launch coin needs no gas{viaAccount ? " and pays back into your Crux account" : ""}. It sells within about 10 seconds at no
                 less than the price you accepted, or your coins come back. ≈ means the price you paid is an estimate · * part of the holding
                 has no known price.
@@ -329,7 +329,7 @@ export function Portfolio() {
 function Stat({ label, value, tone, hint }: { label: string; value: string; tone?: "up" | "down"; hint?: string }) {
   return (
     <div className="bg-void px-4 py-4" title={hint}>
-      <dt className="text-[11px] text-dim">{label}</dt>
+      <dt className="text-[12px] text-dim">{label}</dt>
       <dd className={`mt-1 font-mono text-[18px] ${tone === "up" ? "text-up" : tone === "down" ? "text-down" : "text-chrome"}`}>{value}</dd>
     </div>
   );
@@ -416,13 +416,13 @@ function HoldingRow({
     };
   };
 
-  const td = "px-4 py-3 text-right font-mono text-[12.5px]";
+  const td = "px-4 py-3 text-right font-mono text-[13px]";
   return (
     <tr className="hover:bg-tint/[0.02]">
       <td className="px-4 py-3">
         <Link href={launch.href} className="group inline-flex flex-col">
           <span className="text-[13px] text-chrome group-hover:text-signal">${symbol}</span>
-          <span className="text-[11px] text-dim">{launch.name ?? "Crux launch"}{market.protected ? " · batch-only" : ""}</span>
+          <span className="text-[12px] text-dim">{launch.name ?? "Crux launch"}{market.protected ? " · batch-only" : ""}</span>
         </Link>
       </td>
       <td className={`${td} text-chrome/90`}>{fmtTokens(balance)}</td>
@@ -447,7 +447,7 @@ function HoldingRow({
         ) : (
           <span className="flex flex-col items-end leading-tight">
             <span>{signedPct(pnlPct)}</span>
-            <span className="text-[11px] opacity-80">{signedUsd(pnlUsd)}</span>
+            <span className="text-[12px] opacity-80">{signedUsd(pnlUsd)}</span>
           </span>
         )}
       </td>
@@ -462,7 +462,7 @@ function HoldingRow({
                 disabled={!draft}
                 title={reason ?? `Sell ${share}% · about ${usd(draft!.notional)} before slippage`}
                 onClick={() => draft && onSell(draft, input)}
-                className="h-7 min-w-[48px] rounded-[4px] border border-line-2 px-2 text-[11.5px] text-muted transition-colors hover:border-down/70 hover:text-down disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line-2 disabled:hover:text-muted"
+                className="h-7 min-w-[48px] rounded-lg border border-line-2 px-2 text-[12px] text-muted transition-colors hover:border-down/70 hover:text-down disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line-2 disabled:hover:text-muted"
               >
                 {share === 100 ? "All" : `${share}%`}
               </button>

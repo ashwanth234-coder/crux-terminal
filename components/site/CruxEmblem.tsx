@@ -179,7 +179,7 @@ export function CruxEmblem({ className = "" }: { className?: string }) {
           <defs>
             <linearGradient id="crux-emblem-fill" x1="0" y1="0" x2="1" y2="1">
               <stop offset="0" stopColor="#ff9a5c" />
-              <stop offset="0.55" stopColor="#ff5500" />
+              <stop offset="0.55" stopColor="#ff5a0a" />
               <stop offset="1" stopColor="#c23d00" />
             </linearGradient>
             <radialGradient ref={shine} id="crux-emblem-shine" cx="0.5" cy="0.5" r="0.45">
@@ -214,7 +214,7 @@ export function CruxEmblem({ className = "" }: { className?: string }) {
         <div
           className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[20%] rounded-full mix-blend-screen"
           style={{
-            background: "radial-gradient(circle, rgb(255 226 204 / 0.95), rgb(255 85 0 / 0.55) 28%, rgb(255 85 0 / 0.12) 55%, transparent 70%)",
+            background: "radial-gradient(circle, rgb(255 226 204 / 0.95), rgb(255 90 10 / 0.55) 28%, rgb(255 90 10 / 0.12) 55%, transparent 70%)",
             opacity: "calc(0.2 + var(--glow) * 0.8)",
             transform: "translate(-50%, -50%) translateZ(50px) scale(calc(0.7 + var(--glow) * 0.6))",
           }}

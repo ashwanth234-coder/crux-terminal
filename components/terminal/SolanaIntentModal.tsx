@@ -57,10 +57,10 @@ const short = (s: string) => `${s.slice(0, 6)}…${s.slice(-4)}`;
 function Row({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
-      <dt className="shrink-0 text-[12.5px] text-muted">{label}</dt>
+      <dt className="shrink-0 text-[13px] text-muted">{label}</dt>
       <dd className="min-w-0 text-right">
-        <span className="font-mono text-[12.5px] text-chrome">{value}</span>
-        {hint && <span className="mt-0.5 block text-[11.5px] text-dim">{hint}</span>}
+        <span className="font-mono text-[13px] text-chrome">{value}</span>
+        {hint && <span className="mt-0.5 block text-[12px] text-dim">{hint}</span>}
       </dd>
     </div>
   );
@@ -184,7 +184,7 @@ export function SolanaIntentModal({ request, onClose, onPlaced }: { request: Sol
       title={deposit ? "Review deposit" : "Review order"}
       subtitle={deposit ? "From Solana into your Crux account on Base. Arrives in about 20 s." : "Pay from Solana, receive on Base. Arrives in about 20 s."}
     >
-      <p role="status" aria-live="polite" className={`flex items-start gap-2 text-[12.5px] leading-snug ${flow.kind === "error" ? "text-down" : "text-chrome/85"}`}>
+      <p role="status" aria-live="polite" className={`flex items-start gap-2 text-[13px] leading-snug ${flow.kind === "error" ? "text-down" : "text-chrome/85"}`}>
         {(busy || (flow.kind === "open" && status.data?.state !== "closed" && !refundable)) && <KineticLoader className="mt-0.5 shrink-0 text-signal" />}
         <span>{note}</span>
       </p>
@@ -242,7 +242,7 @@ export function SolanaIntentModal({ request, onClose, onPlaced }: { request: Sol
             {status.data?.state === "closed" || flow.kind === "refunded" ? "Done" : "Close"}
           </button>
           {flow.kind === "open" && status.data?.state !== "closed" && (
-            <p className="text-center text-[11.5px] text-dim">You can close this. The order keeps working, and it stays in My orders with its refund if no one fills it.</p>
+            <p className="text-center text-[12px] text-dim">You can close this. The order keeps working, and it stays in My orders with its refund if no one fills it.</p>
           )}
         </div>
       ) : (
@@ -257,7 +257,7 @@ export function SolanaIntentModal({ request, onClose, onPlaced }: { request: Sol
             {short_ ?? (busy ? "Confirming…" : deposit ? "Deposit from Solana" : "Pay from Solana")}
             {!busy && !short_ && <ArrowUpRight />}
           </button>
-          <p className="mt-3 text-center text-[11.5px] text-dim">One signature in {payer.label}, paid in USDC plus {solAmount(SOLANA_OPEN_SOL)} for fees and storage.</p>
+          <p className="mt-3 text-center text-[12px] text-dim">One signature in {payer.label}, paid in USDC plus {solAmount(SOLANA_OPEN_SOL)} for fees and storage.</p>
         </>
       )}
     </Modal>

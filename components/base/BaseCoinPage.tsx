@@ -48,16 +48,16 @@ export function BaseCoinPage({ address }: { address: string }) {
       path={`/base/${address}`}
       trade={
         <>
-          {fresh && <p className="mb-3 text-[12.5px] text-muted">A Crux coin: it trades here from its first block, with its chart and every trade from Crux&rsquo;s own record.</p>}
-          {c === null && !v4.isPending && <p className="mb-3 text-[12.5px] text-down">This coin has no market on Base yet, so it can&rsquo;t be traded here.</p>}
+          {fresh && <p className="mb-3 text-[13px] text-muted">A Crux coin: it trades here from its first block, with its chart and every trade from Crux&rsquo;s own record.</p>}
+          {c === null && !v4.isPending && <p className="mb-3 text-[13px] text-down">This coin has no market on Base yet, so it can&rsquo;t be traded here.</p>}
           {stock && (
-            <p className="mb-3 text-[12.5px] leading-snug text-muted">
+            <p className="mb-3 text-[13px] leading-snug text-muted">
               {stock.etf ? "An ETF" : "A stock"} token from Coinbase: it follows {stock.name}&rsquo;s price, trades around the clock, and dividends are added to its value. It isn&rsquo;t the share itself, and nights and weekends its price can drift from the market&rsquo;s.{" "}
               <a href={stockInfoUrl(stock)} target="_blank" rel="noopener noreferrer" className="text-chrome underline underline-offset-2">Coinbase&rsquo;s details</a>
             </p>
           )}
           {copy && (
-            <p className="mb-3 text-[12.5px] leading-snug text-down">
+            <p className="mb-3 text-[13px] leading-snug text-down">
               Not Coinbase&rsquo;s {copy.symbol}: this is a copy at another address.{" "}
               <a href={`/base/${copy.address}`} className="underline underline-offset-2">Open the real {copy.symbol}</a>
             </p>

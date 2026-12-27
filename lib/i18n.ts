@@ -19,7 +19,8 @@ export const isLang = (v: unknown): v is Lang => LANGS.some((l) => l.code === v)
 const en = {
   "lang.label": "Language",
 
-  "nav.Discover": "Discover",
+  "nav.Home": "Home",
+  "nav.Desk": "Desk",
   "nav.Markets": "Markets",
   "nav.Launch": "Launch",
   "nav.Terminal": "Terminal",
@@ -95,7 +96,8 @@ type Dict = Record<Key, string>;
 
 const zh: Dict = {
   "lang.label": "语言",
-  "nav.Discover": "发现",
+  "nav.Home": "首页",
+  "nav.Desk": "Desk",
   "nav.Markets": "市场",
   "nav.Launch": "发射",
   "nav.Terminal": "交易终端",
@@ -161,7 +163,8 @@ const zh: Dict = {
 
 const es: Dict = {
   "lang.label": "Idioma",
-  "nav.Discover": "Descubrir",
+  "nav.Home": "Inicio",
+  "nav.Desk": "Desk",
   "nav.Markets": "Mercados",
   "nav.Launch": "Lanzar",
   "nav.Terminal": "Terminal",
@@ -228,7 +231,8 @@ const es: Dict = {
 
 const ko: Dict = {
   "lang.label": "언어",
-  "nav.Discover": "탐색",
+  "nav.Home": "홈",
+  "nav.Desk": "Desk",
   "nav.Markets": "마켓",
   "nav.Launch": "런치",
   "nav.Terminal": "터미널",
@@ -295,7 +299,8 @@ const ko: Dict = {
 
 const ru: Dict = {
   "lang.label": "Язык",
-  "nav.Discover": "Обзор",
+  "nav.Home": "Главная",
+  "nav.Desk": "Desk",
   "nav.Markets": "Рынки",
   "nav.Launch": "Запуск",
   "nav.Terminal": "Терминал",

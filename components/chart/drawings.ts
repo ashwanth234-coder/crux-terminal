@@ -1151,7 +1151,7 @@ export class DrawingsPrimitive implements ISeriesPrimitive<Time> {
       const s = this.xy(p);
       if (!s) continue;
       ctx.fillStyle = "#000000";
-      ctx.strokeStyle = "#ff5500";
+      ctx.strokeStyle = "#ff5a0a";
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.arc(s.x, s.y, 4.5, 0, Math.PI * 2);

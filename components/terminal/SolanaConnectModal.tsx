@@ -67,7 +67,7 @@ export function SolanaConnectModal({ open, onClose }: { open: boolean; onClose: 
                     <img src={w.adapter.icon} alt="" className="h-7 w-7 rounded-lg" />
                     <span className="min-w-0 flex-1 leading-tight">
                       <span className="block text-[14px] text-chrome">{w.adapter.name}</span>
-                      <span className="block text-[11.5px] text-muted">
+                      <span className="block text-[12px] text-muted">
                         {w.readyState === WalletReadyState.Installed ? "Detected in this browser" : "Opens the web wallet in a popup"}
                       </span>
                     </span>
@@ -88,14 +88,14 @@ export function SolanaConnectModal({ open, onClose }: { open: boolean; onClose: 
                   <img src={w.adapter.icon} alt="" className="h-7 w-7 rounded-lg grayscale" />
                   <span className="min-w-0 flex-1 leading-tight">
                     <span className="block text-[14px] text-chrome">{w.adapter.name}</span>
-                    <span className="block text-[11.5px] text-muted">Not installed · get the extension</span>
+                    <span className="block text-[12px] text-muted">Not installed · get the extension</span>
                   </span>
                   <span className="text-[12px] text-dim">↗</span>
                 </a>
               </li>
             ))}
           </ul>
-          <p className="mt-5 text-[11.5px] leading-relaxed text-dim">
+          <p className="mt-5 text-[12px] leading-relaxed text-dim">
             Connecting only reads your balances. Nothing is signed until you confirm a Pay from Solana order in your wallet.
           </p>
         </>

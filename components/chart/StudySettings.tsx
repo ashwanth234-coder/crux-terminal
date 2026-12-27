@@ -73,7 +73,7 @@ export function StudySettings({
       <div className="mt-4 space-y-5 text-[13px]">
         {study.params.length > 0 && (
           <section>
-            <h3 className="mb-2 text-[11px] uppercase tracking-[0.14em] text-dim">Inputs</h3>
+            <h3 className="mb-2 text-[11px] text-dim">Inputs</h3>
             <div className="grid grid-cols-2 gap-2">
               {study.params.map((d) => (
                 <label key={d.key} className="flex items-center justify-between gap-2 rounded-lg border border-line px-3 py-2">
@@ -88,7 +88,7 @@ export function StudySettings({
                       const n = Number(e.target.value);
                       if (Number.isFinite(n)) onChange({ ...inst, params: { ...inst.params, [d.key]: n } });
                     }}
-                    className="w-20 rounded-[3px] border border-line-2 bg-void px-1.5 py-0.5 text-right font-mono text-chrome outline-none focus:border-chrome/50"
+                    className="w-20 rounded-md border border-line-2 bg-void px-1.5 py-0.5 text-right font-mono text-chrome outline-none focus:border-chrome/50"
                   />
                 </label>
               ))}
@@ -98,7 +98,7 @@ export function StudySettings({
 
         {lines.length > 0 && (
           <section>
-            <h3 className="mb-2 text-[11px] uppercase tracking-[0.14em] text-dim">Style</h3>
+            <h3 className="mb-2 text-[11px] text-dim">Style</h3>
             <ul className="divide-y divide-line rounded-lg border border-line">
               {lines.map((l) => (
                 <li key={l.key} className="flex items-center gap-3 px-3 py-2">
@@ -119,7 +119,7 @@ export function StudySettings({
                           role="radio"
                           aria-checked={(inst.widths?.[l.key] ?? 1) === w}
                           onClick={() => onChange({ ...inst, widths: { ...inst.widths, [l.key]: w } })}
-                          className={`grid h-6 w-6 place-items-center rounded-[3px] ${(inst.widths?.[l.key] ?? 1) === w ? "bg-tint/[0.08]" : "hover:bg-tint/[0.05]"}`}
+                          className={`grid h-6 w-6 place-items-center rounded-md ${(inst.widths?.[l.key] ?? 1) === w ? "bg-tint/[0.08]" : "hover:bg-tint/[0.05]"}`}
                           title={`${w}px`}
                         >
                           <span className="w-4 rounded-full bg-chrome" style={{ height: w }} />
@@ -135,24 +135,24 @@ export function StudySettings({
 
         {lines.length > 0 && (
           <section>
-            <h3 className="mb-2 text-[11px] uppercase tracking-[0.14em] text-dim">Alerts</h3>
+            <h3 className="mb-2 text-[11px] text-dim">Alerts</h3>
             <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-line p-2">
               <span className="text-dim">When</span>
-              <select value={line} onChange={(e) => setLine(e.target.value)} className="rounded-[3px] border border-line-2 bg-void px-1.5 py-1 text-chrome outline-none">
+              <select value={line} onChange={(e) => setLine(e.target.value)} className="rounded-md border border-line-2 bg-void px-1.5 py-1 text-chrome outline-none">
                 {lines.map((l) => (
                   <option key={l.key} value={l.key}>
                     {l.label}
                   </option>
                 ))}
               </select>
-              <select value={op} onChange={(e) => setOp(e.target.value as AlertOp)} className="rounded-[3px] border border-line-2 bg-void px-1.5 py-1 text-chrome outline-none">
+              <select value={op} onChange={(e) => setOp(e.target.value as AlertOp)} className="rounded-md border border-line-2 bg-void px-1.5 py-1 text-chrome outline-none">
                 {OPS.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.label}
                   </option>
                 ))}
               </select>
-              <select value={target} onChange={(e) => setTarget(e.target.value)} className="rounded-[3px] border border-line-2 bg-void px-1.5 py-1 text-chrome outline-none">
+              <select value={target} onChange={(e) => setTarget(e.target.value)} className="rounded-md border border-line-2 bg-void px-1.5 py-1 text-chrome outline-none">
                 <option value="value">a value</option>
                 {study.pane === "price" && <option value="price">the price</option>}
                 {lines
@@ -169,10 +169,10 @@ export function StudySettings({
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   placeholder={study.priced ? unitHint : "value"}
-                  className="w-28 rounded-[3px] border border-line-2 bg-void px-1.5 py-1 font-mono text-chrome outline-none"
+                  className="w-28 rounded-md border border-line-2 bg-void px-1.5 py-1 font-mono text-chrome outline-none"
                 />
               )}
-              <button type="button" onClick={addRule} className="ml-auto rounded-[4px] border border-signal/60 px-2.5 py-1 text-[12px] text-signal hover:bg-signal/10">
+              <button type="button" onClick={addRule} className="ml-auto rounded-lg border border-signal/60 px-2.5 py-1 text-[12px] text-signal hover:bg-signal/10">
                 Add alert
               </button>
             </div>

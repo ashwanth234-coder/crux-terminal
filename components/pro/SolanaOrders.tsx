@@ -79,20 +79,20 @@ function Row({ order, now }: { order: SolanaOrderRow; now: number | null }) {
         >
           {order.signature.slice(0, 6)}…{order.signature.slice(-4)} ↗
         </a>
-        <p className={`mt-1 flex items-center gap-1.5 text-[11px] ${status.tone}`}>
+        <p className={`mt-1 flex items-center gap-1.5 text-[12px] ${status.tone}`}>
           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${status.dot}`} aria-hidden="true" />
           <span className="truncate">{status.label}</span>
         </p>
       </div>
 
-      <p className="text-right font-mono text-[12.5px] tabular-nums text-chrome">
+      <p className="text-right font-mono text-[13px] tabular-nums text-chrome">
         {usdc(order.amount)}
-        <span className="ml-1 text-[11px] text-muted">USDC</span>
+        <span className="ml-1 text-[12px] text-muted">USDC</span>
       </p>
 
       <div className="col-span-2 flex flex-col items-stretch gap-1 sm:col-span-1 sm:items-end">
         {late && !refundable && now !== null && (
-          <p className="text-[11px] text-muted sm:text-right">
+          <p className="text-[12px] text-muted sm:text-right">
             Refund opens in{" "}
             <span className="font-mono tabular-nums text-chrome/85" role="timer">
               {countdown(order.refundAt - now)}
@@ -117,12 +117,12 @@ function Row({ order, now }: { order: SolanaOrderRow; now: number | null }) {
           </button>
         )}
         {order.refundSignature && (
-          <a href={explorer(order.refundSignature)} target="_blank" rel="noopener noreferrer" className="text-[11px] text-signal sm:text-right">
+          <a href={explorer(order.refundSignature)} target="_blank" rel="noopener noreferrer" className="text-[12px] text-signal sm:text-right">
             Refund transaction ↗
           </a>
         )}
         {error && (
-          <p role="alert" className="text-[11px] text-down sm:text-right">
+          <p role="alert" className="text-[12px] text-down sm:text-right">
             {error}
           </p>
         )}
@@ -139,7 +139,7 @@ export function SolanaOrders({ token }: { token: string }) {
   if (orders.length === 0) return null;
   return (
     <section aria-label="Paid from Solana" className="border-t border-line px-3 pt-3 first:border-t-0">
-      <h3 className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-dim">Paid from Solana</h3>
+      <h3 className="font-mono text-[12px] text-dim">Paid from Solana</h3>
       <ul className="divide-y divide-line">
         {orders.map((o) => (
           <Row key={o.fillHash} order={o} now={now} />

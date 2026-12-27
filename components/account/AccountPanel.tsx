@@ -194,8 +194,8 @@ export function AccountPanel() {
         <section className="mx-auto max-w-[560px] rounded-xl border border-line p-6">
           <h2 className="text-[17px] font-medium text-chrome">{IS_TESTNET ? "Create your Crux account" : "Savings Vault (optional)"}</h2>
           {/* Which login key was checked for an earlier account, so "I had one" can be told apart from a different key. */}
-          {a.owner && <p className="mt-1 font-mono text-[10.5px] text-dim">No earlier Crux account for login key {a.owner.slice(0, 6)}…{a.owner.slice(-4)}</p>}
-          <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
+          {a.owner && <p className="mt-1 font-mono text-[12px] text-dim">No earlier Crux account for login key {a.owner.slice(0, 6)}…{a.owner.slice(-4)}</p>}
+          <p className="mt-2 text-[14px] leading-relaxed text-muted">
             One account that trades, takes standing orders and launches tokens, with no gas and no pop-ups. Its address ends in{" "}
             <span className="font-mono text-chrome">5afe</span>, like every token you launch from it.
           </p>
@@ -213,7 +213,7 @@ export function AccountPanel() {
             onChange={(e) => setWithdrawTo(e.target.value.trim())}
             className="mt-1.5 w-full rounded-lg border border-line bg-void/60 px-3 py-2.5 font-mono text-[13px] text-chrome outline-none focus:border-line-2"
           />
-          <p className="mt-1.5 text-[11.5px] text-dim">
+          <p className="mt-1.5 text-[12px] text-dim">
             {bad
               ? "That can't be a withdrawal wallet."
               : a.setup.suggested && choice === a.setup.suggested
@@ -227,7 +227,7 @@ export function AccountPanel() {
               Connect a wallet to use it
             </button>
           )}
-          {error && <p role="status" className="mt-3 text-[12.5px] text-down">{error}</p>}
+          {error && <p role="status" className="mt-3 text-[13px] text-down">{error}</p>}
           <button
             type="button"
             disabled={!choice || bad || busy !== null}
@@ -448,7 +448,7 @@ export function AccountPanel() {
                         Connect {short(bound)} to move it to trading cash
                       </button>
                     )}
-                    <p className="mt-1.5 text-[11.5px] text-dim">Your earlier account pays your wallet (free), then your wallet asks you once to send it on. Sending on Base needs a little ETH there for gas.</p>
+                    <p className="mt-1.5 text-[12px] text-dim">Your earlier account pays your wallet (free), then your wallet asks you once to send it on. Sending on Base needs a little ETH there for gas.</p>
                   </div>
                 )}
                 {/* No other way in: money goes in only through Add money, into trading cash (founder 2026-12-02). */}
@@ -489,7 +489,7 @@ export function AccountPanel() {
               )}
             </div>
             {!a.deployed && (
-              <p className="mt-3 text-[11.5px] leading-relaxed text-dim">
+              <p className="mt-3 text-[12px] leading-relaxed text-dim">
                 {a.v3
                   ? "The account contract is deployed for you, free, with your first trade, standing order or launch, already bound to your withdrawal wallet."
                   : "The account contract is deployed for you, free, with your first trade or when you bind a withdrawal address."}{" "}
@@ -517,14 +517,14 @@ export function AccountPanel() {
                         onClick={() => setWithdrawNet(n)}
                         className={`rounded-lg border px-3 py-2 text-left ${withdrawNet?.chainId === n?.chainId ? "border-chrome/60 bg-tint/[0.05]" : "border-line hover:border-line-2"}`}
                       >
-                        <span className="block text-[13.5px] text-chrome">{n ? n.label : "Base"}</span>
-                        <span className="block text-[11px] text-dim">{n ? `As ${n.coin} · fee $0.20 + 0.1%` : `As ${USDC_WORD} · free`}</span>
+                        <span className="block text-[14px] text-chrome">{n ? n.label : "Base"}</span>
+                        <span className="block text-[12px] text-dim">{n ? `As ${n.coin} · fee $0.20 + 0.1%` : `As ${USDC_WORD} · free`}</span>
                       </button>
                     ))}
                   </div>
                 </div>
               )}
-              <p className="text-[12.5px] text-muted">{bound ? (withdrawNet ? (
+              <p className="text-[13px] text-muted">{bound ? (withdrawNet ? (
                 <>
                   To your wallet <span className="font-mono text-chrome">{short(bound)}</span> on {withdrawNet.label}, the same address there. It arrives in seconds as {withdrawNet.coin}
                   {units ? <>: you get <span className="font-mono text-chrome">${fmtUsdc(units > withdrawNetworkFee(units) ? units - withdrawNetworkFee(units) : BigInt(0))}</span></> : null}.
@@ -550,7 +550,7 @@ export function AccountPanel() {
                   onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ""))}
                   className="w-full min-w-0 bg-transparent font-mono text-[18px] text-chrome outline-none placeholder:text-dim"
                 />
-                <button type="button" disabled={!a.usdc} onClick={() => a.usdc && setAmount(formatUnits(a.usdc, 6))} className="shrink-0 text-[11px] uppercase tracking-[0.14em] text-muted hover:text-chrome disabled:opacity-40">
+                <button type="button" disabled={!a.usdc} onClick={() => a.usdc && setAmount(formatUnits(a.usdc, 6))} className="shrink-0 text-[12px] text-muted hover:text-chrome disabled:opacity-40">
                   Max
                 </button>
               </div>
@@ -568,7 +568,7 @@ export function AccountPanel() {
               </button>
               </div>
             </details>
-            <div className="mt-5 flex flex-wrap border-t border-line pt-4 gap-x-4 gap-y-1 text-[11.5px]">
+            <div className="mt-5 flex flex-wrap border-t border-line pt-4 gap-x-4 gap-y-1 text-[12px]">
               <Link href="/portfolio" className="text-chrome underline decoration-line-2 hover:text-signal">
                 Your holdings are in Portfolio →
               </Link>
@@ -591,7 +591,7 @@ export function AccountPanel() {
           <Card id="withdrawal-wallet" title={IS_TESTNET ? "Withdrawal wallet" : "Earlier account's withdrawal wallet"} sub="The only wallet that account can pay out to.">
               {!bound ? (
                 <>
-                  <p className="text-[12.5px] leading-relaxed text-muted">
+                  <p className="text-[13px] leading-relaxed text-muted">
                     {t("vault.bindRule")}
                   </p>
                   <AddressField value={to} onChange={setTo} invalid={invalidTarget} wallet={wallet} onConnect={openConnect} />
@@ -606,10 +606,10 @@ export function AccountPanel() {
                 </>
               ) : (
                 <>
-                  <code className="block break-all rounded-lg border border-line bg-void/60 px-3 py-2.5 font-mono text-[12.5px] text-chrome">{bound}</code>
+                  <code className="block break-all rounded-lg border border-line bg-void/60 px-3 py-2.5 font-mono text-[13px] text-chrome">{bound}</code>
                   {pending ? (
                     <div className="mt-4 rounded-lg border border-signal/50 px-4 py-3">
-                      <p className="text-[12.5px] text-chrome">
+                      <p className="text-[13px] text-chrome">
                         Change requested to <span className="font-mono">{short(pending)}</span>
                       </p>
                       <p className="mt-1 text-[12px] text-muted">
@@ -629,7 +629,7 @@ export function AccountPanel() {
                     </div>
                   ) : changing ? (
                     <>
-                      <p className="mt-4 text-[12.5px] text-muted">The new address takes over after {WITHDRAWAL_CHANGE_DELAY / 3600} hours. Until then withdrawals still go to the current one.</p>
+                      <p className="mt-4 text-[13px] text-muted">The new address takes over after {WITHDRAWAL_CHANGE_DELAY / 3600} hours. Until then withdrawals still go to the current one.</p>
                       <AddressField value={to} onChange={setTo} invalid={invalidTarget || target === bound} wallet={wallet} onConnect={openConnect} />
                       <div className="mt-3 flex gap-2">
                         <button
@@ -690,13 +690,13 @@ export function AccountPanel() {
 
           <Fold title="How your account works" hint="Balance, speed and safety">
             {IS_TESTNET ? (
-              <p className="text-[11.5px] leading-relaxed text-dim">
+              <p className="text-[12px] leading-relaxed text-dim">
                 How it&apos;s protected: your login signs every trade and withdrawal, and Crux pays the network fee. Your money can only be traded on Crux, with
                 every trade and refund coming back to this account, or sent to your own wallet. Someone who stole your login could trade but never take
                 funds out: changing the withdrawal wallet waits 48 hours, and you can cancel it. Testnet only.
               </p>
             ) : (
-              <div className="space-y-2 text-[11.5px] leading-relaxed text-dim">
+              <div className="space-y-2 text-[12px] leading-relaxed text-dim">
                 <p>
                   Your balance: cash and coins sit in your own wallets on Base, Solana, BNB Chain, Robinhood Chain and Elysium (you can export their keys). Crux&apos;s server
                   signs trades for them within fixed rules: swaps that pay your own wallet, and moves between your own wallets. Crux pays the network fee.
@@ -729,9 +729,9 @@ function AddressField({ value, onChange, invalid, wallet, onConnect }: { value: 
         placeholder="0x… a wallet you control"
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className={`w-full rounded-lg border bg-void/60 px-3 py-2.5 font-mono text-[12.5px] text-chrome outline-none placeholder:font-sans placeholder:text-dim ${invalid ? "border-down/60" : "border-line focus:border-line-2"}`}
+        className={`w-full rounded-lg border bg-void/60 px-3 py-2.5 font-mono text-[13px] text-chrome outline-none placeholder:font-sans placeholder:text-dim ${invalid ? "border-down/60" : "border-line focus:border-line-2"}`}
       />
-      <div className="mt-1.5 flex items-center justify-between text-[11.5px]">
+      <div className="mt-1.5 flex items-center justify-between text-[12px]">
         <span className="text-down">{invalid ? "Use a wallet address you control (not the account or its login key)." : ""}</span>
         {wallet ? (
           <button type="button" onClick={() => onChange(wallet)} className="text-muted hover:text-chrome">
@@ -758,11 +758,11 @@ function ProfileChip() {
         type="button"
         onClick={() => setEditing(true)}
         title="Change your name and avatar"
-        className="inline-flex items-center gap-2 rounded-full border border-line-2 py-1 pl-1 pr-3 text-[12.5px] text-chrome hover:border-chrome/50"
+        className="inline-flex items-center gap-2 rounded-full border border-line-2 py-1 pl-1 pr-3 text-[13px] text-chrome hover:border-chrome/50"
       >
         <ProfilePic avatar={profile?.avatar ?? 0} photo={profile?.photo} size={26} />
         {profile?.name ? <span className="font-mono">@{profile.name}</span> : <span className="text-muted">Pick your name</span>}
-        <span className="text-[11px] text-dim">Edit</span>
+        <span className="text-[12px] text-dim">Edit</span>
       </button>
       {/* The bio and handles, beside it (wrapping under on phones). */}
       {(profile?.bio || profile?.links?.x || profile?.links?.telegram) && (

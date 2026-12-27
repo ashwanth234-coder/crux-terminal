@@ -31,7 +31,7 @@ export async function chartSnapshot(chart: HTMLCanvasElement, head: { title: str
   }
   ctx.drawImage(chart, 0, band);
   ctx.textAlign = "right";
-  ctx.fillStyle = "#ff5500";
+  ctx.fillStyle = "#ff5a0a";
   ctx.font = `600 ${px(11)} ui-sans-serif, system-ui, sans-serif`;
   ctx.fillText("cruxprotocol.xyz", right, out.height - pad);
 

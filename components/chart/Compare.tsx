@@ -50,14 +50,14 @@ export function CompareButton({ current, items, onChange }: { current: Address; 
     >
       {() => (
         <div role="menu">
-          <p className="px-2 pb-1 text-[10px] uppercase tracking-[0.14em] text-dim">Compare (up to {MAX_COMPARE})</p>
+          <p className="px-2 pb-1 text-[10px] text-dim">Compare (up to {MAX_COMPARE})</p>
           <input
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Symbol, name or address"
             aria-label="Search tokens to compare"
-            className="mb-1 w-full rounded-[3px] border border-line-2 bg-void/60 px-2 py-1 text-[12px] text-chrome outline-none placeholder:text-dim focus:border-chrome/50"
+            className="mb-1 w-full rounded-md border border-line-2 bg-void/60 px-2 py-1 text-[12px] text-chrome outline-none placeholder:text-dim focus:border-chrome/50"
           />
           <div className="max-h-64 overflow-y-auto">
             {shown.map((l) => {
@@ -84,7 +84,7 @@ export function CompareButton({ current, items, onChange }: { current: Address; 
                           ],
                     )
                   }
-                  className="flex w-full items-center justify-between gap-2 rounded-[3px] px-2 py-1.5 text-left text-[12px] text-chrome/85 hover:bg-tint/[0.05] disabled:opacity-40"
+                  className="flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-[12px] text-chrome/85 hover:bg-tint/[0.05] disabled:opacity-40"
                 >
                   <span>
                     {l.symbol ? `$${l.symbol}` : `#${l.id}`} <span className="text-dim">{l.name}</span>

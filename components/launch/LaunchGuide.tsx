@@ -19,11 +19,11 @@ function Steps() {
     <ol className="space-y-4">
       {STEPS.map((s, i) => (
         <li key={s.name} className="flex gap-3">
-          <span className="mt-0.5 font-mono text-[11px] text-signal">{String(i + 1).padStart(2, "0")}</span>
+          <span className="mt-0.5 font-mono text-[12px] text-signal">{String(i + 1).padStart(2, "0")}</span>
           <span>
             <span className="block text-[14px] font-medium text-chrome">{s.name}</span>
             <span className="mt-1 block text-[13px] leading-relaxed text-muted">{s.body}</span>
-            <span className="mt-1.5 block font-mono text-[10.5px] uppercase tracking-[0.14em] text-dim">{s.fact}</span>
+            <span className="mt-1.5 block font-mono text-[12px] text-dim">{s.fact}</span>
           </span>
         </li>
       ))}
@@ -41,10 +41,10 @@ export function LaunchGuide({ variant }: { variant: "aside" | "fold" | "strip" }
           <li key={s.name} className="rounded-xl border border-line bg-panel/60 p-4">
             <span className="flex items-center justify-between">
               <span className="text-[14px] font-medium text-chrome">{s.name}</span>
-              <span className="font-mono text-[11px] text-signal">{String(i + 1).padStart(2, "0")}</span>
+              <span className="font-mono text-[12px] text-signal">{String(i + 1).padStart(2, "0")}</span>
             </span>
             <span className="mt-1.5 block text-[13px] leading-relaxed text-muted">{s.body}</span>
-            <span className="mt-2 block font-mono text-[10.5px] uppercase tracking-[0.14em] text-dim">{s.fact}</span>
+            <span className="mt-2 block font-mono text-[12px] text-dim">{s.fact}</span>
           </li>
         ))}
       </ol>
@@ -65,7 +65,7 @@ export function LaunchGuide({ variant }: { variant: "aside" | "fold" | "strip" }
   return (
     <aside id="how-it-works" aria-label="How a launch works" className="hidden scroll-mt-24 lg:block">
       <div className="sticky top-24 rounded-xl border border-line bg-panel p-5">
-        <p className="mb-4 text-[11px] uppercase tracking-[0.16em] text-dim">How a launch works</p>
+        <p className="mb-4 text-[12px] text-dim">How a launch works</p>
         <Steps />
       </div>
     </aside>
@@ -77,7 +77,7 @@ export function LaunchPromises() {
   return (
     <ul aria-label="What every launch guarantees" className="flex flex-wrap gap-1.5">
       {LAUNCH_PROMISES.map((t) => (
-        <li key={t} className="inline-flex items-center gap-1.5 rounded-[4px] border border-line-2 px-2 py-1 font-mono text-[10px] uppercase tracking-[0.12em] text-chrome/80">
+        <li key={t} className="inline-flex items-center gap-1.5 rounded-lg border border-line-2 px-2 py-1 font-mono text-[12px] text-chrome/80">
           <span className="h-1.5 w-1.5 rounded-full bg-up" aria-hidden="true" />
           {t}
         </li>

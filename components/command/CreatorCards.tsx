@@ -40,7 +40,7 @@ function Copy({ text }: { text: string }) {
         setDone(true);
         setTimeout(() => setDone(false), 1_500);
       })}
-      className="rounded border border-line-2 px-1.5 text-[11.5px] text-muted hover:text-chrome"
+      className="rounded border border-line-2 px-1.5 text-[12px] text-muted hover:text-chrome"
     >
       {done ? "Copied" : "Copy"}
     </button>
@@ -79,10 +79,10 @@ export function CreatorCard({ coin, chain, onCommand }: { coin: string; chain?: 
         </p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" onClick={() => onCommand(`coins by the ${c.address} creator on ${c.chain}`, "Show their coins")} className="rounded-full border border-line-2 px-3 py-1 text-[12.5px] text-muted hover:border-chrome/40 hover:text-chrome">
+        <button type="button" onClick={() => onCommand(`coins by the ${c.address} creator on ${c.chain}`, "Show their coins")} className="rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
           Show their coins
         </button>
-        <button type="button" onClick={() => onCommand(`coins by the ${c.address} creator on ${c.chain} that hit $50000`, "Their coins that hit $50k+")} className="rounded-full border border-line-2 px-3 py-1 text-[12.5px] text-muted hover:border-chrome/40 hover:text-chrome">
+        <button type="button" onClick={() => onCommand(`coins by the ${c.address} creator on ${c.chain} that hit $50000`, "Their coins that hit $50k+")} className="rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
           Their coins that hit $50k+
         </button>
       </div>
@@ -126,7 +126,7 @@ export function CreatorCoinsCard({ coin, chain, minPeakUsd, onCommand }: { coin:
                 <button type="button" onClick={() => onCommand(`check ${x.address} on ${c.chain}`, x.symbol ? `$${x.symbol}` : "Check this coin")} className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-tint/[0.04]">
                   <span className="min-w-0">
                     <span className="font-medium text-chrome">{x.symbol ? `$${x.symbol}` : short(x.address)}</span>
-                    <span className="ml-2 text-[12.5px] text-muted">
+                    <span className="ml-2 text-[13px] text-muted">
                       {peak ? `peak ${fmtCompact(peak)} · ` : ""}
                       {now !== undefined ? `now ${fmtCompact(now)}` : ""}
                     </span>
@@ -139,7 +139,7 @@ export function CreatorCoinsCard({ coin, chain, minPeakUsd, onCommand }: { coin:
           })}
         </ul>
       )}
-      {a.total !== null && <p className="mt-1.5 text-[11.5px] text-dim">{a.note}</p>}
+      {a.total !== null && <p className="mt-1.5 text-[12px] text-dim">{a.note}</p>}
       <p className="sr-only">{CHAIN_NAME[c.chain]}</p>
     </div>
   );

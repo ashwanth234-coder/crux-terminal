@@ -109,7 +109,7 @@ export function OneClickBar({ oneClick }: { oneClick: OneClick }) {
   if (session) {
     const left = remaining !== null ? Number(formatUnits(remaining, 6)) : null;
     return (
-      <div className="rounded-lg border border-up/30 bg-up/[0.04] px-3 py-2 text-[11.5px]">
+      <div className="rounded-lg border border-up/30 bg-up/[0.04] px-3 py-2 text-[12px]">
         <div className="flex items-center justify-between gap-2">
           <span className="font-medium text-up">One-click on</span>
           <span className="flex gap-2">
@@ -132,7 +132,7 @@ export function OneClickBar({ oneClick }: { oneClick: OneClick }) {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center justify-between rounded-lg border border-line px-3 py-2 text-left text-[11.5px] text-muted hover:border-line-2 hover:text-chrome">
+      <button type="button" onClick={() => setOpen(true)} className="flex w-full items-center justify-between rounded-lg border border-line px-3 py-2 text-left text-[12px] text-muted hover:border-line-2 hover:text-chrome">
         <span>
           <span className="text-chrome">One-click trading</span> · off
         </span>
@@ -142,8 +142,8 @@ export function OneClickBar({ oneClick }: { oneClick: OneClick }) {
   }
 
   return (
-    <div className="rounded-lg border border-line p-3 text-[11.5px]">
-      <p className="text-[12.5px] text-chrome">Enable one-click trading</p>
+    <div className="rounded-lg border border-line p-3 text-[12px]">
+      <p className="text-[13px] text-chrome">Enable one-click trading</p>
       <p className="mt-1 leading-snug text-muted">
         For 24 hours, buys go through without a wallet popup, up to a spending cap you choose. Your USDC stays in your wallet until each buy, and
         what you buy always goes to your wallet. A key kept in this browser signs the buys; it can&apos;t withdraw anything.
@@ -156,12 +156,12 @@ export function OneClickBar({ oneClick }: { oneClick: OneClick }) {
             role="radio"
             aria-checked={cap === String(c)}
             onClick={() => setCap(String(c))}
-            className={`h-7 rounded-[4px] border px-2 font-mono transition-colors ${cap === String(c) ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
+            className={`h-7 rounded-lg border px-2 font-mono transition-colors ${cap === String(c) ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
           >
             ${c}
           </button>
         ))}
-        <label className="flex h-7 items-center gap-1 rounded-[4px] border border-line-2 px-2 text-muted">
+        <label className="flex h-7 items-center gap-1 rounded-lg border border-line-2 px-2 text-muted">
           $
           <input
             inputMode="decimal"
@@ -258,7 +258,7 @@ export function OneClickOrderStatus({ order, to = "your wallet" }: { order: OneC
     </a>
   );
   return (
-    <p role="status" className={`text-[11.5px] leading-snug ${order.kind === "error" ? "text-down" : order.kind === "filled" ? "text-up" : "text-muted"}`}>
+    <p role="status" className={`text-[12px] leading-snug ${order.kind === "error" ? "text-down" : order.kind === "filled" ? "text-up" : "text-muted"}`}>
       {order.kind === "sending" && (to === "your wallet" ? "Signed in this browser · opening it on Base…" : "Signed · opening it on Base…")}
       {order.kind === "open" &&
         (slow ? (

@@ -228,7 +228,7 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
       onPointerDown={pulse}
       className={`relative cursor-crosshair select-none overflow-hidden rounded-full ${className}`}
       style={{
-        background: `radial-gradient(34% 110% at 100% 50%, rgb(255 85 0 / 0.12), transparent 72%), linear-gradient(180deg, ${tint(5)}, ${tint(1)} 55%, ${tint(3)}), #060607`,
+        background: `radial-gradient(34% 110% at 100% 50%, rgb(255 90 10 / 0.12), transparent 72%), linear-gradient(180deg, ${tint(5)}, ${tint(1)} 55%, ${tint(3)}), #060607`,
         boxShadow: `inset 0 0 0 1px ${tint(11)}, inset 0 1px 0 ${tint(18)}, inset 0 -18px 36px -18px rgb(0 0 0 / 0.55)`,
       }}
     >
@@ -252,10 +252,10 @@ export function ConvergeRibbon({ className = "" }: { className?: string }) {
           </linearGradient>
           <radialGradient id="cr-core">
             <stop offset="0" stopColor="#1a0a02" stopOpacity="0.9" />
-            <stop offset="0.2" stopColor="#ff5500" stopOpacity="0.55" />
-            <stop offset="0.36" stopColor="#ff5500" stopOpacity="0.38" />
-            <stop offset="0.7" stopColor="#ff5500" stopOpacity="0.08" />
-            <stop offset="1" stopColor="#ff5500" stopOpacity="0" />
+            <stop offset="0.2" stopColor="#ff5a0a" stopOpacity="0.55" />
+            <stop offset="0.36" stopColor="#ff5a0a" stopOpacity="0.38" />
+            <stop offset="0.7" stopColor="#ff5a0a" stopOpacity="0.08" />
+            <stop offset="1" stopColor="#ff5a0a" stopOpacity="0" />
           </radialGradient>
           <filter id="cr-dot" x="-20%" y="-200%" width="140%" height="500%">
             <feGaussianBlur stdDeviation="1.2" result="b" />

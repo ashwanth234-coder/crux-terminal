@@ -27,12 +27,12 @@ export default function OpengraphImage() {
         <div style={{ display: "flex", alignItems: "center" }}>
           <div style={{ fontSize: 30, letterSpacing: 14, fontWeight: 500 }}>CRU</div>
           <svg width="27" height="27" viewBox="0 0 24 24">
-            <path d={CRUX_MARK_PATH} fill="#ff5500" fillRule="evenodd" />
+            <path d={CRUX_MARK_PATH} fill="#ff5a0a" fillRule="evenodd" />
           </svg>
         </div>
         <div style={{ display: "flex", flexDirection: "column", fontSize: 116, fontWeight: 400, lineHeight: 0.95, letterSpacing: -2 }}>
           <div>ONE ACCOUNT.</div>
-          <div style={{ color: "#ff5500" }}>EVERY CHAIN.</div>
+          <div style={{ color: "#ff5a0a" }}>EVERY CHAIN.</div>
         </div>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", borderTop: "1px solid #292B2F", paddingTop: 28 }}>
           <div style={{ fontSize: 24, color: "#A7ADB5" }}>Deposit from any chain. Launch and trade from one account.</div>

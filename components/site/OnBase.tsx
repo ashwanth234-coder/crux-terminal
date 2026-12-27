@@ -91,11 +91,11 @@ export function OnBase() {
                 {p.icon}
               </span>
               {/* Which part of Crux keeps this promise. */}
-              <span className="rounded-full border border-line-2 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{p.where}</span>
+              <span className="rounded-full border border-line-2 px-2.5 py-1 font-mono text-[12px] text-muted">{p.where}</span>
             </span>
             <h3 className="mt-5 text-[19px] font-semibold tracking-[-0.01em] text-bright">{p.title}</h3>
-            <p className="mt-3 flex-1 text-[14.5px] leading-relaxed text-muted">{p.body}</p>
-            <span className="mt-6 flex items-start gap-2 border-t border-line pt-4 text-[12.5px] leading-snug text-chrome">
+            <p className="mt-3 flex-1 text-[15px] leading-relaxed text-muted">{p.body}</p>
+            <span className="mt-6 flex items-start gap-2 border-t border-line pt-4 text-[13px] leading-snug text-chrome">
               <svg viewBox="0 0 16 16" className="mt-px h-3.5 w-3.5 shrink-0 text-up" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="m3.5 8.5 3 3 6-7" />
               </svg>
@@ -109,7 +109,7 @@ export function OnBase() {
           <div key={f.label} className="border-b border-line py-6 pr-4 md:border-b-0">
             <dt className="sr-only">{f.label}</dt>
             <dd className="font-display text-[clamp(2.2rem,3.8vw,3.2rem)] text-bright">{f.value}</dd>
-            <dd className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.16em] text-dim">{f.label}</dd>
+            <dd className="mt-1 font-mono text-[12px] text-dim">{f.label}</dd>
           </div>
         ))}
       </dl>

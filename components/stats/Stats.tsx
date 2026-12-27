@@ -98,7 +98,7 @@ export function Stats() {
               ["Active this month", s.users.month],
             ].map(([k, v]) => (
               <div key={k} className="rounded-2xl border border-line bg-panel p-4">
-                <dt className="text-[12.5px] text-muted">{k}</dt>
+                <dt className="text-[13px] text-muted">{k}</dt>
                 <dd className="mt-1 font-display text-[28px] text-bright">{v}</dd>
               </div>
             ))}
@@ -113,7 +113,7 @@ export function Stats() {
                 </div>
               ))}
             </div>
-            <div className="mt-2 flex justify-between font-mono text-[11px] text-dim">
+            <div className="mt-2 flex justify-between font-mono text-[12px] text-dim">
               <span>{s.daily[0]?.day}</span>
               <span>{s.daily[s.daily.length - 1]?.day}</span>
             </div>
@@ -123,9 +123,9 @@ export function Stats() {
             <section className="rounded-2xl border border-line bg-panel p-5">
               <h2 className="text-[15px] text-bright">What people used</h2>
               {s.features.length === 0 ? (
-                <p className="mt-3 text-[13.5px] text-muted">Nothing used yet in this period.</p>
+                <p className="mt-3 text-[14px] text-muted">Nothing used yet in this period.</p>
               ) : (
-                <table className="mt-3 w-full text-[13.5px]">
+                <table className="mt-3 w-full text-[14px]">
                   <thead>
                     <tr className="text-left text-[12px] text-dim">
                       <th className="py-1.5 font-normal">Feature</th>
@@ -149,7 +149,7 @@ export function Stats() {
             <section className="rounded-2xl border border-line bg-panel p-5">
               <h2 className="text-[15px] text-bright">Who</h2>
               {s.people.length === 0 ? (
-                <p className="mt-3 text-[13.5px] text-muted">No one logged in during this period yet.</p>
+                <p className="mt-3 text-[14px] text-muted">No one logged in during this period yet.</p>
               ) : (
                 <ul className="mt-3 divide-y divide-line">
                   {s.people.map((p) => (
@@ -161,7 +161,7 @@ export function Stats() {
                         </span>
                       </div>
                       {Object.keys(p.used).length > 0 && (
-                        <p className="mt-1 text-[12.5px] text-muted">
+                        <p className="mt-1 text-[13px] text-muted">
                           {Object.entries(p.used)
                             .sort((a, b) => b[1] - a[1])
                             .map(([f, n]) => `${f} ×${n}`)

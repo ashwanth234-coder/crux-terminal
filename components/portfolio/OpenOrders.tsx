@@ -86,10 +86,10 @@ export function OpenOrders() {
   return (
     <section id="orders" aria-labelledby="orders-h" className="mt-6 scroll-mt-24">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 id="orders-h" className="text-[12px] font-medium uppercase tracking-[0.18em] text-dim">
+        <h2 id="orders-h" className="text-[12px] font-medium text-dim">
           Open orders <span className="ml-1 font-mono text-up">{open.length}</span>
         </h2>
-        <p className="text-[11.5px] text-dim">They run on Crux&rsquo;s server, even with this page closed.</p>
+        <p className="text-[12px] text-dim">They run on Crux&rsquo;s server, even with this page closed.</p>
       </div>
       <ul className="overflow-hidden rounded-xl border border-line">
         {coins.map((c) => {
@@ -108,7 +108,7 @@ export function OpenOrders() {
                   <Link href={`/${PAGE[c.chain]}/${c.coin}`} className="font-medium text-chrome hover:underline">
                     ${c.symbol}
                   </Link>
-                  <span className="ml-1.5 text-[11px] text-dim">{CHAIN[c.chain]}</span>
+                  <span className="ml-1.5 text-[12px] text-dim">{CHAIN[c.chain]}</span>
                 </p>
                 <p className="font-mono text-[12px] text-muted">{f ? (f.supply ? `now ${fmtCompact(f.price * f.supply)} MC` : `now ${atPrice(f.price)}`) : ""}</p>
               </div>
@@ -117,7 +117,7 @@ export function OpenOrders() {
                   const away = distanceWords(o, f?.price);
                   const group = o.group ? mine.filter((x) => x.group === o.group).map((x) => x.id) : [o.id];
                   return (
-                    <li key={o.id} className={`flex items-center justify-between gap-3 text-[12.5px] ${o.status === "waiting" ? "pl-4" : ""}`}>
+                    <li key={o.id} className={`flex items-center justify-between gap-3 text-[13px] ${o.status === "waiting" ? "pl-4" : ""}`}>
                       <span className="min-w-0">
                         {o.status === "waiting" && <span className="text-dim">↳ then </span>}
                         <span className={isBuy(o) ? "text-up" : "text-down"}>{KIND[o.kind]}</span>{" "}
@@ -125,9 +125,9 @@ export function OpenOrders() {
                         {o.status === "firing" && <span className="text-signal"> · trading now…</span>}
                       </span>
                       <span className="flex shrink-0 items-center gap-3">
-                        {away && <span className="font-mono text-[11.5px] text-dim">{away}</span>}
+                        {away && <span className="font-mono text-[12px] text-dim">{away}</span>}
                         {o.status !== "firing" && (
-                          <button type="button" disabled={busy !== null} onClick={() => void stop(group, o.id)} className="text-[11.5px] text-dim underline decoration-line-2 hover:text-chrome disabled:opacity-50">
+                          <button type="button" disabled={busy !== null} onClick={() => void stop(group, o.id)} className="text-[12px] text-dim underline decoration-line-2 hover:text-chrome disabled:opacity-50">
                             {busy === o.id ? "Cancelling…" : "Cancel"}
                           </button>
                         )}

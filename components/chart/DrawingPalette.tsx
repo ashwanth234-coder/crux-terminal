@@ -167,7 +167,7 @@ function Btn({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`relative grid h-7 w-7 shrink-0 place-items-center rounded-[3px] transition-colors disabled:opacity-30 ${
+      className={`relative grid h-7 w-7 shrink-0 place-items-center rounded-md transition-colors disabled:opacity-30 ${
         pressed
           ? "bg-signal/15 text-signal ring-1 ring-inset ring-signal/60"
           : danger
@@ -274,7 +274,7 @@ export function DrawingPalette({
         }}
         aria-label="Show drawing tools"
         title="Drawing tools"
-        className="absolute left-0 top-1/2 z-20 grid h-10 w-3.5 -translate-y-1/2 place-items-center rounded-r-[4px] border border-l-0 border-line-2 bg-panel-2/90 text-dim transition-colors hover:w-4 hover:text-chrome"
+        className="absolute left-0 top-1/2 z-20 grid h-10 w-3.5 -translate-y-1/2 place-items-center rounded-r-lg border border-l-0 border-line-2 bg-panel-2/90 text-dim transition-colors hover:w-4 hover:text-chrome"
       >
         <svg viewBox="0 0 8 12" className="h-2.5 w-2" aria-hidden="true">
           <path d="m2 2 4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.4" />
@@ -290,8 +290,8 @@ export function DrawingPalette({
   };
   const flyoutBox = (id: string, label: string, body: ReactNode) =>
     flyout === id && (
-      <div role="menu" aria-label={label} style={{ top: flyTop }} className="pointer-events-auto absolute left-full z-30 ml-1.5 w-56 rounded-[5px] border border-line-2 bg-panel-2 p-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
-        <p className="px-2 pb-1 pt-0.5 text-[10px] uppercase tracking-[0.14em] text-dim">{label}</p>
+      <div role="menu" aria-label={label} style={{ top: flyTop }} className="pointer-events-auto absolute left-full z-30 ml-1.5 w-56 rounded-lg border border-line-2 bg-panel-2 p-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]">
+        <p className="px-2 pb-1 pt-0.5 text-[10px] text-dim">{label}</p>
         {body}
       </div>
     );
@@ -305,7 +305,7 @@ export function DrawingPalette({
         onClick();
         setFlyout(null);
       }}
-      className={`flex w-full items-center gap-2.5 rounded-[3px] px-2 py-1.5 text-left text-[12px] transition-colors ${active ? "bg-signal/10 text-signal" : "text-muted hover:bg-tint/[0.05] hover:text-chrome"}`}
+      className={`flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-[12px] transition-colors ${active ? "bg-signal/10 text-signal" : "text-muted hover:bg-tint/[0.05] hover:text-chrome"}`}
     >
       {icon}
       <span className="flex-1">{text}</span>
@@ -321,7 +321,7 @@ export function DrawingPalette({
             col.current?.scrollBy({ top: 90 });
             measureMore();
           }}
-      className="pointer-events-auto mt-0.5 grid h-4 w-full shrink-0 place-items-center rounded-b-[5px] border border-t-0 border-line-2 bg-panel-2/95 text-signal hover:text-chrome"
+      className="pointer-events-auto mt-0.5 grid h-4 w-full shrink-0 place-items-center rounded-b-lg border border-t-0 border-line-2 bg-panel-2/95 text-signal hover:text-chrome"
     >
       <svg viewBox="0 0 12 8" className="h-2 w-3" aria-hidden="true">
         <path d="m2 2 4 4 4-4" fill="none" stroke="currentColor" strokeWidth="1.4" />
@@ -346,7 +346,7 @@ export function DrawingPalette({
             col.current?.scrollBy({ top: -90 });
             measureMore();
           }}
-          className="pointer-events-auto mb-0.5 grid h-4 w-full shrink-0 place-items-center rounded-t-[5px] border border-b-0 border-line-2 bg-panel-2/95 text-dim hover:text-chrome"
+          className="pointer-events-auto mb-0.5 grid h-4 w-full shrink-0 place-items-center rounded-t-lg border border-b-0 border-line-2 bg-panel-2/95 text-dim hover:text-chrome"
         >
           <svg viewBox="0 0 12 8" className="h-2 w-3" aria-hidden="true">
             <path d="m2 6 4-4 4 4" fill="none" stroke="currentColor" strokeWidth="1.4" />
@@ -356,7 +356,7 @@ export function DrawingPalette({
       <div
         ref={col}
         onScroll={measureMore}
-        className="pointer-events-auto flex max-h-full min-h-0 flex-col gap-0.5 overflow-y-auto overflow-x-visible rounded-[5px] border border-line-2 bg-panel-2/95 p-1 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.9)] [scrollbar-width:none]"
+        className="pointer-events-auto flex max-h-full min-h-0 flex-col gap-0.5 overflow-y-auto overflow-x-visible rounded-lg border border-line-2 bg-panel-2/95 p-1 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.9)] [scrollbar-width:none]"
         role="toolbar"
         aria-label="Drawing tools"
         aria-orientation="vertical"
@@ -435,7 +435,7 @@ export function DrawingPalette({
                     setTool("emoji");
                     setFlyout(null);
                   }}
-                  className={`grid h-8 place-items-center rounded-[3px] text-[17px] hover:bg-tint/[0.06] ${sticker === e && tool === "emoji" ? "bg-signal/15" : ""}`}
+                  className={`grid h-8 place-items-center rounded-md text-[17px] hover:bg-tint/[0.06] ${sticker === e && tool === "emoji" ? "bg-signal/15" : ""}`}
                 >
                   {e}
                 </button>
@@ -491,7 +491,7 @@ export function DrawingPalette({
           }}
           aria-label="Hide drawing tools"
           title="Hide the toolbar"
-          className="grid h-6 w-8 shrink-0 place-items-center rounded-[3px] text-dim hover:text-chrome"
+          className="grid h-6 w-8 shrink-0 place-items-center rounded-md text-dim hover:text-chrome"
         >
           <svg viewBox="0 0 8 12" className="h-2.5 w-2" aria-hidden="true">
             <path d="m6 2-4 4 4 4" fill="none" stroke="currentColor" strokeWidth="1.4" />

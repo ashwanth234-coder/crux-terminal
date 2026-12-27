@@ -18,7 +18,7 @@ export function Hero() {
           {/* Painted with the first frame: the headline is the LCP and is never held back by an animation. */}
           <Link
             href={IS_TESTNET ? "/" : "/stocks"}
-            className="inline-flex items-center gap-2 rounded-full border border-line-2 bg-panel/60 px-3 py-1 font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted transition-colors hover:border-chrome/60 hover:text-chrome"
+            className="inline-flex items-center gap-2 rounded-full border border-line-2 bg-panel/60 px-3 py-1 font-mono text-[12px] text-muted transition-colors hover:border-chrome/60 hover:text-chrome"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-up" />
             <HeroPillText testnet={IS_TESTNET} />
@@ -36,13 +36,13 @@ export function Hero() {
           <div className="mt-7 flex flex-wrap items-center gap-3">
             <Link
               href="/account"
-              className="glow-signal inline-flex h-12 items-center rounded-md bg-signal px-6 text-[13px] font-semibold uppercase tracking-[0.14em] text-on-signal transition-colors hover:bg-signal-lift"
+              className="glow-signal inline-flex h-12 items-center rounded-md bg-signal px-6 text-[13px] font-semibold text-on-signal transition-colors hover:bg-signal-lift"
             >
               Open an account
             </Link>
             <Link
               href="/discover"
-              className="inline-flex h-12 items-center rounded-md border border-line-2 px-6 text-[13px] font-semibold uppercase tracking-[0.14em] text-chrome transition-colors hover:border-chrome/60"
+              className="inline-flex h-12 items-center rounded-md border border-line-2 px-6 text-[13px] font-semibold text-chrome transition-colors hover:border-chrome/60"
             >
               Explore markets
             </Link>

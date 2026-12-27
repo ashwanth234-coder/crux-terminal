@@ -76,7 +76,7 @@ export function SymbolSwitch({ symbol }: { symbol: string }) {
       role="tab"
       aria-selected={tab === id}
       onClick={() => setTab(id)}
-      className={`h-7 rounded-[3px] text-[12px] transition-colors ${tab === id ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/50" : "text-muted hover:text-chrome"}`}
+      className={`h-7 rounded-md text-[12px] transition-colors ${tab === id ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/50" : "text-muted hover:text-chrome"}`}
     >
       {label}
     </button>
@@ -110,11 +110,11 @@ export function SymbolSwitch({ symbol }: { symbol: string }) {
           setQ("");
           router.push(href);
         };
-        const row = "flex w-full items-baseline justify-between gap-3 rounded-[3px] px-2 py-1.5 text-left hover:bg-tint/[0.05]";
+        const row = "flex w-full items-baseline justify-between gap-3 rounded-md px-2 py-1.5 text-left hover:bg-tint/[0.05]";
         const firstMarket = curated[0]?.token ?? pools[0]?.address;
         return (
           <div className="flex flex-col gap-1 p-1">
-            <div role="tablist" aria-label="Tokens" className="grid grid-cols-2 gap-1 rounded-[4px] bg-void/60 p-0.5">
+            <div role="tablist" aria-label="Tokens" className="grid grid-cols-2 gap-1 rounded-lg bg-void/60 p-0.5">
               {tabButton("launches", "🔥 Launches")}
               {tabButton("markets", "🏛️ Markets")}
             </div>
@@ -138,16 +138,16 @@ export function SymbolSwitch({ symbol }: { symbol: string }) {
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 placeholder="Ticker, name or 0x address"
-                className="w-full rounded-[4px] border border-line bg-void px-2 py-1.5 text-[12.5px] text-chrome outline-none placeholder:text-dim focus:border-line-2"
+                className="w-full rounded-lg border border-line bg-void px-2 py-1.5 text-[12.5px] text-chrome outline-none placeholder:text-dim focus:border-line-2"
               />
             </form>
             {direct ? (
-              <button type="button" onClick={() => go(`/token/${text}`)} className="rounded-[3px] px-2 py-1.5 text-left text-[12px] text-chrome hover:bg-tint/[0.05]">
+              <button type="button" onClick={() => go(`/token/${text}`)} className="rounded-md px-2 py-1.5 text-left text-[12px] text-chrome hover:bg-tint/[0.05]">
                 Open {text.slice(0, 6)}…{text.slice(-4)}
               </button>
             ) : tab === "launches" ? (
               <>
-                {!text && <p className="px-1.5 pt-1 text-[10px] uppercase tracking-[0.14em] text-dim">Live fair launches, then trading</p>}
+                {!text && <p className="px-1.5 pt-1 text-[10px] text-dim">Live fair launches, then trading</p>}
                 {feed.isLoading ? (
                   <p className="px-2 py-1.5 text-[12px] text-dim">Loading launches…</p>
                 ) : hits.length === 0 ? (
@@ -160,7 +160,7 @@ export function SymbolSwitch({ symbol }: { symbol: string }) {
                           <span className="min-w-0 truncate text-[12.5px] text-chrome">
                             ${h.symbol} <span className="text-dim">{h.name}</span>
                           </span>
-                          <span className={`shrink-0 font-mono text-[10px] uppercase tracking-[0.1em] ${h.phase === "open" ? "text-signal" : "text-dim"}`}>
+                          <span className={`shrink-0 font-mono text-[10px] ${h.phase === "open" ? "text-signal" : "text-dim"}`}>
                             {PHASE[h.phase] ?? h.phase}
                           </span>
                         </button>
@@ -175,7 +175,7 @@ export function SymbolSwitch({ symbol }: { symbol: string }) {
               <p className="px-2 py-1.5 text-[12px] text-dim">Markets are unavailable right now. Paste a token address to open any token.</p>
             ) : (
               <>
-                {curated.length > 0 && <p className="px-1.5 pt-1 text-[10px] uppercase tracking-[0.14em] text-dim">Deep liquidity · Crux fills</p>}
+                {curated.length > 0 && <p className="px-1.5 pt-1 text-[10px] text-dim">Deep liquidity · Crux fills</p>}
                 <ul className="flex flex-col">
                   {curated.map((m) => {
                     const perUsdc = Number(m.tokensPerUsdc) / 10 ** m.decimals;
@@ -194,7 +194,7 @@ export function SymbolSwitch({ symbol }: { symbol: string }) {
                     );
                   })}
                 </ul>
-                {pools.length > 0 && <p className="px-1.5 pt-1 text-[10px] uppercase tracking-[0.14em] text-dim">Busiest {NETWORK_NAME} pools</p>}
+                {pools.length > 0 && <p className="px-1.5 pt-1 text-[10px] text-dim">Busiest {NETWORK_NAME} pools</p>}
                 <ul className="flex flex-col">
                   {pools.map((t) => (
                     <li key={t.address}>

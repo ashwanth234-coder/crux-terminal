@@ -75,10 +75,10 @@ function Inside({ d }: { d: Door }) {
       <span aria-hidden="true" className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${d.glow} via-transparent to-transparent opacity-70 transition-opacity duration-300 group-hover:opacity-100`} />
       <span className="relative flex items-center gap-3">
         <span className="grid h-11 w-11 place-items-center rounded-xl border border-line-2 bg-panel-2">{d.mark}</span>
-        <span className="font-mono text-[11px] uppercase tracking-[0.18em] text-muted">{d.name}</span>
+        <span className="font-mono text-[12px] text-muted">{d.name}</span>
       </span>
       <span className="relative mt-4 block text-[22px] font-semibold leading-tight text-bright md:text-[25px]">{d.title}</span>
-      <span className="relative mt-2 block flex-1 text-[14.5px] leading-relaxed text-muted">{d.body}</span>
+      <span className="relative mt-2 block flex-1 text-[15px] leading-relaxed text-muted">{d.body}</span>
       <span className="relative mt-4 inline-flex items-center gap-2 text-[15px] font-semibold text-chrome">
         {d.cta} <ArrowUpRight />
       </span>

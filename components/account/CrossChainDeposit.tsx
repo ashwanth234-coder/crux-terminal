@@ -269,7 +269,7 @@ export function CrossChainDeposit({
       {/* The account's address, to send to from an exchange or another wallet: Base Sepolia only, said right next to it. */}
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-[12px] text-dim">Your account</span>
-        <code className="font-mono text-[12.5px] text-chrome" title={account}>
+        <code className="font-mono text-[13px] text-chrome" title={account}>
           {short(account)}
         </code>
         <button
@@ -280,11 +280,11 @@ export function CrossChainDeposit({
               setTimeout(() => setCopied(false), 1500);
             });
           }}
-          className="rounded-[4px] border border-line-2 px-2 py-0.5 text-[11px] text-muted hover:text-chrome"
+          className="rounded-lg border border-line-2 px-2 py-0.5 text-[12px] text-muted hover:text-chrome"
         >
           {copied ? "Copied" : "Copy"}
         </button>
-        <span className="text-[11px] text-signal">{NETWORK_NAME} only</span>
+        <span className="text-[12px] text-signal">{NETWORK_NAME} only</span>
       </div>
 
       <div className="mt-3">
@@ -305,31 +305,31 @@ export function CrossChainDeposit({
         // One Crux account, every chain: USDC sent to the login's Solana address moves into the account by itself
         // (hooks/useSolanaAutoDeposit; Crux pays the Solana fees), so there's nothing to press and no SOL to hold.
         <div className="mt-2 rounded-lg border border-line px-3 py-2.5">
-          <p className="text-[11.5px] text-dim">Your Solana deposit address</p>
+          <p className="text-[12px] text-dim">Your Solana deposit address</p>
           <AddressCopy address={solana.payer.publicKey.toBase58()} />
-          <p className="mt-1 text-[11.5px] leading-snug text-muted">
+          <p className="mt-1 text-[12px] leading-snug text-muted">
             Send {USDC_WORD} on {SOLANA_LABEL} here{IS_TESTNET ? " (free at faucet.circle.com, pick Solana Devnet)" : " from an exchange or another wallet"}. It
             moves into your Crux account by itself within a minute or two. No SOL needed: Crux pays the fees.
           </p>
           {solana.usdc !== null && solana.usdc > BigInt(0) && (
-            <p className="mt-1 text-[11.5px] text-signal">${Number(formatUnits(solana.usdc, 6)).toFixed(2)} arrived; moving it into your account…</p>
+            <p className="mt-1 text-[12px] text-signal">${Number(formatUnits(solana.usdc, 6)).toFixed(2)} arrived; moving it into your account…</p>
           )}
         </div>
       )}
       {loginSolana ? null : needsWallet && fromBase ? (
         // Logged in with no wallet: the account's own address (above) is the way in from Base.
         <div className="mt-2 rounded-lg border border-line px-3 py-2.5">
-          <p className="text-[11.5px] leading-snug text-muted">
+          <p className="text-[12px] leading-snug text-muted">
             Send {USDC_WORD} on <span className="text-chrome">{NETWORK_NAME}</span> to your account address above (Copy). It arrives as soon as the
             transfer lands, no fee.
           </p>
-          <button type="button" onClick={openConnect} className="mt-1.5 text-[11.5px] text-dim underline decoration-line-2 hover:text-chrome">
+          <button type="button" onClick={openConnect} className="mt-1.5 text-[12px] text-dim underline decoration-line-2 hover:text-chrome">
             Or connect a wallet to deposit from it
           </button>
         </div>
       ) : needsWallet ? (
         <div className="mt-2">
-          <p className="text-[11.5px] leading-snug text-muted">
+          <p className="text-[12px] leading-snug text-muted">
             Depositing from {origin?.name} with just your Crux login is coming soon. For now, connect a wallet that holds {USDC_WORD} there.
           </p>
           <button type="button" onClick={openConnect} className={buttonClass("outline", "sm", "mt-2")}>
@@ -358,21 +358,21 @@ export function CrossChainDeposit({
       )}
       {fromBase ? (
         wallet && (
-          <p className="mt-1.5 text-[11.5px] leading-relaxed text-dim">
+          <p className="mt-1.5 text-[12px] leading-relaxed text-dim">
             {over ? "More than your wallet holds. " : ""}From {short(wallet)} on {NETWORK_NAME}
             {base.balance !== undefined ? ` · wallet has $${Number(formatUnits(base.balance, 6)).toFixed(2)}` : ""}. Arrives at once, no fee: your
             wallet asks you to confirm one transfer.
           </p>
         )
       ) : origin ? (
-        <p className="mt-1.5 text-[11.5px] leading-relaxed text-dim">
+        <p className="mt-1.5 text-[12px] leading-relaxed text-dim">
           {over ? "More than your wallet holds there. " : ""}
           Wallet on {origin.name}: {originBalance.data !== undefined ? `$${Number(formatUnits(originBalance.data, origin.decimals)).toFixed(2)}` : "…"} {USDC_WORD} (free at{" "}
           {origin.faucet}). Arrives in your Crux account on Base in about a minute, no fee. Needs a little {origin.chain.nativeCurrency.symbol} there for
           gas.
         </p>
       ) : loginSolana ? null : (
-        <p className="mt-1.5 text-[11.5px] leading-relaxed text-dim">
+        <p className="mt-1.5 text-[12px] leading-relaxed text-dim">
           {over ? "More than your Solana wallet holds. " : ""}
           {solana.payer
             ? `Solana wallet: ${solana.usdc !== null ? `$${Number(formatUnits(solana.usdc, 6)).toFixed(2)}` : "…"} ${IS_TESTNET ? "devnet USDC (free at faucet.circle.com)" : "USDC"}. `
@@ -381,7 +381,7 @@ export function CrossChainDeposit({
         </p>
       )}
       {!fromBase && capacity !== undefined && (
-        <p className={`mt-1 text-[11.5px] ${overCapacity ? "text-down" : "text-dim"}`}>
+        <p className={`mt-1 text-[12px] ${overCapacity ? "text-down" : "text-dim"}`}>
           {overCapacity
             ? `Instant deposits from other chains are up to $${capText(capacity)} right now. Deposit less, or split it.`
             : `Instant deposits from other chains: up to $${capText(capacity)} right now.`}
@@ -401,11 +401,11 @@ export function CrossChainDeposit({
       )}
       {fromBase && !needsWallet && (
         <details className="mt-3 rounded-lg border border-line px-3 py-2.5">
-          <summary className="cursor-pointer text-[11.5px] text-dim hover:text-chrome">Sending from an exchange or another wallet?</summary>
-          <p className="mt-1.5 text-[11.5px] leading-snug text-muted">
+          <summary className="cursor-pointer text-[12px] text-dim hover:text-chrome">Sending from an exchange or another wallet?</summary>
+          <p className="mt-1.5 text-[12px] leading-snug text-muted">
             Send {USDC_WORD} on <span className="text-chrome">{NETWORK_NAME}</span> to your account address above (Copy). It arrives as soon as the transfer lands.
           </p>
-          <p className="mt-1 text-[11px] leading-snug text-signal">
+          <p className="mt-1 text-[12px] leading-snug text-signal">
             USDC sent to that address on any other chain doesn&apos;t reach your account. From another chain, pick it in &ldquo;Deposit from&rdquo; instead.
           </p>
         </details>
@@ -436,7 +436,7 @@ function AddressCopy({ address }: { address: string }) {
             setTimeout(() => setCopied(false), 1500);
           });
         }}
-        className="shrink-0 rounded-[4px] border border-line-2 px-2 py-0.5 text-[11px] text-muted hover:text-chrome"
+        className="shrink-0 rounded-lg border border-line-2 px-2 py-0.5 text-[12px] text-muted hover:text-chrome"
       >
         {copied ? "Copied" : "Copy"}
       </button>

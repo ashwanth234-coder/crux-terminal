@@ -183,7 +183,7 @@ export function BatchOrderForm({ market, symbol }: { market: LaunchMarket; symbo
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="rounded-lg border border-line bg-void/60 px-3 py-2.5 text-[11.5px] leading-snug">
+      <div className="rounded-lg border border-line bg-void/60 px-3 py-2.5 text-[12px] leading-snug">
         <p className="flex items-baseline justify-between gap-3">
           <span className="text-chrome">Batch #{batch}</span>
           <span className="font-mono tabular-nums text-chrome" role="timer">
@@ -207,7 +207,7 @@ export function BatchOrderForm({ market, symbol }: { market: LaunchMarket; symbo
               setSide(s);
               setAmount("");
             }}
-            className={`h-8 rounded-md text-[12.5px] capitalize transition-colors ${side === s ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`}
+            className={`h-8 rounded-md text-[13px] capitalize transition-colors ${side === s ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`}
           >
             {s}
           </button>
@@ -230,7 +230,7 @@ export function BatchOrderForm({ market, symbol }: { market: LaunchMarket; symbo
         />
         <span className="shrink-0 text-[12px] text-muted">{side === "buy" ? "USDC" : symbol}</span>
       </div>
-      <div className="-mt-1.5 flex items-baseline justify-between text-[11px] text-dim">
+      <div className="-mt-1.5 flex items-baseline justify-between text-[12px] text-dim">
         <span>{side === "buy" ? `${NETWORK_NAME} ${USDC_WORD}` : `Selling ${symbol}`}</span>
         <button
           type="button"
@@ -251,7 +251,7 @@ export function BatchOrderForm({ market, symbol }: { market: LaunchMarket; symbo
             type="button"
             disabled={p.value === BigInt(0) || (balance !== null && p.value > balance)}
             onClick={() => setAmount(formatUnits(p.value, decimals))}
-            className="h-6 flex-1 rounded-[4px] border border-line font-mono text-[11px] text-dim transition-colors hover:border-chrome/60 hover:text-chrome disabled:opacity-40"
+            className="h-6 flex-1 rounded-lg border border-line font-mono text-[12px] text-dim transition-colors hover:border-chrome/60 hover:text-chrome disabled:opacity-40"
           >
             {p.label}
           </button>
@@ -269,7 +269,7 @@ export function BatchOrderForm({ market, symbol }: { market: LaunchMarket; symbo
             <dt className="text-muted">Your minimum (signed)</dt>
             <dd className="font-mono text-chrome">{outFmt(minOut)}</dd>
           </div>
-          <p className="px-3 py-2 text-[11px] leading-snug text-dim">
+          <p className="px-3 py-2 text-[12px] leading-snug text-dim">
             Buys and sells in the batch are matched first; only the net trades against the pool. If the batch&apos;s one price gives you less
             than {(slippageBps / 100).toFixed(slippageBps % 100 === 0 ? 0 : 1)}% under this quote, your whole order is refunded.
           </p>

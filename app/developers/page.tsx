@@ -37,16 +37,16 @@ function Section({ id, title, children }: { id: string; title: string; children:
 function Endpoint({ path, cache }: { path: string; cache: string }) {
   return (
     <p className="flex flex-wrap items-center gap-2 font-mono text-[13px]">
-      <span className="rounded-[3px] border border-up/40 px-1.5 py-0.5 text-[11px] text-up">GET</span>
+      <span className="rounded-md border border-up/40 px-1.5 py-0.5 text-[12px] text-up">GET</span>
       <span className="text-bright">{path}</span>
-      <span className="text-[11.5px] text-dim">· cached {cache}</span>
+      <span className="text-[12px] text-dim">· cached {cache}</span>
     </p>
   );
 }
 
 function Params({ rows }: { rows: [string, string][] }) {
   return (
-    <dl className="divide-y divide-line rounded-xl border border-line bg-panel text-[13.5px]">
+    <dl className="divide-y divide-line rounded-xl border border-line bg-panel text-[14px]">
       {rows.map(([name, what]) => (
         <div key={name} className="grid gap-1 px-4 py-3 sm:grid-cols-[10rem_1fr] sm:gap-4">
           <dt className="font-mono text-chrome">{name}</dt>
@@ -78,7 +78,7 @@ export default function DevelopersPage() {
               {SECTIONS.map((s, i) => (
                 <li key={s.id}>
                   <a href={`#${s.id}`} className="flex items-baseline gap-2 text-[13px] text-chrome/70 transition-colors hover:text-chrome">
-                    <span className="font-mono text-[11px] text-dim">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-[12px] text-dim">{String(i + 1).padStart(2, "0")}</span>
                     {s.title}
                   </a>
                 </li>
@@ -99,7 +99,7 @@ export default function DevelopersPage() {
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               {["Public · no key", "Any origin (CORS)", "JSON", ...(IS_TESTNET ? ["Test tokens only"] : [])].map((t) => (
-                <span key={t} className="rounded-[4px] border border-line-2 px-3 py-1 text-[11.5px] text-muted">
+                <span key={t} className="rounded-lg border border-line-2 px-3 py-1 text-[12px] text-muted">
                   {t}
                 </span>
               ))}

@@ -211,17 +211,17 @@ export function CoinRail({ current, initialCat = "trending" }: { current: string
   }
   const note = cat === "bonding" || cat === "graduated" ? CURVE_NOTE[chain] : undefined;
 
-  const chip = (on: boolean) => `rounded-[4px] px-2 py-1 text-[11.5px] max-xl:px-2.5 max-xl:py-1.5 max-xl:text-[12.5px] transition-colors ${on ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`;
+  const chip = (on: boolean) => `rounded-full px-2.5 py-1 text-[12px] max-xl:px-2.5 max-xl:py-1.5 max-xl:text-[13px] transition-colors ${on ? "bg-panel-2 text-chrome" : "text-muted hover:text-chrome"}`;
   return (
-    <nav aria-label="Coins" className="flex min-h-0 flex-col bg-void">
-      <div className="flex flex-wrap gap-1 border-b border-line p-2">
+    <nav aria-label="Coins" className="flex min-h-0 flex-1 flex-col bg-panel">
+      <div className="flex flex-wrap gap-1 px-2 pt-2">
         {CHAINS.map(([c, label]) => (
           <button key={c} type="button" aria-pressed={chain === c} title={CHAIN_TITLE[c]} onClick={() => setChain(c)} className={`flex-1 ${chip(chain === c)}`}>
             {label}
           </button>
         ))}
       </div>
-      <div role="tablist" aria-label="Category" className="flex flex-wrap gap-1 border-b border-line p-2">
+      <div role="tablist" aria-label="Category" className="flex flex-wrap gap-1 px-2 pt-2">
         {CATEGORIES.map(([c, label]) => (
           <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setCat(c)} className={chip(cat === c)}>
             {label}
@@ -229,7 +229,7 @@ export function CoinRail({ current, initialCat = "trending" }: { current: string
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {note && <p className="border-b border-line px-3 py-2 text-[11px] leading-snug text-dim">{note}</p>}
+        {note && <p className="border-b border-line px-3 py-2 text-[12px] leading-snug text-dim">{note}</p>}
         <List items={items} current={current} empty={loading || !after ? "Loading…" : note ? "" : "Nothing here right now."} />
       </div>
     </nav>
@@ -237,7 +237,7 @@ export function CoinRail({ current, initialCat = "trending" }: { current: string
 }
 
 function List({ items, current, empty }: { items: Item[]; current: string; empty: string }) {
-  if (items.length === 0) return empty ? <p className="px-3 py-3 text-[11.5px] text-dim">{empty}</p> : null;
+  if (items.length === 0) return empty ? <p className="px-3 py-3 text-[12px] text-dim">{empty}</p> : null;
   return (
     <ul className="py-1">
       {items.map((c) => {
@@ -251,8 +251,8 @@ function List({ items, current, empty }: { items: Item[]; current: string; empty
             >
               <CoinIcon src={c.icon} symbol={c.symbol} seed={c.key} />
               <span className="min-w-0 flex-1 truncate">${c.symbol}</span>
-              <span className="font-mono text-[9px] uppercase text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : c.chain === "ely" ? "ELY" : "BASE"}</span>
-              <span className="w-12 text-right font-mono text-[11px]">
+              <span className="font-mono text-[12px] text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : c.chain === "ely" ? "ELY" : "BASE"}</span>
+              <span className="w-12 text-right font-mono text-[12px]">
                 {c.progress !== undefined ? (
                   <span className="flex flex-col items-end gap-0.5" title={`${c.progress.toFixed(1)}% of the way to graduating`}>
                     <span className="text-chrome">{Math.floor(c.progress)}%</span>
@@ -294,10 +294,10 @@ export function CoinRailDrawer({ current, open, onClose }: { current: string; op
   return (
     <div className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-modal="true" aria-label="Coins and stocks">
       <button type="button" aria-label="Close the coin list" onClick={onClose} className="absolute inset-0 bg-void/70 backdrop-blur-[2px]" />
-      <div className="absolute inset-y-0 left-0 flex w-[min(88vw,380px)] flex-col border-r border-line bg-void shadow-2xl">
-        <div className="flex items-center justify-between border-b border-line px-3 py-2.5">
+      <div className="absolute inset-y-0 left-0 flex w-[min(88vw,380px)] flex-col bg-panel">
+        <div className="flex items-center justify-between px-4 py-3">
           <span className="text-[13px] font-semibold text-chrome">Coins and stocks</span>
-          <button type="button" onClick={onClose} className="rounded px-2 py-1 text-[12.5px] text-muted hover:text-chrome">
+          <button type="button" onClick={onClose} className="rounded px-2 py-1 text-[13px] text-muted hover:text-chrome">
             Close
           </button>
         </div>

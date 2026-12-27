@@ -35,7 +35,7 @@ export function ProfileDialog({ mode, onClose }: { mode: "welcome" | "edit"; onC
   const inputId = useId();
   const input = useRef<HTMLInputElement>(null);
   const steps = 2;
-  const ring = photo ? "#ff5500" : avatarBack(avatar);
+  const ring = photo ? "#ff5a0a" : avatarBack(avatar);
 
   /** Your own picture: shrunk to a small square here, kept in Crux's image store (the same one launches use). */
   const upload = async (f: File | undefined) => {
@@ -124,7 +124,7 @@ export function ProfileDialog({ mode, onClose }: { mode: "welcome" | "edit"; onC
       >
         {step === 1 ? (
           <>
-            <p className="text-center font-mono text-[10.5px] uppercase tracking-[0.18em] text-dim">{mode === "welcome" ? "Welcome to Crux" : "Your profile"}</p>
+            <p className="text-center font-mono text-[12px] text-dim">{mode === "welcome" ? "Welcome to Crux" : "Your profile"}</p>
             <h2 id={`${inputId}-title`} className="mt-1.5 text-center text-[22px] font-semibold text-chrome">
               Pick your name
             </h2>
@@ -282,11 +282,11 @@ function AboutYou({ kinds, onDone, onBack, refetch, titleId }: { kinds: SocialKi
       setBusy(false);
     }
   };
-  const field = "h-11 w-full min-w-0 bg-transparent pl-1 font-mono text-[14.5px] font-normal text-chrome outline-none placeholder:text-dim/60";
+  const field = "h-11 w-full min-w-0 bg-transparent pl-1 font-mono text-[15px] font-normal text-chrome outline-none placeholder:text-dim/60";
   const box = "mt-1.5 flex items-center rounded-lg border border-line-2 bg-void px-3 focus-within:border-signal";
   return (
     <>
-      <p className="text-center font-mono text-[10.5px] uppercase tracking-[0.18em] text-dim">Optional</p>
+      <p className="text-center font-mono text-[12px] text-dim">Optional</p>
       <h2 id={titleId} className="mt-1.5 text-center text-[22px] font-semibold text-chrome">
         About you
       </h2>
@@ -303,7 +303,7 @@ function AboutYou({ kinds, onDone, onBack, refetch, titleId }: { kinds: SocialKi
           className="mt-1.5 block w-full resize-none rounded-lg border border-line-2 bg-void px-3 py-2.5 text-[14px] font-normal text-chrome outline-none placeholder:text-dim/60 focus:border-signal"
         />
       </label>
-      <p className="mt-1 text-right font-mono text-[11px] text-dim">
+      <p className="mt-1 text-right font-mono text-[12px] text-dim">
         {bio.length}/{BIO_MAX}
       </p>
 
@@ -311,7 +311,7 @@ function AboutYou({ kinds, onDone, onBack, refetch, titleId }: { kinds: SocialKi
         <label className="block text-[13px] font-medium text-chrome">
           X
           <span className={box}>
-            <span className="font-mono text-[14.5px] text-dim">@</span>
+            <span className="font-mono text-[15px] text-dim">@</span>
             <input value={x} onChange={(e) => setX(e.target.value.trim().slice(0, 40))} placeholder="handle" autoComplete="off" autoCapitalize="off" spellCheck={false} className={field} />
             {linked.twitter && (
               <span className="text-[12px] text-up" title={`Linked: @${linked.twitter}`}>
@@ -323,7 +323,7 @@ function AboutYou({ kinds, onDone, onBack, refetch, titleId }: { kinds: SocialKi
         <label className="block text-[13px] font-medium text-chrome">
           Telegram
           <span className={box}>
-            <span className="font-mono text-[14.5px] text-dim">@</span>
+            <span className="font-mono text-[15px] text-dim">@</span>
             <input value={telegram} onChange={(e) => setTelegram(e.target.value.trim().slice(0, 40))} placeholder="username" autoComplete="off" autoCapitalize="off" spellCheck={false} className={field} />
             {linked.telegram && (
               <span className="text-[12px] text-up" title={`Linked: @${linked.telegram}`}>
@@ -344,7 +344,7 @@ function AboutYou({ kinds, onDone, onBack, refetch, titleId }: { kinds: SocialKi
                 type="button"
                 disabled={Boolean(linked[k])}
                 onClick={() => link[k]()}
-                className="h-9 rounded-full border border-line-2 px-3.5 text-[12.5px] text-chrome hover:border-chrome/50 disabled:cursor-default disabled:border-up/40 disabled:text-up"
+                className="h-9 rounded-full border border-line-2 px-3.5 text-[13px] text-chrome hover:border-chrome/50 disabled:cursor-default disabled:border-up/40 disabled:text-up"
               >
                 {linked[k] ? `✓ ${SOCIAL_LABEL[k]} linked` : `Link ${SOCIAL_LABEL[k]}`}
               </button>

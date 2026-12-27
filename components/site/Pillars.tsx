@@ -117,7 +117,7 @@ export function Pillars() {
     >
       {/* The core: the account everything below runs from. */}
       <div className="relative flex justify-center">
-        <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-40 w-[34rem] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,85,0,0.22),transparent)]" />
+        <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-40 w-[34rem] max-w-full -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgba(255,90,10,0.22),transparent)]" />
         <div className="account-core relative rounded-2xl p-px">
           <div className="relative flex items-center gap-4 rounded-2xl bg-panel px-5 py-3.5 sm:px-6">
             <span className="grid h-11 w-11 place-items-center rounded-xl border border-signal/50 bg-signal/10 shadow-[0_0_24px_-4px_var(--signal)]">
@@ -125,7 +125,7 @@ export function Pillars() {
             </span>
             <span className="flex flex-col">
               <span className="text-[17px] font-semibold tracking-[-0.01em] text-bright">Your Crux account</span>
-              <span className="mt-0.5 flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-[0.18em] text-muted">
+              <span className="mt-0.5 flex items-center gap-2 font-mono text-[12px] text-muted">
                 <span className="relative flex h-1.5 w-1.5">
                   <span className="absolute inset-0 animate-ping rounded-full bg-up opacity-60" />
                   <span className="relative h-1.5 w-1.5 rounded-full bg-up" />
@@ -148,7 +148,7 @@ export function Pillars() {
             left: drop(0),
             right: drop(0),
             background: "linear-gradient(90deg, var(--signal), var(--up) 33%, var(--gold) 66%, color-mix(in srgb, var(--chrome) 70%, transparent))",
-            boxShadow: "0 0 12px rgba(255,85,0,0.35)",
+            boxShadow: "0 0 12px rgba(255,90,10,0.35)",
           }}
         />
         {PILLARS.map((p, i) => (
@@ -171,11 +171,11 @@ export function Pillars() {
               <span aria-hidden="true" className={`absolute left-1/2 top-0 hidden h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full xl:block ${t.dot}`} />
               <span className="relative flex items-center justify-between">
                 <span className={`grid h-11 w-11 place-items-center rounded-xl border ${t.tile} ${t.text}`}>{p.icon}</span>
-                <span className={`font-mono text-[11px] ${t.text}`}>{p.n}</span>
+                <span className={`font-mono text-[12px] ${t.text}`}>{p.n}</span>
               </span>
               <h3 className="relative mt-5 text-[20px] font-semibold tracking-[-0.01em] text-bright">{p.title}</h3>
-              <p className="relative mt-3 flex-1 text-[14.5px] leading-relaxed text-muted">{p.body}</p>
-              <span className="relative mt-6 flex items-center gap-2 border-t border-line pt-4 font-mono text-[10.5px] uppercase tracking-[0.16em]">
+              <p className="relative mt-3 flex-1 text-[15px] leading-relaxed text-muted">{p.body}</p>
+              <span className="relative mt-6 flex items-center gap-2 border-t border-line pt-4 font-mono text-[12px]">
                 <span className={t.text}>{p.tag}</span>
                 <span className="text-dim">· same account</span>
               </span>

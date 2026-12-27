@@ -26,12 +26,12 @@ function Pressure({ label, left, right, leftText, rightText }: { label: string; 
   const empty = left + right === 0;
   return (
     <div>
-      <div className="flex items-baseline justify-between gap-2 text-[11px]">
+      <div className="flex items-baseline justify-between gap-2 text-[12px]">
         <span className="font-mono text-up">{leftText}</span>
-        <span className="text-[10px] uppercase tracking-[0.14em] text-dim">{label}</span>
+        <span className="text-[12px] text-dim">{label}</span>
         <span className="font-mono text-down">{rightText}</span>
       </div>
-      <div className="mt-1 flex h-1.5 gap-px overflow-hidden rounded-[2px] bg-line" role="img" aria-label={`${label}: ${leftText} against ${rightText}`}>
+      <div className="mt-1 flex h-1.5 gap-px overflow-hidden rounded-md bg-line" role="img" aria-label={`${label}: ${leftText} against ${rightText}`}>
         {!empty && (
           <>
             <span className="h-full bg-up" style={{ width: `${pct}%` }} />
@@ -50,7 +50,7 @@ function Pill({ href, children, title }: { href: string; children: ReactNode; ti
       target="_blank"
       rel="noopener noreferrer"
       title={title}
-      className="inline-flex h-7 items-center gap-1.5 rounded-[4px] border border-line-2 px-2.5 text-[11.5px] text-muted transition-colors hover:border-chrome/50 hover:text-chrome"
+      className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-line-2 px-2.5 text-[12px] text-muted transition-colors hover:border-chrome/50 hover:text-chrome"
     >
       {children}
     </a>
@@ -92,11 +92,11 @@ export function Momentum({ auction, symbol }: { auction: AuctionV2; symbol: stri
               type="button"
               aria-selected={win === w.id}
               onClick={() => setWin(w.id)}
-              className={`flex flex-col items-center gap-0.5 rounded-[4px] border py-1.5 transition-colors ${
+              className={`flex flex-col items-center gap-0.5 rounded-lg border py-1.5 transition-colors ${
                 win === w.id ? "border-signal/60 bg-panel-2" : "border-line hover:border-line-2"
               }`}
             >
-              <span className="font-mono text-[10px] text-dim">{w.label}</span>
+              <span className="font-mono text-[12px] text-dim">{w.label}</span>
               <span className={`font-mono text-[12px] ${tone}`}>{pct === null ? "…" : pctText(pct)}</span>
             </button>
           );
@@ -118,7 +118,7 @@ export function Momentum({ auction, symbol }: { auction: AuctionV2; symbol: stri
             leftText={`${flow.buyers} buyer${flow.buyers === 1 ? "" : "s"}`}
             rightText={`${flow.sellers} seller${flow.sellers === 1 ? "" : "s"}`}
           />
-          <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2.5 text-[11.5px]">
+          <div className="flex items-baseline justify-between gap-3 border-t border-line pt-2.5 text-[12px]">
             <span className="text-muted">
               Net{" "}
               <span className={`font-mono ${net >= BigInt(0) ? "text-up" : "text-down"}`}>

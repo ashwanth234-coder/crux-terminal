@@ -225,7 +225,7 @@ function V9Launch({ id }: { id: bigint }) {
           {launchedAt > 0 ? (
             <ChartGrid auction={auction} symbol={sym} name={name ?? null} factory={FACTORY_V9} id={id.toString()} focus={focus} onFocus={setFocus} />
           ) : (
-            <p className="p-4 text-[12.5px] text-muted">Loading the chart…</p>
+            <p className="p-4 text-[13px] text-muted">Loading the chart…</p>
           )}
         </section>
 
@@ -312,7 +312,7 @@ function SideTabs({ side, onChange }: { side: "buy" | "sell"; onChange: (s: "buy
             setShown(s);
             startTransition(() => onChange(s));
           }}
-          className={`h-8 flex-1 rounded-[4px] border text-[13px] ${shown === s ? (s === "buy" ? "border-up/60 text-up" : "border-down/60 text-down") : "border-line-2 text-muted"}`}
+          className={`h-8 flex-1 rounded-lg border text-[13px] ${shown === s ? (s === "buy" ? "border-up/60 text-up" : "border-down/60 text-down") : "border-line-2 text-muted"}`}
         >
           {s === "buy" ? "Buy" : "Sell"}
         </button>
@@ -1149,7 +1149,7 @@ function TradePanel({
       {opening ? (
         <>
           <h2 className="text-[15px] font-medium text-chrome">Fair opening</h2>
-          <p className="mt-1 text-[12.5px] leading-snug text-muted">Every deposit is bought as one order at one price when the opening ends: there&apos;s nothing to snipe.</p>
+          <p className="mt-1 text-[13px] leading-snug text-muted">Every deposit is bought as one order at one price when the opening ends: there&apos;s nothing to snipe.</p>
         </>
       ) : (
         <SideTabs
@@ -1219,7 +1219,7 @@ function TradePanel({
                       disabled={busy !== null || (held.data !== undefined && spendable < units)}
                       onPointerEnter={() => presign(true, units)}
                       onClick={() => quick(units)}
-                      className="h-9 rounded-lg border border-up/40 font-mono text-[12.5px] text-up transition-colors hover:border-up hover:bg-up/[0.06] disabled:opacity-35"
+                      className="h-9 rounded-lg border border-up/40 font-mono text-[13px] text-up transition-colors hover:border-up hover:bg-up/[0.06] disabled:opacity-35"
                     >
                       ${d}
                     </button>
@@ -1232,7 +1232,7 @@ function TradePanel({
                     disabled={busy !== null || tokensHeld === BigInt(0)}
                     onPointerEnter={() => loginMode && presign(false, quickSellAmount(heldNow(heldReadRef.current as never, flightsRef.current).tokens, pct))}
                     onClick={() => quickSell(pct)}
-                    className="h-9 rounded-lg border border-down/40 font-mono text-[12.5px] text-down transition-colors hover:border-down hover:bg-down/[0.06] disabled:opacity-35"
+                    className="h-9 rounded-lg border border-down/40 font-mono text-[13px] text-down transition-colors hover:border-down hover:bg-down/[0.06] disabled:opacity-35"
                   >
                     {pct >= 100 ? "All" : `${pct}%`}
                   </button>
@@ -1273,7 +1273,7 @@ function TradePanel({
       </label>
 
       {holder && held.data !== undefined && (
-        <div className="mt-2 flex items-center justify-between gap-2 text-[11.5px] text-dim">
+        <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-dim">
           <span>
             {selling
               ? `You hold ${tokensText(tokensHeld)} $${symbol}${tokensHeldUsd !== undefined ? ` (about $${usd(tokensHeldUsd)})` : ""}`
@@ -1317,7 +1317,7 @@ function TradePanel({
         </button>
       )}
       {note && <p className={`mt-2 text-[12px] leading-snug ${note.ok ? "text-up" : "text-down"}`}>{note.text}</p>}
-      {opening && via === "wallet" && <p className="mt-2 text-[11.5px] text-dim">From a wallet: claim your tokens here when the opening ends.</p>}
+      {opening && via === "wallet" && <p className="mt-2 text-[12px] text-dim">From a wallet: claim your tokens here when the opening ends.</p>}
     </section>
   );
 }

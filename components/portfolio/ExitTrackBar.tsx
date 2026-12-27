@@ -30,7 +30,7 @@ export function ExitTrackBar({ entry, price, takeProfit, stopLoss, className = "
   return (
     <div className={className}>
     <div className="flex items-center gap-2">
-      <span className={`w-9 shrink-0 text-right font-mono text-[10px] ${t.stop ? "text-down" : "text-dim"}`}>{t.stop ? "Stop" : ""}</span>
+      <span className={`w-9 shrink-0 text-right font-mono text-[12px] ${t.stop ? "text-down" : "text-dim"}`}>{t.stop ? "Stop" : ""}</span>
       <div className="relative h-1.5 flex-1 rounded-full bg-line" role="img" aria-label={t.words}>
         {t.stop && <span className="absolute inset-y-0 left-0 w-1 rounded-l-full bg-down/70" />}
         {t.take && <span className={`absolute inset-y-0 right-0 w-1 rounded-r-full ${t.take.big ? "bg-gold/80" : "bg-up/70"}`} />}
@@ -44,9 +44,9 @@ export function ExitTrackBar({ entry, price, takeProfit, stopLoss, className = "
           style={{ left: `${t.price * 100}%` }}
         />
       </div>
-      <span className={`w-9 shrink-0 font-mono text-[10px] ${t.take ? takeTone : "text-dim"}`}>{t.take ? "Take" : ""}</span>
+      <span className={`w-9 shrink-0 font-mono text-[12px] ${t.take ? takeTone : "text-dim"}`}>{t.take ? "Take" : ""}</span>
     </div>
-    <p className={`mt-1 px-11 text-[11px] ${t.towardTake >= 0.8 ? takeTone : t.towardStop >= 0.6 ? "text-down" : "text-muted"}`}>{t.words}</p>
+    <p className={`mt-1 px-11 text-[12px] ${t.towardTake >= 0.8 ? takeTone : t.towardStop >= 0.6 ? "text-down" : "text-muted"}`}>{t.words}</p>
     </div>
   );
 }

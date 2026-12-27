@@ -40,7 +40,7 @@ export function InviteFriends() {
 
   return (
     <section id="invite" className="mt-8 scroll-mt-28 rounded-2xl border border-signal/30 bg-panel p-5 sm:p-7">
-      <p className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-signal">Invite friends</p>
+      <p className="font-mono text-[12px] text-signal">Invite friends</p>
       <h2 className="mt-2 font-display text-[clamp(1.5rem,4vw,2.1rem)] leading-tight text-bright">Earn {trader}% of your friends&apos; trading fees, for life</h2>
 
       <ul className="mt-4 grid gap-2 text-[14px] leading-relaxed text-muted sm:grid-cols-3 sm:gap-4">
@@ -88,7 +88,7 @@ export function InviteFriends() {
               )}
             </div>
           </div>
-          <p className="mt-2 text-[12.5px] text-dim">
+          <p className="mt-2 text-[13px] text-dim">
             Your code: <span className="font-mono text-chrome">{r.code}</span>. A friend&apos;s account is linked to you when they first log in through your link.
           </p>
 
@@ -98,7 +98,7 @@ export function InviteFriends() {
             <Tile label="Friends invited" value={String(r.invited)} hint={r.creators === 1 ? "1 of them launches coins" : r.creators > 1 ? `${r.creators} of them launch coins` : undefined} />
             <Tile label="Paid to you" value={dollars(r.paid6)} />
           </dl>
-          {r.invited === 0 && <p className="mt-4 text-[13.5px] text-muted">No friends yet. Share your link on X, Telegram or in your group chats: every trade they make pays you.</p>}
+          {r.invited === 0 && <p className="mt-4 text-[14px] text-muted">No friends yet. Share your link on X, Telegram or in your group chats: every trade they make pays you.</p>}
         </>
       )}
     </section>
@@ -108,7 +108,7 @@ export function InviteFriends() {
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="rounded-xl border border-line-2 bg-void/40 px-4 py-3">
-      <dt className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-dim">{label}</dt>
+      <dt className="font-mono text-[12px] text-dim">{label}</dt>
       <dd className="mt-1 font-display text-[24px] leading-tight text-bright sm:text-[26px]">{value}</dd>
       {hint && <dd className="mt-0.5 text-[12px] text-dim">{hint}</dd>}
     </div>

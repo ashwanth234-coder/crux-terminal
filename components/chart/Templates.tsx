@@ -75,7 +75,7 @@ export function TemplatesButton({ config, set }: { config: ChartConfig; set: (fn
     >
       {(close) => (
         <div className="flex flex-col gap-1 p-1">
-          <p className="px-1.5 pt-0.5 text-[10px] uppercase tracking-[0.14em] text-dim">Saved layouts</p>
+          <p className="px-1.5 pt-0.5 text-[10px] text-dim">Saved layouts</p>
           {list.length === 0 ? (
             <p className="px-1.5 py-1 text-[11.5px] leading-relaxed text-dim">None yet. Set up your indicators, then save them here to use on any token.</p>
           ) : (
@@ -88,7 +88,7 @@ export function TemplatesButton({ config, set }: { config: ChartConfig; set: (fn
                       apply(t);
                       close();
                     }}
-                    className="flex min-w-0 flex-1 items-baseline justify-between gap-2 rounded-[3px] px-2 py-1.5 text-left hover:bg-tint/[0.05]"
+                    className="flex min-w-0 flex-1 items-baseline justify-between gap-2 rounded-md px-2 py-1.5 text-left hover:bg-tint/[0.05]"
                   >
                     <span className="truncate text-[12.5px] text-chrome">{t.name}</span>
                     <span className="shrink-0 font-mono text-[10px] text-dim">
@@ -99,7 +99,7 @@ export function TemplatesButton({ config, set }: { config: ChartConfig; set: (fn
                     type="button"
                     onClick={() => update(list.filter((x) => x.name !== t.name))}
                     aria-label={`Delete layout ${t.name}`}
-                    className="grid h-6 w-6 shrink-0 place-items-center rounded-[3px] text-dim opacity-60 hover:text-down group-hover:opacity-100"
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-dim opacity-60 hover:text-down group-hover:opacity-100"
                   >
                     ×
                   </button>
@@ -127,9 +127,9 @@ export function TemplatesButton({ config, set }: { config: ChartConfig; set: (fn
               onChange={(e) => setName(e.target.value)}
               placeholder="Save current as…"
               maxLength={40}
-              className="min-w-0 flex-1 rounded-[4px] border border-line bg-void px-2 py-1.5 text-[12px] text-chrome outline-none placeholder:text-dim focus:border-line-2"
+              className="min-w-0 flex-1 rounded-lg border border-line bg-void px-2 py-1.5 text-[12px] text-chrome outline-none placeholder:text-dim focus:border-line-2"
             />
-            <button type="submit" disabled={!name.trim()} className="rounded-[4px] border border-line-2 px-2 text-[12px] text-chrome hover:border-chrome/50 disabled:opacity-40">
+            <button type="submit" disabled={!name.trim()} className="rounded-lg border border-line-2 px-2 text-[12px] text-chrome hover:border-chrome/50 disabled:opacity-40">
               Save
             </button>
           </form>

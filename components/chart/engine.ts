@@ -196,7 +196,7 @@ export class ChartEngine {
       layout: {
         background: { type: lc.ColorType.Solid, color: theme.bg },
         textColor: theme.text,
-        fontFamily: "JetBrains Mono, ui-monospace, monospace",
+        fontFamily: "Geist, system-ui, sans-serif",
         fontSize: 11,
         // The library's attribution is given in the chart's footnote instead (its licence allows either).
         attributionLogo: false,
@@ -487,6 +487,7 @@ export class ChartEngine {
     const pos = ts.scrollPosition();
     redrewAll = false;
     this.restoreViewAfter(() => this.fillData(candles, k, format, minMove), spacing, pos >= -1 ? pos : null);
+    if (this.since !== null) this.fillSince(this.since);
   }
 
   private restoreViewAfter(fill: () => void, spacing: number, followAt: number | null) {
@@ -864,6 +865,30 @@ export class ChartEngine {
     const spacing = n + 18 < width / 7 ? Math.min(24, width / (n + 18)) : 7;
     const shown = width / spacing;
     this.chart.timeScale().setVisibleLogicalRange({ from: n - 1 + 10 - shown, to: n - 1 + 10 });
+  }
+
+  /** The phone's simple line: no dragging or zooming, so a finger on the chart scrolls the page. */
+  setStill(on: boolean) {
+    this.chart.applyOptions({ handleScroll: !on, handleScale: !on, timeScale: { rightOffset: on ? 0 : 10 } });
+    if (!on && this.since !== null) {
+      this.since = null;
+      this.fit();
+    }
+  }
+
+  /** What fillSince() last asked for, filled again after every redraw; null on the full chart. */
+  private since: number | null = null;
+
+  /** The bars since `from` (unix seconds; 0: all), edge to edge. A quiet coin shows its last 12 traded periods at least. */
+  fillSince(from: number) {
+    this.since = from;
+    const times = this.mainData?.times;
+    const n = this.slots;
+    if (!times || n === 0) return;
+    let first = 0;
+    while (first < times.length && (times[first] as number) < from) first++;
+    first = Math.max(0, Math.min(first, n - 12));
+    this.chart.timeScale().setVisibleLogicalRange({ from: first - 0.5, to: n - 0.5 });
   }
 
   /** Shows `from`..`to` (unix seconds); falls back to everything when there's no data there. */

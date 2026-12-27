@@ -32,7 +32,7 @@ function Status({ phase }: { phase: Phase }) {
   if (phase === "open") return <StatusTag status="live" label="Bidding open" />;
   const p = PHASE[phase];
   return (
-    <span className={`inline-flex items-center gap-2 text-[12.5px] ${p.tone}`}>
+    <span className={`inline-flex items-center gap-2 text-[13px] ${p.tone}`}>
       <span className={`h-[5px] w-[5px] rounded-full ${phase === "graduated" ? "bg-chrome" : phase === "cancelled" ? "border border-dim" : "bg-muted"}`} aria-hidden="true" />
       {p.label}
     </span>
@@ -48,7 +48,7 @@ function Row({ launch, now }: { launch: LaunchSummary; now: number | null }) {
       <td className="py-4 pl-1 pr-4">
         <Link href={launch.href} className="block after:absolute after:inset-0 after:content-['']">
           <span className="block text-[15px] font-medium text-chrome">{ticker}</span>
-          <span className="mt-0.5 block truncate text-[12.5px] text-muted">
+          <span className="mt-0.5 block truncate text-[13px] text-muted">
             {launch.name ?? "Unnamed token"} <span className="font-mono text-dim">· V{launch.version} #{launch.id}</span>
           </span>
         </Link>
@@ -57,12 +57,12 @@ function Row({ launch, now }: { launch: LaunchSummary; now: number | null }) {
         <Status phase={d.phase} />
       </td>
       <td className="py-4 pr-4 text-right">
-        <span className="block font-mono text-[13.5px] text-chrome">{d.phase === "cancelled" || !d.price ? "—" : d.price}</span>
-        <span className="mt-0.5 block text-[11.5px] text-dim">{d.phase === "cancelled" ? "No price" : d.priceLabel}</span>
+        <span className="block font-mono text-[14px] text-chrome">{d.phase === "cancelled" || !d.price ? "—" : d.price}</span>
+        <span className="mt-0.5 block text-[12px] text-dim">{d.phase === "cancelled" ? "No price" : d.priceLabel}</span>
       </td>
       <td className="hidden py-4 pr-4 text-right sm:table-cell">
-        <span className="block font-mono text-[13.5px] text-chrome">${fmtUsdc(a.totalDeposits)}</span>
-        <span className="mt-0.5 block font-mono text-[11.5px] text-dim">of ${fmtUsdc(a.graduationTarget)}</span>
+        <span className="block font-mono text-[14px] text-chrome">${fmtUsdc(a.totalDeposits)}</span>
+        <span className="mt-0.5 block font-mono text-[12px] text-dim">of ${fmtUsdc(a.graduationTarget)}</span>
       </td>
       <td className="w-8 py-4 pr-1 text-right text-muted transition-colors group-hover:text-chrome">
         <ArrowUpRight className="ml-auto h-3.5 w-3.5" />
@@ -78,7 +78,7 @@ function Empty({ title, body, action = false }: { title: string; body: string; a
         <CruxMark className="mt-1 h-6 w-6 shrink-0 text-line-2" />
         <div>
           <p className="font-display-md text-[24px] text-chrome">{title}</p>
-          <p className="mt-2 max-w-md text-[13.5px] leading-relaxed text-muted">{body}</p>
+          <p className="mt-2 max-w-md text-[14px] leading-relaxed text-muted">{body}</p>
         </div>
       </div>
       {action && <LaunchTokenButton className={buttonClass("outline", "sm")} label="Launch a token" />}
@@ -142,7 +142,7 @@ function BatchDiscover() {
           <table className="w-full table-fixed border-t border-line text-left">
             <caption className="sr-only">Newest Crux launches on {NETWORK_LONG}</caption>
             <thead>
-              <tr className="border-b border-line font-mono text-[10px] uppercase tracking-[0.18em] text-dim">
+              <tr className="border-b border-line font-mono text-[12px] text-dim">
                 <th scope="col" className="w-[44%] py-3 pl-1 pr-4 font-normal sm:w-[34%] md:w-[30%]">Token</th>
                 <th scope="col" className="py-3 pr-4 font-normal">Status</th>
                 <th scope="col" className="py-3 pr-4 text-right font-normal">Price</th>

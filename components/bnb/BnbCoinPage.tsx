@@ -21,7 +21,7 @@ export function BnbCoinPage({ address }: { address: string }) {
       path={`/bnb/${address}`}
       trade={
         <>
-          {c === null && <p className="mb-3 text-[12.5px] text-down">This coin has no market on BNB Chain yet, so it can&rsquo;t be traded here.</p>}
+          {c === null && <p className="mb-3 text-[13px] text-down">This coin has no market on BNB Chain yet, so it can&rsquo;t be traded here.</p>}
           <BnbTicket address={address} symbol={c?.symbol} price={c?.price} />
         </>
       }
@@ -102,7 +102,7 @@ export function BnbTradePanel({ address, symbol = "coin", price }: { address: st
           ))}
         </div>
       </div>
-      <p className="text-[11.5px] text-dim">Paid from your Crux balance (its BNB Chain cash). {bnbFeeText} Crux pays the network fee.</p>
+      <p className="text-[12px] text-dim">Paid from your Crux balance (its BNB Chain cash). {bnbFeeText} Crux pays the network fee.</p>
       {t.result.kind === "busy" && <p className="text-[13px] text-muted">{t.result.label}</p>}
       {t.result.kind === "error" && <p className="rounded-lg border border-down/50 px-3 py-2 text-[13px] text-down">{t.result.message}</p>}
       {done && (

@@ -28,7 +28,7 @@ export function ShareTrade({ card, className = "" }: { card: TradeCard; classNam
       onClick={() => void go()}
       disabled={busy}
       title={error ?? "Share this trade as a picture"}
-      className={`rounded-md border border-line-2 px-2 py-0.5 text-[11.5px] text-muted transition-colors hover:border-gold/60 hover:text-gold disabled:opacity-50 ${className}`}
+      className={`rounded-md border border-line-2 px-2 py-0.5 text-[12px] text-muted transition-colors hover:border-gold/60 hover:text-gold disabled:opacity-50 ${className}`}
     >
       {busy ? "…" : error ? "Try again" : "Share"}
     </button>

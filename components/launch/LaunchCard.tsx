@@ -58,7 +58,7 @@ export function LaunchCard({ launch, phase, now }: { launch: LaunchSummary; phas
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-[17px] font-medium leading-tight text-chrome">${ticker}</h2>
-          <p className="mt-0.5 truncate text-[12.5px] text-muted">
+          <p className="mt-0.5 truncate text-[13px] text-muted">
             {launch.name ?? "Unnamed token"} <span className="font-mono text-dim">· #{id}</span>
             {launch.version >= 2 && <span className="text-dim"> · LP locked</span>}
           </p>
@@ -69,7 +69,7 @@ export function LaunchCard({ launch, phase, now }: { launch: LaunchSummary; phas
             </span>
           )}
         </div>
-        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border px-1.5 py-[3px] font-mono text-[9.5px] uppercase leading-none tracking-[0.16em] ${badge.className}`}>
+        <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-1.5 py-[3px] font-mono text-[12px] leading-none ${badge.className}`}>
           <span className={`h-[5px] w-[5px] rounded-full ${badge.dot}`} aria-hidden="true" />
           {badge.label}
         </span>
@@ -126,7 +126,7 @@ export function LaunchCard({ launch, phase, now }: { launch: LaunchSummary; phas
         </div>
       </div>
 
-      <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[12.5px] text-chrome/75 transition-colors group-hover:text-chrome">
+      <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[13px] text-chrome/75 transition-colors group-hover:text-chrome">
         {phase === "open" || phase === "scheduled" ? "Buy" : phase === "closed" ? "Opening now" : "View launch"} <ArrowUpRight />
       </span>
     </Link>

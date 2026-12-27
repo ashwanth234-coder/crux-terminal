@@ -116,7 +116,7 @@ export function EmergencyExit() {
         </svg>
       </summary>
 
-      <div className="mt-4 space-y-5 text-[12.5px]">
+      <div className="mt-4 space-y-5 text-[13px]">
         {pending && (
           <div className="rounded-lg border border-down/60 bg-down/[0.05] px-3 py-2.5">
             <p className="text-chrome">

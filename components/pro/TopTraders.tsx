@@ -42,7 +42,7 @@ export function TopTraders({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {focus && (
-        <div className="flex items-center gap-2 px-1 pb-1.5 text-[11px] text-dim">
+        <div className="flex items-center gap-2 px-1 pb-1.5 text-[12px] text-dim">
           Filtered to <FocusChip focus={focus} onFocus={onFocus} />
         </div>
       )}
@@ -71,10 +71,10 @@ export function TopTraders({
                   </span>
                 </td>
                 <td className={`${td} text-right font-mono text-muted`}>
-                  {usd(t.boughtUsd)} <span className="text-[10.5px] text-dim">{t.buys}×</span>
+                  {usd(t.boughtUsd)} <span className="text-[12px] text-dim">{t.buys}×</span>
                 </td>
                 <td className={`${td} text-right font-mono text-muted`}>
-                  {usd(t.soldUsd)} <span className="text-[10.5px] text-dim">{t.sells}×</span>
+                  {usd(t.soldUsd)} <span className="text-[12px] text-dim">{t.sells}×</span>
                 </td>
                 <td className={`${td} text-right font-mono ${pnlTone(t.sells ? t.realized : null)}`}>
                   {t.sells === 0 ? "—" : `${t.approxRealized ? "≈" : ""}${pnlUsd(t.realized)}${t.partialRealized ? "*" : ""}`}
@@ -91,7 +91,7 @@ export function TopTraders({
         {(transfers.isPending || swaps.isPending) && <p className="px-3 py-6 text-center text-[12px] text-dim">Reading trades from {NETWORK_NAME}…</p>}
         {traders && rows.length === 0 && <p className="px-3 py-6 text-center text-[12px] text-dim">{focus ? "This wallet has no priced trades." : "No priced trades yet."}</p>}
       </div>
-      <p className="px-1 pt-1.5 text-[11px] text-dim">
+      <p className="px-1 pt-1.5 text-[12px] text-dim">
         Ranked by realized + unrealized PnL in {USDC_WORD}, at the pool price · auction claims count as buys at the clearing price · ≈ Crux-order sells priced at
         Crux&apos;s fill · * some tokens moved without a price and are left out.
       </p>

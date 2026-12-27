@@ -65,10 +65,10 @@ export function WalletEditor({ chain, address, saved, onClose, className = "" }:
   };
 
   return (
-    <div ref={box} role="dialog" aria-label="Saved wallet" className={`w-[250px] rounded-[6px] border border-line-2 bg-panel p-3 font-sans text-[12px] shadow-lg ${className}`}>
+    <div ref={box} role="dialog" aria-label="Saved wallet" className={`w-[250px] rounded-lg border border-line-2 bg-panel p-3 font-sans text-[12px] shadow-lg ${className}`}>
       <div className="mb-2 flex items-center justify-between">
         <span className="text-chrome">{saved ? "Saved wallet" : "Save wallet"}</span>
-        <span className="font-mono text-[10.5px] text-dim">{shortWallet(address)}</span>
+        <span className="font-mono text-[12px] text-dim">{shortWallet(address)}</span>
       </div>
       <input
         autoFocus
@@ -76,7 +76,7 @@ export function WalletEditor({ chain, address, saved, onClose, className = "" }:
         maxLength={24}
         onChange={(e) => setName(e.target.value)}
         placeholder="Nickname (e.g. Smart whale)"
-        className="mb-2 w-full rounded-[4px] border border-line bg-void px-2 py-1 text-chrome outline-none focus:border-signal/60"
+        className="mb-2 w-full rounded-lg border border-line bg-void px-2 py-1 text-chrome outline-none focus:border-signal/60"
       />
       <label className="flex items-center justify-between py-1 text-muted">
         Show on charts
@@ -88,13 +88,13 @@ export function WalletEditor({ chain, address, saved, onClose, className = "" }:
         </span>
         <input type="checkbox" checked={notify} disabled={chain !== "solana"} onChange={(e) => setNotify(e.target.checked)} />
       </label>
-      {msg && <p className="mt-1 text-[11px] text-signal">{msg}</p>}
+      {msg && <p className="mt-1 text-[12px] text-signal">{msg}</p>}
       <div className="mt-2 flex gap-2">
-        <button type="button" disabled={busy} onClick={() => run(() => s.save({ chain, address, name: name.trim(), chart, notify }))} className="flex-1 rounded-[4px] bg-signal px-2 py-1 text-void disabled:opacity-50">
+        <button type="button" disabled={busy} onClick={() => run(() => s.save({ chain, address, name: name.trim(), chart, notify }))} className="flex-1 rounded-lg bg-signal px-2 py-1 text-void disabled:opacity-50">
           {busy ? "…" : "Save"}
         </button>
         {saved && (
-          <button type="button" disabled={busy} onClick={() => run(async () => void (await s.remove(chain, address)))} className="rounded-[4px] border border-line px-2 py-1 text-muted hover:text-down disabled:opacity-50">
+          <button type="button" disabled={busy} onClick={() => run(async () => void (await s.remove(chain, address)))} className="rounded-lg border border-line px-2 py-1 text-muted hover:text-down disabled:opacity-50">
             Remove
           </button>
         )}

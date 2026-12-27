@@ -125,10 +125,10 @@ function ProViewV2({ factory, model, auction, id, version }: { factory: Address;
 function Row({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-3">
-      <dt className="shrink-0 text-[12.5px] text-muted">{label}</dt>
+      <dt className="shrink-0 text-[13px] text-muted">{label}</dt>
       <dd className="min-w-0 text-right">
         <span className="font-mono text-[13px] text-chrome">{children}</span>
-        {hint && <span className="mt-0.5 block text-[11.5px] text-dim">{hint}</span>}
+        {hint && <span className="mt-0.5 block text-[12px] text-dim">{hint}</span>}
       </dd>
     </div>
   );
@@ -193,7 +193,7 @@ function ViewV2({ model, auction, id }: { model: LaunchV2Model; auction: Auction
       </div>
 
       {/* The anti-rug promise, stated once and plainly */}
-      <p className="mt-6 flex items-center gap-2.5 rounded-xl border border-line bg-panel px-4 py-3 text-[13.5px] text-chrome">
+      <p className="mt-6 flex items-center gap-2.5 rounded-xl border border-line bg-panel px-4 py-3 text-[14px] text-chrome">
         <LockIcon />
         <span>
           Liquidity is automatically paired and locked forever to 0x…dEaD upon graduation.{" "}
@@ -215,12 +215,12 @@ function ViewV2({ model, auction, id }: { model: LaunchV2Model; auction: Auction
                 {phase === "scheduled" ? formatRemaining(opensIn) : phase === "open" ? formatRemaining(closesIn) : "Closed"}
               </p>
             </div>
-            <p className="pb-1 text-right text-[11.5px] text-dim">{windowLabel(auction.batchWindow)} uniform batch</p>
+            <p className="pb-1 text-right text-[12px] text-dim">{windowLabel(auction.batchWindow)} uniform batch</p>
           </div>
           <div className="mt-4">
             <Bar value={phase === "open" ? 1 - closesIn / auction.batchWindow : phase === "scheduled" ? 0 : 1} className={phase === "open" ? "bg-chrome/60" : "bg-line-2"} />
           </div>
-          <p className="mt-3 text-[12.5px] leading-snug text-muted">
+          <p className="mt-3 text-[13px] leading-snug text-muted">
             <span className="text-chrome">No front-running inside the batch.</span> Every bid clears at one price, so arriving first buys nothing.
           </p>
 
@@ -359,7 +359,7 @@ function ActionPanelV2({ model, auction, phase, symbol, vestDays = null }: { mod
         <div>
           <p className="text-[14px] text-chrome">{busy.label}</p>
           {busy.hash && (
-            <a href={`${TESTNET_EXPLORER}/tx/${busy.hash}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[11px] text-muted underline decoration-line-2">
+            <a href={`${TESTNET_EXPLORER}/tx/${busy.hash}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[12px] text-muted underline decoration-line-2">
               {short(busy.hash)} on {NETWORK_NAME}
             </a>
           )}
@@ -391,7 +391,7 @@ function ActionPanelV2({ model, auction, phase, symbol, vestDays = null }: { mod
           });
         }}
       >
-        <label htmlFor={`${uid}-amt`} className="text-[12.5px] text-muted">
+        <label htmlFor={`${uid}-amt`} className="text-[13px] text-muted">
           Amount in USDC
         </label>
         <div className="mt-2 flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 focus-within:border-line-2">
@@ -409,7 +409,7 @@ function ActionPanelV2({ model, auction, phase, symbol, vestDays = null }: { mod
             type="button"
             disabled={!maxBid}
             onClick={() => maxBid && setAmount(formatUnits(maxBid, USDC_DECIMALS))}
-            className="shrink-0 rounded-md border border-line-2 px-2 py-1 text-[11.5px] text-chrome transition-colors hover:border-chrome/50 disabled:opacity-40"
+            className="shrink-0 rounded-md border border-line-2 px-2 py-1 text-[12px] text-chrome transition-colors hover:border-chrome/50 disabled:opacity-40"
             aria-label={maxBid ? `Use the maximum, $${fmtUsdc(maxBid)}` : "Use the maximum"}
           >
             Max
@@ -417,12 +417,12 @@ function ActionPanelV2({ model, auction, phase, symbol, vestDays = null }: { mod
           <span className="text-[12px] text-muted">USDC</span>
         </div>
         {capLeft !== null ? (
-          <p className={`mt-1.5 text-[11.5px] ${overCap ? "text-down" : "text-dim"}`}>
+          <p className={`mt-1.5 text-[12px] ${overCap ? "text-down" : "text-dim"}`}>
             Balance {model.usdcBalance !== null ? `$${fmtUsdc(model.usdcBalance)}` : "…"} {USDC_WORD} · this wallet can deposit{" "}
             {model.myBid.quote > BigInt(0) ? `$${fmtUsdc(capLeft)} more` : `up to $${fmtUsdc(capLeft)}`}.
           </p>
         ) : (
-          <p className="mt-1.5 text-[11.5px] text-dim">
+          <p className="mt-1.5 text-[12px] text-dim">
             Balance {model.usdcBalance !== null ? `$${fmtUsdc(model.usdcBalance)}` : "…"} {USDC_WORD} · each wallet gets at most{" "}
             {fmtTokens(auction.maxAllocationPerWallet)} {symbol}; anything beyond that is refunded.
           </p>
@@ -453,7 +453,7 @@ function ActionPanelV2({ model, auction, phase, symbol, vestDays = null }: { mod
         )}
         {advanced && limitOn && (
           <div className="mt-3">
-            <label htmlFor={`${uid}-lim`} className="text-[12.5px] text-muted">
+            <label htmlFor={`${uid}-lim`} className="text-[13px] text-muted">
               Max price per token
             </label>
             <div className="mt-2 flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 focus-within:border-line-2">
@@ -468,7 +468,7 @@ function ActionPanelV2({ model, auction, phase, symbol, vestDays = null }: { mod
                 className="w-full min-w-0 bg-transparent font-mono text-[16px] text-chrome outline-none placeholder:text-dim"
               />
             </div>
-            <p className={`mt-1.5 text-[11.5px] ${limitError ? "text-down" : "text-dim"}`}>
+            <p className={`mt-1.5 text-[12px] ${limitError ? "text-down" : "text-dim"}`}>
               {limitError ??
                 `If the opening price lands above your max, you're refunded in full. Floor $${priceUsd(auction.floorPrice)}.${
                   usesTicks(model.version) ? ` Limits round down to the nearest ${V3_TICK_STEP_PERCENT}% price step.` : ""
@@ -534,15 +534,15 @@ function ActionPanelV2({ model, auction, phase, symbol, vestDays = null }: { mod
         <SmartAccountNote address={model.account} className="mt-4" />
       )}
       {error && (
-        <p role="alert" className="mt-4 rounded-lg border border-down/30 bg-down/10 px-3 py-2 text-[12.5px] text-down">
+        <p role="alert" className="mt-4 rounded-lg border border-down/30 bg-down/10 px-3 py-2 text-[13px] text-down">
           {error}
         </p>
       )}
       {done && !busy && (
-        <p role="status" className="mt-4 rounded-lg border border-line-2 px-3 py-2 text-[12.5px] text-chrome">
+        <p role="status" className="mt-4 rounded-lg border border-line-2 px-3 py-2 text-[13px] text-chrome">
           {done.text}{" "}
           {done.hash && (
-            <a href={`${TESTNET_EXPLORER}/tx/${done.hash}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[11px] text-muted underline decoration-line-2">
+            <a href={`${TESTNET_EXPLORER}/tx/${done.hash}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[12px] text-muted underline decoration-line-2">
               {short(done.hash)}
             </a>
           )}
@@ -551,12 +551,12 @@ function ActionPanelV2({ model, auction, phase, symbol, vestDays = null }: { mod
 
       {isCreator && phase === "graduated" && (
         <div className="mt-6 border-t border-line pt-5">
-          <h3 className="text-[13.5px] font-medium text-chrome">Your creator share</h3>
+          <h3 className="text-[14px] font-medium text-chrome">Your creator share</h3>
           <p className="mt-1 text-[12px] text-muted">
             {V2_FEE.creatorShareBps / 100}% of the protocol fee was paid to you at graduation.{" "}
             {vestDays === 0 ? "You chose an instant unlock, so the rest is releasable now." : `The rest vests linearly over ${vestDays ?? V2_VESTING_DAYS} days.`}
           </p>
-          <p className="mt-3 text-[12.5px] text-muted">
+          <p className="mt-3 text-[13px] text-muted">
             Releasable now: <span className="font-mono text-chrome">${fmtUsdc(model.creatorVested.quote)}</span> USDC and{" "}
             <span className="font-mono text-chrome">{fmtTokens(model.creatorVested.tokens)}</span> {symbol}
           </p>

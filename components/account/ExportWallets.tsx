@@ -51,14 +51,14 @@ export function ExportWallets() {
       <div className="mt-3 grid gap-2">
         <div className="rounded-lg border border-line-2 p-3">
           <p className="text-chrome">Base · BNB Chain · Robinhood Chain wallet</p>
-          <p className="mt-0.5 font-mono text-[11.5px] text-dim">{bnbWallet ? short(bnbWallet) : "…"} · BNB Chain cash {bnbCash !== null ? `$${bnbCash.toFixed(2)}` : "…"}</p>
+          <p className="mt-0.5 font-mono text-[12px] text-dim">{bnbWallet ? short(bnbWallet) : "…"} · BNB Chain cash {bnbCash !== null ? `$${bnbCash.toFixed(2)}` : "…"}</p>
           <button type="button" disabled={!bnbWallet} onClick={() => run(() => exportEvm(bnbWallet ? { address: bnbWallet } : undefined))} className={buttonClass("outline", "sm", "mt-2 w-full")}>
             Export to MetaMask
           </button>
         </div>
         <div className="rounded-lg border border-line-2 p-3">
           <p className="text-chrome">Solana wallet</p>
-          <p className="mt-0.5 font-mono text-[11.5px] text-dim">{solWallet ? short(solWallet) : "…"} · cash {solCash !== null ? `$${solCash.toFixed(2)}` : "…"}</p>
+          <p className="mt-0.5 font-mono text-[12px] text-dim">{solWallet ? short(solWallet) : "…"} · cash {solCash !== null ? `$${solCash.toFixed(2)}` : "…"}</p>
           <button type="button" disabled={!solWallet} onClick={() => run(() => exportSolana(solWallet ? { address: solWallet } : undefined))} className={buttonClass("outline", "sm", "mt-2 w-full")}>
             Export to Phantom
           </button>

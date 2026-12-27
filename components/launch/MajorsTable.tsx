@@ -20,7 +20,7 @@ export function MajorsTable() {
     <div className="mt-6 overflow-x-auto rounded-xl border border-line">
       <table className="w-full min-w-[560px] border-collapse text-[13px]">
         <thead>
-          <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.12em] text-dim">
+          <tr className="border-b border-line text-left text-[12px] text-dim">
             <th className="px-4 py-3 font-normal">Coin</th>
             <th className="px-4 py-3 text-right font-normal">Price</th>
             <th className="px-4 py-3 text-right font-normal">24h</th>
@@ -52,7 +52,7 @@ export function MajorsTable() {
                   <span>
                     <span className="text-chrome">${c.symbol}</span> <span className="text-dim">{c.name}</span>
                   </span>
-                  <span className="rounded border border-line px-1.5 py-px text-[9.5px] uppercase tracking-[0.1em] text-muted">{c.chain}</span>
+                  <span className="rounded border border-line px-1.5 py-px text-[12px] text-muted">{c.chain}</span>
                 </Link>
               </td>
               <td className="px-4 py-3 text-right font-mono text-chrome">{c.price !== undefined ? fmtPrice(c.price) : "…"}</td>

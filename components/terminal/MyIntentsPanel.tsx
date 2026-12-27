@@ -127,20 +127,20 @@ export function IntentRow({ intent, now, onRefunded }: { intent: MyIntent; now: 
         >
           {shortId(intent.orderId)} ↗
         </a>
-        <p className={`mt-1 flex items-center gap-1.5 text-[11px] ${status.tone}`}>
+        <p className={`mt-1 flex items-center gap-1.5 text-[12px] ${status.tone}`}>
           <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${status.dot}`} aria-hidden="true" />
           <span className="truncate">{status.label}</span>
         </p>
       </div>
 
-      <p className="text-right font-mono text-[12.5px] tabular-nums text-chrome">
+      <p className="text-right font-mono text-[13px] tabular-nums text-chrome">
         {intent.amount === null ? "—" : usdcFmt.format(Number(formatUnits(intent.amount, escrowDecimals)))}
-        <span className="ml-1 text-[11px] text-muted">{unit}</span>
+        <span className="ml-1 text-[12px] text-muted">{unit}</span>
       </p>
 
       <div className="col-span-2 flex flex-col items-stretch gap-1 sm:col-span-1 sm:items-end">
         {open && !refundable && left !== null && (
-          <p className="text-[11px] text-muted sm:text-right">
+          <p className="text-[12px] text-muted sm:text-right">
             Refund opens in{" "}
             <span className="font-mono tabular-nums text-chrome/85" role="timer">
               {countdown(Math.max(0, left))}
@@ -169,14 +169,14 @@ export function IntentRow({ intent, now, onRefunded }: { intent: MyIntent; now: 
             href={`${explorer}/tx/${refund.hash}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-2 text-[11px] text-signal sm:justify-end"
+            className="flex items-center gap-2 text-[12px] text-signal sm:justify-end"
           >
             {open && <KineticLoader />}
             {open ? "Refund confirming" : "Refunded"} ↗
           </a>
         )}
         {refund.kind === "error" && (
-          <p role="alert" className="text-[11px] text-down sm:text-right">
+          <p role="alert" className="text-[12px] text-down sm:text-right">
             {refund.message}
           </p>
         )}

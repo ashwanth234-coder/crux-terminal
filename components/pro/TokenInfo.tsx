@@ -14,7 +14,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2">
       <dt className="shrink-0 text-[12px] text-muted">{label}</dt>
-      <dd className="min-w-0 text-right font-mono text-[12.5px] text-chrome">{children}</dd>
+      <dd className="min-w-0 text-right font-mono text-[13px] text-chrome">{children}</dd>
     </div>
   );
 }
@@ -60,7 +60,7 @@ export function TokenInfo({
 
   return (
     <Modal open={open} onClose={onClose} title={`${symbol}${name ? ` · ${name}` : ""}`} subtitle={`Crux V${version} launch #${id} on ${NETWORK_LONG}`}>
-      <p className="text-[13.5px] leading-relaxed text-chrome/80">{meta.description ?? "The creator didn't add a description."}</p>
+      <p className="text-[14px] leading-relaxed text-chrome/80">{meta.description ?? "The creator didn't add a description."}</p>
       {socials.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">
           {socials.map((s) => (
@@ -69,7 +69,7 @@ export function TokenInfo({
                 href={s.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-[4px] border border-line-2 px-2.5 py-1 text-[12px] text-muted transition-colors hover:text-chrome"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-line-2 px-2.5 py-1 text-[12px] text-muted transition-colors hover:text-chrome"
               >
                 {s.label} ↗
               </a>
@@ -77,7 +77,7 @@ export function TokenInfo({
           ))}
         </ul>
       )}
-      <p className="mt-2 text-[11px] text-dim">Description and links are the creator&apos;s own words, stored with the token at launch. Not verified by Crux.</p>
+      <p className="mt-2 text-[12px] text-dim">Description and links are the creator&apos;s own words, stored with the token at launch. Not verified by Crux.</p>
 
       <dl className="mt-4 divide-y divide-line border-y border-line">
         <Row label="Contract">

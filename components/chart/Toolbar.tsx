@@ -164,13 +164,13 @@ export function Toolbar({
                   onPickInterval?.();
                   close();
                 }}
-                className={`w-full rounded-[3px] px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-tint/[0.05] ${config.interval === "auto" ? "text-signal" : "text-chrome/85"}`}
+                className={`w-full rounded-md px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-tint/[0.05] ${config.interval === "auto" ? "text-signal" : "text-chrome/85"}`}
               >
                 Auto <span className="text-dim">· fits the history</span>
               </button>
               {TF_GROUPS.map((g) => (
                 <div key={g.label}>
-                  <p className="px-2 pb-0.5 pt-1.5 text-[10px] uppercase tracking-[0.14em] text-dim">{g.label}</p>
+                  <p className="px-2 pb-0.5 pt-1.5 text-[10px] text-dim">{g.label}</p>
                   {INTERVALS.filter((i) => i.seconds >= g.from && i.seconds < g.to).map((i) => (
                     <button
                       key={i.seconds}
@@ -182,7 +182,7 @@ export function Toolbar({
                         onPickInterval?.();
                         close();
                       }}
-                      className={`flex w-full items-center justify-between rounded-[3px] px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-tint/[0.05] ${config.interval === i.seconds ? "text-signal" : "text-chrome/85"}`}
+                      className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-tint/[0.05] ${config.interval === i.seconds ? "text-signal" : "text-chrome/85"}`}
                     >
                       {longLabel(i.seconds)}
                       <span className="font-mono text-[10.5px] text-dim">{i.label}</span>
@@ -241,7 +241,7 @@ export function Toolbar({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search indicators"
               aria-label="Search indicators"
-              className="mb-1 w-full rounded-[3px] border border-line-2 bg-void/60 px-2 py-1 text-[12px] text-chrome outline-none placeholder:text-dim focus:border-chrome/50"
+              className="mb-1 w-full rounded-md border border-line-2 bg-void/60 px-2 py-1 text-[12px] text-chrome outline-none placeholder:text-dim focus:border-chrome/50"
             />
             <div className="max-h-[min(60vh,420px)] overflow-y-auto">
               {(["Favourites", ...STUDY_GROUPS] as const).map((g) => {
@@ -252,7 +252,7 @@ export function Toolbar({
                 if (items.length === 0) return null;
                 return (
                   <div key={g}>
-                    <p className={`px-2 pb-0.5 pt-1.5 text-[10px] uppercase tracking-[0.14em] ${g === "On-chain" ? "text-signal" : g === "Favourites" ? "text-[#ffd166]" : "text-dim"}`}>
+                    <p className={`px-2 pb-0.5 pt-1.5 text-[10px] ${g === "On-chain" ? "text-signal" : g === "Favourites" ? "text-[#ffd166]" : "text-dim"}`}>
                       {g}
                       {g === "On-chain" && <span className="ml-1.5 normal-case tracking-normal text-dim">from this token&apos;s own chain data</span>}
                     </p>
@@ -305,7 +305,7 @@ export function Toolbar({
             aria-checked={config.units === u}
             onClick={() => set((c) => ({ ...c, units: u }))}
             title={u === "mcap" ? "Market cap: price × total supply" : "Price per token"}
-            className={`rounded-[3px] px-1.5 py-1 font-medium uppercase tracking-[0.1em] transition-colors ${config.units === u ? "text-[#4cc9f0]" : "text-dim hover:text-chrome"}`}
+            className={`rounded-md px-1.5 py-1 font-medium transition-colors ${config.units === u ? "text-[#4cc9f0]" : "text-dim hover:text-chrome"}`}
           >
             {u === "mcap" ? "MCap" : "Price"}
           </button>
@@ -332,7 +332,7 @@ export function Toolbar({
         {live && (!feed || feed.state === "live") && (
           <span
             title={feed?.pageLagMs != null ? `Live: each trade shows here about ${(feed.pageLagMs / 1000).toFixed(1)} s after it happens` : "Live: updates as trades land"}
-            className="mr-1 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-up"
+            className="mr-1 inline-flex items-center gap-1.5 font-mono text-[10px] text-up"
           >
             <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-up" aria-hidden="true" />
             <span className="sr-only 2xl:not-sr-only">Live</span>
@@ -347,7 +347,7 @@ export function Toolbar({
                   ? "Catching up: reading the trades made while this coin wasn't being followed."
                   : "Reconnecting: the live connection dropped. Trades made meanwhile are filled in when it's back."
             }
-            className="mr-1 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-signal"
+            className="mr-1 inline-flex items-center gap-1.5 font-mono text-[10px] text-signal"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-signal" aria-hidden="true" />
             <span>{feed.state === "delayed" ? "Delayed" : feed.state === "catching_up" ? "Catching up" : "Reconnecting"}</span>
@@ -439,14 +439,14 @@ function AlertButton({ onAdd, prefill, count, onClear }: { onAdd: (v: string) =>
             autoFocus
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="mt-1 w-full rounded-[4px] border border-line bg-void px-2 py-1.5 font-mono text-[12.5px] text-chrome outline-none focus:border-line-2"
+            className="mt-1 w-full rounded-lg border border-line bg-void px-2 py-1.5 font-mono text-[12.5px] text-chrome outline-none focus:border-line-2"
           />
           {error && <p className="mt-1 text-[11px] text-down">{error}</p>}
           <div className="mt-1.5">
             <PushSwitch />
           </div>
           <div className="mt-2 flex gap-1.5">
-            <button type="submit" className="flex-1 rounded-[4px] bg-signal px-2 py-1.5 text-[12px] font-semibold text-on-signal glow-signal hover:bg-signal-lift">
+            <button type="submit" className="flex-1 rounded-lg bg-signal px-2 py-1.5 text-[12px] font-semibold text-on-signal hover:bg-signal-lift">
               Add alert
             </button>
             {count > 0 && (
@@ -456,7 +456,7 @@ function AlertButton({ onAdd, prefill, count, onClear }: { onAdd: (v: string) =>
                   onClear();
                   close();
                 }}
-                className="rounded-[4px] border border-line-2 px-2 py-1.5 text-[12px] text-muted hover:text-chrome"
+                className="rounded-lg border border-line-2 px-2 py-1.5 text-[12px] text-muted hover:text-chrome"
               >
                 Clear {count}
               </button>

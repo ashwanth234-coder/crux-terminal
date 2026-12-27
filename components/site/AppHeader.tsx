@@ -15,10 +15,7 @@ import { SoundToggle } from "@/components/site/SoundToggle";
 import { SmartAccountHint } from "@/components/ui/SmartAccountNote";
 import { StatusTag } from "@/components/ui/StatusTag";
 
-/**
- * The ☰ menu (2026-12-03): the pages, language, light/dark and sound, out of the bar so it never crowds or overlaps
- * (REWARDS ran under the search box at 1920px, logged in). Closes on a pick, a click outside, or Escape.
- */
+/** The ☰ menu: every page, connecting your own wallet, language, light / dark and sound. Closes on a pick, a click outside, or Escape. */
 export function AppMenu({ className = "" }: { className?: string }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -35,21 +32,22 @@ export function AppMenu({ className = "" }: { className?: string }) {
         aria-expanded={open}
         aria-controls="app-menu"
         aria-label={open ? "Close menu" : "Open menu"}
-        className={`grid h-9 w-9 place-items-center rounded-[4px] border text-chrome transition-colors duration-150 ${open ? "border-chrome/50" : "border-line-2 hover:border-chrome/50"}`}
+        className="grid h-10 w-10 place-items-center rounded-full text-chrome transition-colors duration-150 hover:bg-panel-2"
       >
-        <span className="relative block h-2.5 w-4">
-          <span className={`absolute left-0 h-px w-4 bg-current transition-transform duration-200 ${open ? "top-[5px] rotate-45" : "top-0"}`} />
-          <span className={`absolute left-0 h-px w-4 bg-current transition-transform duration-200 ${open ? "top-[5px] -rotate-45" : "top-2.5"}`} />
+        <span className="relative block h-2.5 w-[18px]">
+          <span className={`absolute left-0 h-[1.5px] w-full rounded-full bg-current transition-transform duration-200 ${open ? "top-1 rotate-45" : "top-0"}`} />
+          <span className={`absolute left-0 h-[1.5px] w-full rounded-full bg-current transition-transform duration-200 ${open ? "top-1 -rotate-45" : "top-2"}`} />
         </span>
       </button>
       {open && (
         <>
           <button type="button" aria-label="Close menu" tabIndex={-1} className="fixed inset-0 z-40 cursor-default" onClick={() => setOpen(false)} />
-          <div id="app-menu" className="absolute right-0 top-full z-50 mt-2 w-72 rounded-xl border border-line-2 bg-panel p-3 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
+          <div id="app-menu" className="absolute right-0 top-full z-50 mt-2 max-h-[calc(100svh-88px)] w-72 overflow-y-auto rounded-2xl bg-panel-2 p-2 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]">
             <nav aria-label="Pages">
-              <SiteNav variant="rows" hide={["Docs"]} onNavigate={() => setOpen(false)} />
+              <SiteNav variant="rows" onNavigate={() => setOpen(false)} />
             </nav>
-            <div className="mt-3 flex items-center gap-2 border-t border-line pt-3">
+            <WalletChip variant="menu" />
+            <div className="mt-2 flex items-center gap-2 border-t border-line-2 px-3 pb-2 pt-3">
               <LanguageSwitcher compact className="flex" />
               <ThemeToggle />
               <SoundToggle className="grid" />
@@ -61,42 +59,44 @@ export function AppMenu({ className = "" }: { className?: string }) {
   );
 }
 
-/**
- * One header for the app pages (terminal, coin pages, portfolio, launch; founder 2026-12-03: "one shared header"):
- * logo, search, Crux Desk, account, wallet, ☰. The pages sit inline only where they fit beside a logged-in bar.
- * `compact` is the terminal's 48px bar (the chart owns the screen); `today` adds the Today score pill.
- */
-export function AppHeader({ status, today = false, compact = false }: { status: "live" | "testnet" | "demo" | null; today?: boolean; compact?: boolean }) {
+/** The bar itself, the same on every page: logo, menu, search, your account, ☰. */
+export function HeaderBar({ status = null, today = false }: { status?: "live" | "testnet" | "demo" | null; today?: boolean }) {
   const { address } = useConnection();
   return (
-    <header className={`relative flex shrink-0 items-center justify-between gap-4 border-b border-line bg-void-2 px-4 sm:px-5 ${compact ? "h-14 lg:h-12" : "h-16 lg:px-8"}`}>
-      {/* A thin orange light along the bottom edge. */}
-      <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 -bottom-px h-px bg-gradient-to-r from-transparent via-signal/50 to-transparent" />
-      <div className="flex shrink-0 items-center gap-6">
-        <span className="flex shrink-0 items-center gap-3">
-          <Link href="/" aria-label="Crux home" className="shrink-0">
-            <Logo />
-          </Link>
-          {/* Live needs no tag (founder 2026-12-03); demo and testnet still say so. */}
-          {status && status !== "live" && <StatusTag status={status} className="hidden sm:inline-flex" />}
-        </span>
-        <nav aria-label="Primary" className="hidden min-[2000px]:block">
-          <SiteNav variant="inline" hide={["Docs"]} />
+    <>
+      <div className="flex shrink-0 items-center gap-3 lg:gap-5">
+        <Link href="/" aria-label="Crux home" className="shrink-0">
+          <Logo />
+        </Link>
+        {/* Live needs no tag (founder 2026-12-03); demo and testnet still say so. */}
+        {status && status !== "live" && <StatusTag status={status} className="hidden sm:inline-flex" />}
+        <nav aria-label="Primary" className="hidden lg:block">
+          <SiteNav variant="inline" />
         </nav>
       </div>
-      <div className="flex min-w-0 flex-1 items-center justify-end gap-3">
-        <TokenSearch className="hidden w-[220px] min-w-[120px] shrink md:block" />
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-1.5 sm:gap-2.5">
+        <TokenSearch className="hidden w-[300px] min-w-[120px] shrink md:block" />
         <MobileSearch className="md:hidden" />
-        <div className="hidden sm:block">
-          <CommandButton />
-        </div>
+        {/* The Desk's window and its Ctrl / ⌘ + K, opened from the menu: no button of its own. */}
+        <CommandButton trigger={false} />
         <AccountButton today={today} />
-        <span className="flex items-center gap-1">
-          <WalletChip variant="header" />
-          <SmartAccountHint address={address} />
-        </span>
+        {address && (
+          <span className="hidden items-center gap-1 sm:flex">
+            <WalletChip variant="header" />
+            <SmartAccountHint address={address} />
+          </span>
+        )}
         <AppMenu />
       </div>
+    </>
+  );
+}
+
+/** The app pages' header (terminal, coin pages, launches). `compact` is the terminal's; `today` adds the Today score pill. */
+export function AppHeader({ status, today = false, compact = false }: { status: "live" | "testnet" | "demo" | null; today?: boolean; compact?: boolean }) {
+  return (
+    <header className={`relative z-30 flex shrink-0 items-center justify-between gap-3 bg-void px-4 sm:px-5 ${compact ? "h-14" : "h-16 lg:px-8"}`}>
+      <HeaderBar status={status} today={today} />
     </header>
   );
 }

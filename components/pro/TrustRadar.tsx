@@ -39,14 +39,14 @@ function VestingBar({ auction, days }: { auction: AuctionV2; days: number | null
         <span className="font-mono text-[20px] text-chrome">{pct.toFixed(1)}%</span>
         <span className="text-[12px] text-muted">{left === 0 ? "Fully vested" : `${dLeft}d ${hLeft}h left`}</span>
       </div>
-      <div className="mt-2 h-1.5 overflow-hidden rounded-[2px] bg-line" role="img" aria-label={`${pct.toFixed(1)}% vested`}>
+      <div className="mt-2 h-1.5 overflow-hidden rounded-md bg-line" role="img" aria-label={`${pct.toFixed(1)}% vested`}>
         <div className="h-full bg-chrome/70" style={{ width: `${pct}%` }} />
       </div>
-      <div className="mt-1.5 flex justify-between font-mono text-[10.5px] text-dim">
+      <div className="mt-1.5 flex justify-between font-mono text-[12px] text-dim">
         <span>{day.format(new Date(auction.settledAt * 1000))}</span>
         <span>{day.format(new Date(end * 1000))}</span>
       </div>
-      <p className="mt-3 text-[11.5px] leading-snug text-dim">
+      <p className="mt-3 text-[12px] leading-snug text-dim">
         The creator&apos;s 10% and their share of the raise unlock linearly over {days} days from settlement. The contract can&apos;t release them faster.
       </p>
     </div>

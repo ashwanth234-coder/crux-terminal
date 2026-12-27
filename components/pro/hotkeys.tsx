@@ -48,7 +48,7 @@ export function SubmitKey() {
   const mac = useSyncExternalStore(noopSubscribe, isMac, () => null);
   if (mac === null) return null;
   return (
-    <kbd className="ml-1 rounded-[3px] border border-current/30 px-1 py-px font-mono text-[10px] font-normal leading-none opacity-70 pointer-coarse:hidden">
+    <kbd className="ml-1 rounded-md border border-current/30 px-1 py-px font-mono text-[12px] font-normal leading-none opacity-70 pointer-coarse:hidden">
       {mac ? "⌘ ↵" : "Ctrl ↵"}
     </kbd>
   );
@@ -56,5 +56,5 @@ export function SubmitKey() {
 
 /** A preset's key, set quietly inside its chip. */
 export function PresetKey({ n }: { n: number }) {
-  return <kbd className="font-mono text-[9.5px] text-dim pointer-coarse:hidden">{n}</kbd>;
+  return <kbd className="font-mono text-[12px] text-dim pointer-coarse:hidden">{n}</kbd>;
 }

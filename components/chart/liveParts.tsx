@@ -94,7 +94,7 @@ export function AxisCountdown({
     <span
       ref={el}
       aria-label="Time to candle close"
-      className="pointer-events-none absolute z-10 rounded-[2px] bg-panel-2/95 text-center font-mono text-[10px] text-muted"
+      className="pointer-events-none absolute z-10 rounded-md bg-panel-2/95 text-center font-mono text-[10px] text-muted"
       style={side === "left" ? { left: 0 } : { right: 0 }}
     />
   );

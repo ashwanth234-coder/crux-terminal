@@ -11,7 +11,7 @@ export type LegendStudy = { id: StudyId; title: string; hidden: boolean; priced:
 
 export type LegendShow = { ohlc: boolean; change: boolean; volume: boolean; studies: boolean };
 
-const btn = "pointer-events-auto grid h-4 w-4 place-items-center rounded-[2px] text-dim hover:bg-tint/[0.08] hover:text-chrome";
+const btn = "pointer-events-auto grid h-4 w-4 place-items-center rounded-md text-dim hover:bg-tint/[0.08] hover:text-chrome";
 
 /**
  * Top-left of the chart: the hovered candle (or the latest) as O H L C with its change, the volume, and one row per
@@ -112,7 +112,7 @@ export function Legend({
   const tone = shown.down ? "text-down" : "text-up";
   return (
     <div ref={root} className={`pointer-events-none absolute top-1.5 z-10 max-w-[calc(100%-6rem)] ${inset ? "left-12" : "left-2"} font-mono text-[11px] leading-snug`}>
-      <p className="w-fit max-w-full rounded-[3px] bg-void/75 px-1 flex flex-wrap items-baseline gap-x-2">
+      <p className="w-fit max-w-full rounded-md bg-void/75 px-1 flex flex-wrap items-baseline gap-x-2">
         <span className="text-chrome/90">{title}</span>
         {show.ohlc && (
           <>
@@ -134,7 +134,7 @@ export function Legend({
           <span data-tone="" data-v="chg" className={tone}>{shown.values.chg}</span>
         )}
       </p>
-      <p className="w-fit max-w-full rounded-[3px] bg-void/75 px-1 flex items-center gap-1.5 text-muted">
+      <p className="w-fit max-w-full rounded-md bg-void/75 px-1 flex items-center gap-1.5 text-muted">
         {show.volume && (
           <span>
             <span className="text-dim">Vol</span> <span data-v="vol">{shown.values.vol}</span>
@@ -153,7 +153,7 @@ export function Legend({
         )}
       </p>
       {compares.length > 0 && (
-        <p className="w-fit max-w-full rounded-[3px] bg-void/75 px-1 flex flex-wrap gap-x-2.5">
+        <p className="w-fit max-w-full rounded-md bg-void/75 px-1 flex flex-wrap gap-x-2.5">
           {compares.map((c) => (
             <span key={c.key} className="group inline-flex items-center gap-1" style={{ color: c.color }}>
               vs {c.label}
@@ -167,11 +167,11 @@ export function Legend({
       {open &&
         show.studies &&
         studies.map((s) => (
-          <div key={s.id} className="w-fit max-w-full rounded-[3px] bg-void/75 px-1 group flex flex-wrap items-center gap-x-2">
+          <div key={s.id} className="w-fit max-w-full rounded-md bg-void/75 px-1 group flex flex-wrap items-center gap-x-2">
             <button
               type="button"
               onClick={() => onSettings(s.id)}
-              className={`pointer-events-auto rounded-[2px] px-0.5 hover:bg-tint/[0.06] ${s.hidden ? "text-dim line-through" : "text-chrome/80"}`}
+              className={`pointer-events-auto rounded-md px-0.5 hover:bg-tint/[0.06] ${s.hidden ? "text-dim line-through" : "text-chrome/80"}`}
               title="Settings"
             >
               {s.title}

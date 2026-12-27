@@ -41,7 +41,7 @@ export function SecurityBadges({ factory, auction, version, id }: { factory: Add
         <h2 id="trust-title" className="text-[13px] font-medium text-chrome">
           Trust checks
         </h2>
-        <span className="text-[11px] text-dim">
+        <span className="text-[12px] text-dim">
           <span className="font-mono">{passed}</span>/<span className="font-mono">{checks.length}</span> verified live
         </span>
       </div>
@@ -57,13 +57,13 @@ export function SecurityBadges({ factory, auction, version, id }: { factory: Add
                 className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-tint/[0.02]"
               >
                 <Mark state={c.state} />
-                <span className="flex-1 text-[12.5px] text-muted">{c.label}</span>
-                <span className={`text-right text-[12.5px] ${c.state === "fail" ? "text-down" : c.state === "pending" ? "text-chrome/70" : "text-chrome"}`}>
+                <span className="flex-1 text-[13px] text-muted">{c.label}</span>
+                <span className={`text-right text-[13px] ${c.state === "fail" ? "text-down" : c.state === "pending" ? "text-chrome/70" : "text-chrome"}`}>
                   {c.value}
                 </span>
               </button>
               {expanded && (
-                <p className="px-4 pb-3 pl-[42px] text-[11.5px] leading-snug text-dim">
+                <p className="px-4 pb-3 pl-[42px] text-[12px] leading-snug text-dim">
                   {c.detail}
                   {c.href && (
                     <>

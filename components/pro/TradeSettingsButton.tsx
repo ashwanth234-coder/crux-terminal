@@ -60,8 +60,8 @@ export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }
         title="Slippage, quick sizes and one-click trading"
         className={
           look === "chip"
-            ? `tt-key inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border pl-2.5 pr-1 text-[11.5px] transition-colors ${shown > 2_000 ? "border-down/50 text-down" : "border-line-2 text-muted hover:border-gold/50 hover:text-chrome"}`
-            : `inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2 text-[11px] transition-colors ${
+            ? `tt-key inline-flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border pl-2.5 pr-1 text-[12px] transition-colors ${shown > 2_000 ? "border-down/50 text-down" : "border-line-2 text-muted hover:border-gold/50 hover:text-chrome"}`
+            : `inline-flex h-6 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2 text-[12px] transition-colors ${
                 shown > 2_000 ? "border-down/50 text-down" : "border-line-2 text-muted hover:border-chrome/50 hover:text-chrome"
               }`
         }
@@ -76,16 +76,16 @@ export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }
           />
         </svg>
         Slippage{" "}
-        <span className={look === "chip" ? `rounded-full px-1.5 py-0.5 font-mono text-[11px] ${shown > 2_000 ? "bg-down/15 text-down" : "bg-gold/15 text-gold"}` : "font-mono"}>{pctOf(shown)}</span>
+        <span className={look === "chip" ? `rounded-full px-1.5 py-0.5 font-mono text-[12px] ${shown > 2_000 ? "bg-down/15 text-down" : "bg-gold/15 text-gold"}` : "font-mono"}>{pctOf(shown)}</span>
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-label="Trade settings"
-          className="absolute right-0 top-full z-40 mt-1.5 w-[284px] rounded-[6px] border border-line-2 bg-panel-2 p-3 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
+          className="absolute right-0 top-full z-40 mt-1.5 w-[284px] rounded-lg border border-line-2 bg-panel-2 p-3 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
         >
-          <div role="tablist" aria-label="Settings for" className="grid grid-cols-2 gap-1 rounded-[5px] bg-void/60 p-0.5">
+          <div role="tablist" aria-label="Settings for" className="grid grid-cols-2 gap-1 rounded-lg bg-void/60 p-0.5">
             {(["buy", "sell"] as const).map((s) => (
               <button
                 key={s}
@@ -93,7 +93,7 @@ export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }
                 role="tab"
                 aria-selected={side === s}
                 onClick={() => pickSide(s)}
-                className={`h-6 rounded-[4px] text-[11.5px] capitalize transition-colors ${
+                className={`h-6 rounded-lg text-[12px] capitalize transition-colors ${
                   side === s ? (s === "buy" ? "bg-up/15 text-up" : "bg-down/15 text-down") : "text-muted hover:text-chrome"
                 }`}
               >
@@ -110,7 +110,7 @@ export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }
                 type="button"
                 aria-pressed={bps === c}
                 onClick={() => setBps(c)}
-                className={`h-7 rounded-[4px] border font-mono text-[11px] transition-colors ${bps === c ? "border-signal/60 bg-signal/10 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
+                className={`h-7 rounded-lg border font-mono text-[12px] transition-colors ${bps === c ? "border-signal/60 bg-signal/10 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
               >
                 {pctOf(c)}
               </button>
@@ -123,7 +123,7 @@ export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }
               if (customValid) setBps(customBps!);
             }}
           >
-            <label className="flex flex-1 items-center gap-1 rounded-[4px] border border-line-2 bg-void/60 px-2 focus-within:border-chrome/50">
+            <label className="flex flex-1 items-center gap-1 rounded-lg border border-line-2 bg-void/60 px-2 focus-within:border-chrome/50">
               <span className="sr-only">Custom {side} slippage, percent</span>
               <input
                 inputMode="decimal"
@@ -132,13 +132,13 @@ export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }
                 onChange={(e) => setCustom(e.target.value.replace(/[^0-9.]/g, ""))}
                 className="h-7 w-full min-w-0 bg-transparent font-mono text-[12px] text-chrome outline-none placeholder:text-dim"
               />
-              <span className="text-[11px] text-dim">%</span>
+              <span className="text-[12px] text-dim">%</span>
             </label>
-            <button type="submit" disabled={!customValid} className="h-7 rounded-[4px] border border-line-2 px-2 text-[11.5px] text-muted hover:text-chrome disabled:opacity-40">
+            <button type="submit" disabled={!customValid} className="h-7 rounded-lg border border-line-2 px-2 text-[12px] text-muted hover:text-chrome disabled:opacity-40">
               Set
             </button>
           </form>
-          <p className={`mt-1.5 text-[11px] leading-snug ${bps > 2_000 ? "text-down" : bps < 100 ? "text-[#ffd166]" : "text-dim"}`}>
+          <p className={`mt-1.5 text-[12px] leading-snug ${bps > 2_000 ? "text-down" : bps < 100 ? "text-[#ffd166]" : "text-dim"}`}>
             {bps > 2_000
               ? "Loose: a fast-moving token can fill far under the quote."
               : bps < 100
@@ -150,8 +150,8 @@ export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }
           <p className="mt-3 text-[12px] font-medium text-muted">{side === "buy" ? "Quick buy sizes (USDC)" : "Quick sell sizes (% of bag)"}</p>
           <div className="mt-1.5 grid grid-cols-4 gap-1">
             {presets.map((v, i) => (
-              <label key={i} className="flex items-center rounded-[4px] border border-line-2 bg-void/60 px-1.5 focus-within:border-chrome/50">
-                {side === "buy" && <span className="font-mono text-[11px] text-dim">$</span>}
+              <label key={i} className="flex items-center rounded-lg border border-line-2 bg-void/60 px-1.5 focus-within:border-chrome/50">
+                {side === "buy" && <span className="font-mono text-[12px] text-dim">$</span>}
                 <span className="sr-only">
                   Quick {side} size {i + 1}
                 </span>
@@ -167,14 +167,14 @@ export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }
                   }}
                   className="h-7 w-full min-w-0 bg-transparent font-mono text-[12px] text-chrome outline-none"
                 />
-                {side === "sell" && <span className="font-mono text-[11px] text-dim">%</span>}
+                {side === "sell" && <span className="font-mono text-[12px] text-dim">%</span>}
               </label>
             ))}
           </div>
 
           <label className="mt-3 flex cursor-pointer items-start gap-2 border-t border-line pt-3">
             <input type="checkbox" checked={settings.instant} onChange={(e) => save({ instant: e.target.checked })} className="mt-0.5 accent-[var(--color-signal)]" />
-            <span className="text-[11.5px] leading-snug text-muted">
+            <span className="text-[12px] leading-snug text-muted">
               <span className="text-chrome">One-click trading.</span> A quick size (click, or key 1–4) places the order at once from your Crux account or
               one-click session. Off: it only fills in the amount. A wallet always asks to confirm.
             </span>

@@ -88,7 +88,7 @@ export default function SecurityPage() {
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           {["Source code published", "Launch contracts on a multi-signature wallet", "Withdrawals only to your own wallet", "No Crux token"].map((t) => (
-            <span key={t} className="rounded-[4px] border border-line-2 px-3 py-1 text-[11.5px] text-muted">
+            <span key={t} className="rounded-lg border border-line-2 px-3 py-1 text-[12px] text-muted">
               {t}
             </span>
           ))}
@@ -121,22 +121,22 @@ export default function SecurityPage() {
           contract&apos;s source code is published on Sourcify and Basescan, and all of it, with its tests, is on{" "}
           <Ext href={CONTRACTS_REPO_URL}>GitHub</Ext>.
         </p>
-        <p className="text-[13.5px] text-chrome/60">
+        <p className="text-[14px] text-chrome/60">
           Verified Builder on Base:{" "}
           <Ext href="https://heyresearch.xyz/project/crux-contracts-public">HEY Research Lab</Ext>, independent research that tracks what Crux ships from its own sources.
         </p>
         {GROUPS.map((g) => (
           <div key={g.title} className="pt-4">
             <h3 className="text-[15px] font-medium text-bright">{g.title}</h3>
-            <p className="mt-1 text-[13.5px] text-chrome/60">{g.note}</p>
-            <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-panel text-[13.5px]">
+            <p className="mt-1 text-[14px] text-chrome/60">{g.note}</p>
+            <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-panel text-[14px]">
               {g.contracts.map((c) => {
                 const a = getAddress(c.address);
                 return (
                   <li key={a} className="grid gap-1 px-4 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-4">
                     <div className="min-w-0">
                       <p className="text-chrome">{c.name}</p>
-                      <p className="text-[12.5px] text-chrome/55">{c.what}</p>
+                      <p className="text-[13px] text-chrome/55">{c.what}</p>
                     </div>
                     <p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px]">
                       <span className="text-chrome/70">{short(a)}</span>
@@ -175,7 +175,7 @@ export default function SecurityPage() {
           <li>Crux isn&apos;t commissioning paid reviews before funding. When it does, we&apos;ll invite proposals.</li>
           <li>We never send attachments to open or links to &ldquo;verify&rdquo; a wallet.</li>
         </ul>
-        <p className="text-[13.5px] text-chrome/55">
+        <p className="text-[14px] text-chrome/55">
           Full policy: <Ext href={`${CONTRACTS_REPO_URL}/blob/main/SECURITY.md`}>SECURITY.md</Ext>. Crux is in beta and its contracts have not had a paid outside audit yet. Coins can lose all their value: only use money you can
           afford to lose.
         </p>

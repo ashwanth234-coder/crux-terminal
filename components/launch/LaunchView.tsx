@@ -137,7 +137,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
       <dt className="min-w-0 text-[12px] text-muted">{label}</dt>
-      <dd className="shrink-0 text-right font-mono text-[12.5px] text-chrome">{children}</dd>
+      <dd className="shrink-0 text-right font-mono text-[13px] text-chrome">{children}</dd>
     </div>
   );
 }
@@ -165,7 +165,7 @@ function LaunchView({ model, auction, id }: { model: LaunchModel; auction: Aucti
   return (
     <Shell mode={model.mode}>
       {simulated && (
-        <p className="mb-6 rounded-xl border border-line-2 bg-void/60 px-4 py-3 text-[12.5px] leading-snug text-muted">
+        <p className="mb-6 rounded-xl border border-line-2 bg-void/60 px-4 py-3 text-[13px] leading-snug text-muted">
           <span className="text-chrome">Simulated.</span> Nothing on this page is on-chain: deposits, settlement and claims run in your
           browser against the CruxFactory rules, with a simulated 100,000 USDC balance.
         </p>
@@ -206,7 +206,7 @@ function LaunchView({ model, auction, id }: { model: LaunchModel; auction: Aucti
                 {phase === "open" ? formatRemaining(left) : "Closed"}
               </p>
             </div>
-            <p className="pb-1 text-right text-[11.5px] text-dim">
+            <p className="pb-1 text-right text-[12px] text-dim">
               {auction.batchWindow >= 3600 ? `${auction.batchWindow / 3600}-hour pro-rata sale` : `${auction.batchWindow}s uniform batch`}
             </p>
           </div>
@@ -214,7 +214,7 @@ function LaunchView({ model, auction, id }: { model: LaunchModel; auction: Aucti
             <Bar value={phase === "open" ? 1 - left / auction.batchWindow : 1} className={phase === "open" ? "bg-chrome/60" : "bg-line-2"} />
           </div>
           {/* The guarantee, in one line */}
-          <p className="mt-3 flex items-start gap-2 text-[12.5px] leading-snug text-muted">
+          <p className="mt-3 flex items-start gap-2 text-[13px] leading-snug text-muted">
             <svg viewBox="0 0 16 16" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-signal" aria-hidden="true">
               <path d="M8 1.5 13 3.5v4c0 3.2-2.1 5.6-5 7-2.9-1.4-5-3.8-5-7v-4l5-2Z" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" />
               <path d="m5.6 8 1.7 1.7 3.1-3.4" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" />
@@ -255,7 +255,7 @@ function LaunchView({ model, auction, id }: { model: LaunchModel; auction: Aucti
             </Row>
             {!simulated && <Row label="Creator">{short(auction.creator)}</Row>}
           </dl>
-          <p className="mt-4 text-[11.5px] leading-snug text-dim">
+          <p className="mt-4 text-[12px] leading-snug text-dim">
             Price = total deposits ÷ tokens on sale. If the target is missed, every deposit is refunded exactly.
           </p>
         </section>
@@ -276,7 +276,7 @@ function TxLink({ hash }: { hash: Hex }) {
       href={`${TESTNET_EXPLORER}/tx/${hash}`}
       target="_blank"
       rel="noopener noreferrer"
-      className="break-all font-mono text-[11px] text-muted underline decoration-line-2 hover:text-chrome"
+      className="break-all font-mono text-[12px] text-muted underline decoration-line-2 hover:text-chrome"
     >
       {short(hash)} on {NETWORK_NAME} ↗
     </a>
@@ -385,20 +385,20 @@ function ActionPanel({ model, auction, phase, symbol }: { model: LaunchModel; au
               <button
                 type="button"
                 onClick={() => setAmount(formatUnits(model.usdcBalance!, USDC_DECIMALS))}
-                className="rounded-full border border-line-2 px-2 py-0.5 text-[11px] text-muted hover:border-chrome/40 hover:text-chrome"
+                className="rounded-full border border-line-2 px-2 py-0.5 text-[12px] text-muted hover:border-chrome/40 hover:text-chrome"
               >
                 Max
               </button>
             )}
           </span>
         </div>
-        <p id={`${uid}-msg`} className={`mt-1.5 text-[11.5px] ${overBalance ? "text-down" : "text-dim"}`}>
+        <p id={`${uid}-msg`} className={`mt-1.5 text-[12px] ${overBalance ? "text-down" : "text-dim"}`}>
           {overBalance ? "More than your balance. " : ""}
           Balance {model.usdcBalance !== null ? `$${fmtUsdc(model.usdcBalance)}` : "—"} {unit}
           {model.allowance !== null && ` · approved $${fmtUsdc(model.allowance)}`}
         </p>
         {IS_TESTNET && !simulated && model.usdcBalance === BigInt(0) && (
-          <p className="mt-1.5 text-[11.5px] text-dim">
+          <p className="mt-1.5 text-[12px] text-dim">
             Get free {USDC_WORD} at{" "}
             <a href="https://faucet.circle.com" target="_blank" rel="noopener noreferrer" className="text-chrome/80 underline decoration-line-2">
               faucet.circle.com ↗
@@ -409,7 +409,7 @@ function ActionPanel({ model, auction, phase, symbol }: { model: LaunchModel; au
         <button type="submit" disabled={overBalance} className={buttonClass("buy", "md", "mt-5 w-full rounded-xl font-semibold")}>
           {needsApproval ? "Approve & deposit" : "Deposit"} <ArrowUpRight />
         </button>
-        <p className="mt-2 text-center text-[11.5px] text-dim">
+        <p className="mt-2 text-center text-[12px] text-dim">
           {needsApproval
             ? `Approves exactly $${amount} for the factory, then deposits: two ${simulated ? "simulated steps" : "wallet prompts"}.`
             : "Deposits are sealed until the window closes."}

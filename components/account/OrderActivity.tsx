@@ -182,7 +182,7 @@ export function OrderActivity() {
       // Gold-edged when a sell closed at +50% or more.
       className={`fixed bottom-4 left-4 z-50 w-[min(400px,calc(100vw-32px))] rounded-xl border bg-panel p-4 ${fresh.some((o) => (resultOf(o)?.pnl.pct ?? 0) >= 50) ? "border-gold/60 shadow-[0_0_24px_rgba(255,184,0,0.15)]" : "border-line-2 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)]"}`}
     >
-      <p className="text-[10.5px] uppercase tracking-[0.14em] text-dim">{fresh.length + scans.length === 1 ? "While you were away" : `${fresh.length + scans.length} things Crux did for you`}</p>
+      <p className="text-[12px] text-dim">{fresh.length + scans.length === 1 ? "While you were away" : `${fresh.length + scans.length} things Crux did for you`}</p>
       <ul className="mt-2.5 space-y-2 text-[13px] text-chrome">
         {scans.map((s) => {
           const f = s.coin ? factsOf(s.coin.chain === "bnb" ? "bsc" : s.coin.chain, s.coin.address) : undefined;
@@ -206,7 +206,7 @@ export function OrderActivity() {
           );
         })}
       </ul>
-      <div className="mt-3 flex items-center gap-3 text-[12.5px]">
+      <div className="mt-3 flex items-center gap-3 text-[13px]">
         <Link href="/portfolio#closed" onClick={dismiss} className="text-signal underline">
           See your closed trades
         </Link>
@@ -228,12 +228,12 @@ export function Row({ text, failed, move, at, receipt, children }: { text: strin
         {move && (
           <span className={`mt-px shrink-0 rounded-md px-1.5 py-0.5 text-right font-mono text-[12px] tabular-nums ${tone}`}>
             {move.text}
-            {move.since && <span className="block text-[9.5px] uppercase tracking-[0.1em] opacity-70">since buy</span>}
+            {move.since && <span className="block text-[12px] opacity-70">since buy</span>}
           </span>
         )}
       </div>
       {(at || receipt || children) && (
-        <div className="mt-1.5 flex items-center gap-2 text-[11.5px] text-dim">
+        <div className="mt-1.5 flex items-center gap-2 text-[12px] text-dim">
           {at && <span>{new Date(at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>}
           {receipt && (
             <a href={receipt} target="_blank" rel="noreferrer" className="text-muted underline hover:text-chrome">

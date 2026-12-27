@@ -68,7 +68,7 @@ export function ContextMenu({
       ref={ref}
       role="menu"
       style={{ left: at.x, top: at.y }}
-      className="absolute z-40 w-60 rounded-[5px] border border-line-2 bg-panel-2 p-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
+      className="absolute z-40 w-60 rounded-lg border border-line-2 bg-panel-2 p-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
       onContextMenu={(e) => e.preventDefault()}
     >
       <MenuItem onClick={act(onReset)} hint="Alt+R">
@@ -168,7 +168,7 @@ export function ScaleMenu({
       role="menu"
       aria-label="Price scale"
       style={{ left: at.x, top: at.y }}
-      className="absolute z-40 w-56 rounded-[5px] border border-line-2 bg-panel-2 p-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
+      className="absolute z-40 w-56 rounded-lg border border-line-2 bg-panel-2 p-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
       onContextMenu={(e) => e.preventDefault()}
     >
       <MenuItem onClick={act(onAuto)} hint="Alt+A">

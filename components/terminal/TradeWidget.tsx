@@ -132,7 +132,7 @@ export function TradeWidget({ launch }: { launch: LaunchTrade }) {
           <TokenGlyph symbol={symbol} className="h-6 w-6" />
           <span className="font-mono text-[12px] font-semibold">${symbol}</span>
         </span>
-        <span className="font-mono text-[11px] text-muted">{market.price != null ? `${fmtTokenPrice(market.price)} · pool` : "…"}</span>
+        <span className="font-mono text-[12px] text-muted">{market.price != null ? `${fmtTokenPrice(market.price)} · pool` : "…"}</span>
       </div>
 
       <div className="mt-2 rounded-lg border border-line px-3 py-2.5 focus-within:border-line-2">
@@ -153,9 +153,9 @@ export function TradeWidget({ launch }: { launch: LaunchTrade }) {
             className="w-full min-w-0 bg-transparent font-mono text-[22px] text-chrome outline-none placeholder:text-dim"
             placeholder="0"
           />
-          <span className="shrink-0 rounded-[3px] border border-line-2 px-2 py-1 font-mono text-[10px] text-muted">{symbol}</span>
+          <span className="shrink-0 rounded-md border border-line-2 px-2 py-1 font-mono text-[12px] text-muted">{symbol}</span>
         </div>
-        <div className="mt-0.5 flex items-center justify-between font-mono text-[11px]">
+        <div className="mt-0.5 flex items-center justify-between font-mono text-[12px]">
           <span className={overBudget ? "text-down" : "text-muted"}>
             ≈{usd.format(notional)}
             {side === "sell" && market.tokenBalance != null && ` · you hold ${tokenHeld.toLocaleString("en-US", { maximumFractionDigits: 2 })}`}
@@ -204,7 +204,7 @@ export function TradeWidget({ launch }: { launch: LaunchTrade }) {
         )}
       </button>
 
-      <p aria-live="polite" className="mt-2 min-h-[30px] text-center text-[11px] leading-snug text-muted">
+      <p aria-live="polite" className="mt-2 min-h-[30px] text-center text-[12px] leading-snug text-muted">
         {blocked === NOT_LISTED ? (
           <>This launch isn&apos;t listed for Crux orders yet · {NETWORK_LONG}</>
         ) : (

@@ -9,7 +9,7 @@ export function NotOfficial({ symbol, name }: { symbol?: string | null; name?: s
   return (
     <span
       title="Crux has no token yet. This coin is not from Crux."
-      className="inline-flex shrink-0 items-center rounded-[3px] border border-down/60 bg-down/10 px-1.5 py-px font-mono text-[9.5px] uppercase tracking-[0.1em] text-down"
+      className="inline-flex shrink-0 items-center rounded-md border border-down/60 bg-down/10 px-1.5 py-px font-mono text-[12px] text-down"
     >
       Not official
     </span>

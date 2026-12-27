@@ -86,7 +86,7 @@ function Trigger({ label, value, onChange, price, range, tone, from = "from now"
           <input inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value.replace(/[^\d.e-]/g, ""))} placeholder={price ? fmtPrice(price).slice(1) : "price"} aria-label={label} className="w-full bg-transparent font-mono text-[15px] text-chrome outline-none" />
         )}
       </label>
-      {supply && v !== null && <p className="mt-1 text-[10.5px] text-dim">{fmtPrice(v)} per coin</p>}
+      {supply && v !== null && <p className="mt-1 text-[12px] text-dim">{fmtPrice(v)} per coin</p>}
       {price !== undefined && (
         <input
           type="range"
@@ -282,7 +282,7 @@ export function CoinOrderForm({
               </button>
             ))}
           </div>
-          <p className="mt-1 text-[11px] text-dim">
+          <p className="mt-1 text-[12px] text-dim">
             {dip && heldCoins === 0
               ? `Your dip buy at ${atPrice(dip.trigger!, supply)} hasn't filled yet: this waits for it and sells what it buys.`
               : heldCoins > 0 ? `${((heldCoins * pct) / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })} $${symbol}${price ? ` · about $${((heldCoins * pct * price) / 100).toFixed(2)} now` : ""}` : `You hold no $${symbol} yet.`}
@@ -300,7 +300,7 @@ export function CoinOrderForm({
               </button>
             ))}
           </div>
-          {price && <p className="mt-1 text-[11px] text-dim">Right now that&rsquo;s {atPrice(price * (1 - trail / 100), supply)}; it rises as the price makes new highs.</p>}
+          {price && <p className="mt-1 text-[12px] text-dim">Right now that&rsquo;s {atPrice(price * (1 - trail / 100), supply)}; it rises as the price makes new highs.</p>}
         </div>
       ) : (
         <Trigger
@@ -316,7 +316,7 @@ export function CoinOrderForm({
       {kind === "bracket" && <Trigger label="Or sell if it falls to" value={stop} onChange={setStop} price={ref} range={RANGE.stopLoss} tone="down" from={dip ? "from the dip price" : undefined} />}
       {buying && (
         <div className="mt-3 rounded-lg border border-line-2 px-3 py-2.5">
-          <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-chrome">
+          <label className="flex cursor-pointer items-center gap-2 text-[13px] text-chrome">
             <input type="checkbox" checked={thenTp} onChange={(e) => setThenTp(e.target.checked)} className="accent-[#5cc08c]" />
             Then sell it all at a profit
           </label>
@@ -338,7 +338,7 @@ export function CoinOrderForm({
                 aria-label="Take profit after the dip buy: slide to set how far up"
                 className="mt-2 w-full cursor-pointer accent-[#5cc08c]"
               />
-              <p className="mt-1 text-[11px] text-dim">Set when the dip buy fills, from the price it actually bought at. Crux sells it for you, even with this page closed.</p>
+              <p className="mt-1 text-[12px] text-dim">Set when the dip buy fills, from the price it actually bought at. Crux sells it for you, even with this page closed.</p>
             </>
           )}
         </div>
@@ -354,7 +354,7 @@ export function CoinOrderForm({
       </button>
       {problem && !busy && (trigger || dollars || stop) && <p className="mt-2 text-[12px] text-down">{problem}</p>}
       {note && <p className={`mt-2 text-[12px] leading-snug ${note.ok ? "text-up" : "text-down"}`}>{note.text}</p>}
-      <p className="mt-2 text-[11px] leading-snug text-dim">Fills within your order slippage ({(settings.standingSlippageBps / 100).toFixed(0)}%, in the gear). Orders last 30 days.</p>
+      <p className="mt-2 text-[12px] leading-snug text-dim">Fills within your order slippage ({(settings.standingSlippageBps / 100).toFixed(0)}%, in the gear). Orders last 30 days.</p>
     </div>
   );
 }
@@ -396,11 +396,11 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
   return (
     <section className="mt-3 rounded-xl border border-line bg-panel p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-[12.5px] font-medium text-chrome">
-          Your orders{open.length > 0 && <span className="ml-1.5 font-mono text-[11px] text-up">{open.length} open</span>}
+        <p className="text-[13px] font-medium text-chrome">
+          Your orders{open.length > 0 && <span className="ml-1.5 font-mono text-[12px] text-up">{open.length} open</span>}
         </p>
         {rest.length > 0 && (
-          <button type="button" onClick={() => setPast((v) => !v)} className="text-[11.5px] text-dim underline decoration-line-2 hover:text-chrome">
+          <button type="button" onClick={() => setPast((v) => !v)} className="text-[12px] text-dim underline decoration-line-2 hover:text-chrome">
             {past ? "Hide past orders" : `Past orders (${rest.length})`}
           </button>
         )}
@@ -415,7 +415,7 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
               {o.status === "firing" && <span className="text-signal"> · trading now…</span>}
             </span>
             {(o.status === "open" || o.status === "waiting") && (
-              <button type="button" onClick={() => void cancel(o.group ? open.filter((x) => x.group === o.group).map((x) => x.id) : [o.id])} className="shrink-0 text-[11.5px] text-dim underline decoration-line-2 hover:text-chrome">
+              <button type="button" onClick={() => void cancel(o.group ? open.filter((x) => x.group === o.group).map((x) => x.id) : [o.id])} className="shrink-0 text-[12px] text-dim underline decoration-line-2 hover:text-chrome">
                 Cancel
               </button>
             )}
@@ -423,7 +423,7 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
         ))}
         {open.length === 0 && done.length === 0 && <li className="text-[12px] text-dim">No open orders on this coin.</li>}
         {done.map((o) => (
-          <li key={o.id} className="text-[11.5px] text-dim">
+          <li key={o.id} className="text-[12px] text-dim">
             {KIND_WORDS[o.kind]} {what(o)} ·{" "}
             {o.status === "filled" ? (
               <span className="text-up">filled{o.firedPrice ? ` at ${atPrice(o.firedPrice, supply)}` : ""}</span>

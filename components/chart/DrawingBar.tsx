@@ -30,7 +30,7 @@ export function DrawingBar({
   onDelete: () => void;
 }) {
   const current = drawing.color ?? TOOL_COLOR[drawing.tool];
-  const btn = "grid h-7 min-w-7 place-items-center rounded-[3px] px-1.5 text-[11px] text-muted transition-colors hover:bg-tint/[0.06] hover:text-chrome";
+  const btn = "grid h-7 min-w-7 place-items-center rounded-md px-1.5 text-[11px] text-muted transition-colors hover:bg-tint/[0.06] hover:text-chrome";
   return (
     <div
       role="toolbar"
@@ -39,7 +39,7 @@ export function DrawingBar({
       onClick={(e) => e.stopPropagation()}
       // Kept inside the chart: never further right than its own width allows.
       style={{ left: `min(${x}px, calc(100% - 340px))`, top: y }}
-      className="absolute z-30 flex items-center gap-0.5 rounded-[5px] border border-line-2 bg-panel-2/95 p-0.5 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.9)]"
+      className="absolute z-30 flex items-center gap-0.5 rounded-lg border border-line-2 bg-panel-2/95 p-0.5 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.9)]"
     >
       <span className="px-1.5 text-dim" aria-hidden="true">
         {TOOL_INFO[drawing.tool].icon}
@@ -51,7 +51,7 @@ export function DrawingBar({
           aria-label={`Colour ${c}`}
           aria-pressed={current === c}
           onClick={() => onColor(c)}
-          className={`grid h-7 w-5 place-items-center rounded-[3px] ${current === c ? "bg-tint/[0.08]" : "hover:bg-tint/[0.05]"}`}
+          className={`grid h-7 w-5 place-items-center rounded-md ${current === c ? "bg-tint/[0.08]" : "hover:bg-tint/[0.05]"}`}
         >
           <span className="h-3 w-3 rounded-full" style={{ background: c, boxShadow: current === c ? "0 0 0 1.5px var(--color-void), 0 0 0 2.5px var(--color-signal)" : undefined }} />
         </button>

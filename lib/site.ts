@@ -37,16 +37,18 @@ export const TERMINAL_HREF = "/terminal";
 /** The launch form: Crux V4 coins on Base mainnet (ETH or dollars, early-buyer fee, liquidity locked forever); the V9 curve on testnet. */
 export const LAUNCH_HREF = IS_TESTNET ? "/launch/v9/new" : "/launch/new";
 
-/**
- * Primary navigation: Discover | Launch | Terminal | Portfolio | Rewards | Docs (how a launch works sits beside the launch form). Launch opens the
- * token launch modal; the rest are routes, absolute so they work on every page.
- */
-export const NAV_LINKS = [
-  { label: "Discover", href: "/discover" },
+/** The menu in every header and the phone's bottom bar. Launch opens the launch form (LaunchTokenButton picks which). */
+export const MAIN_NAV = [
+  { label: "Markets", href: "/discover" },
+  { label: "Portfolio", href: "/portfolio" },
+  { label: "Desk", href: "/desk" },
   { label: "Launch", href: null },
+] as const;
+
+/** The rest, in the ☰ menu under the main four. */
+export const MORE_NAV = [
   { label: "Terminal", href: TERMINAL_HREF },
   { label: "Stocks", href: "/stocks" },
-  { label: "Portfolio", href: "/portfolio" },
   { label: "Rewards", href: "/rewards" },
   ...(IS_TESTNET ? ([{ label: "Docs", href: "/alpha-guide" }] as const) : []),
 ] as const;

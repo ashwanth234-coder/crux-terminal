@@ -43,7 +43,7 @@ function Choice<T extends string>({ value, options, onChange, label }: { value: 
           role="radio"
           aria-checked={value === o.id}
           onClick={() => onChange(o.id)}
-          className={`rounded-[4px] border px-2 py-1 text-[11.5px] ${value === o.id ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
+          className={`rounded-lg border px-2 py-1 text-[11.5px] ${value === o.id ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
         >
           {o.label}
         </button>
@@ -98,7 +98,7 @@ export function SettingsModal({ open, onClose, settings, onChange }: { open: boo
             role="tab"
             aria-selected={tab === t.id}
             onClick={() => setTab(t.id)}
-            className={`rounded-[4px] px-2.5 py-1 text-[12px] ${tab === t.id ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`}
+            className={`rounded-lg px-2.5 py-1 text-[12px] ${tab === t.id ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`}
           >
             {t.label}
           </button>

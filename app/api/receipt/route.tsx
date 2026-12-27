@@ -115,14 +115,14 @@ async function build(coin: Address, wallet: Address): Promise<Cached> {
           <div style={{ display: "flex", alignItems: "center" }}>
             <div style={{ fontSize: 30, letterSpacing: 14, fontWeight: 500 }}>CRU</div>
             <svg width="27" height="27" viewBox="0 0 24 24">
-              <path d={CRUX_MARK_PATH} fill="#ff5500" fillRule="evenodd" />
+              <path d={CRUX_MARK_PATH} fill="#ff5a0a" fillRule="evenodd" />
             </svg>
           </div>
           <div style={{ display: "flex", fontSize: 22, letterSpacing: 4, color: "#A7ADB5" }}>{r.kind === "creator" ? "CREATOR PAYOUT" : "HOLDER PAYOUT"}</div>
         </div>
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ display: "flex", fontSize: 40, color: "#A7ADB5" }}>{`${r.coin} · launched ${r.launchDate}`}</div>
-          <div style={{ display: "flex", fontSize: 110, lineHeight: 1, letterSpacing: -2, color: "#ff5500", marginTop: 8 }}>{r.shareEth}</div>
+          <div style={{ display: "flex", fontSize: 110, lineHeight: 1, letterSpacing: -2, color: "#ff5a0a", marginTop: 8 }}>{r.shareEth}</div>
           {r.shareUsd && <div style={{ display: "flex", fontSize: 40, marginTop: 6 }}>{r.shareUsd}</div>}
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>

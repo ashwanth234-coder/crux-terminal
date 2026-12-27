@@ -77,7 +77,7 @@ function Presets({ items, onPick }: { items: { label: string; value: bigint | nu
           type="button"
           disabled={!p.value}
           onClick={() => p.value && onPick(p.value)}
-          className="inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-[4px] border border-line-2 text-[11.5px] text-muted transition-colors hover:border-chrome/60 hover:text-chrome disabled:opacity-40"
+          className="inline-flex h-7 flex-1 items-center justify-center gap-1.5 rounded-lg border border-line-2 text-[12px] text-muted transition-colors hover:border-chrome/60 hover:text-chrome disabled:opacity-40"
         >
           {p.label}
           <PresetKey n={i + 1} />
@@ -123,7 +123,7 @@ function PayFromPicker({ active, onPick }: { active: PayFrom; onPick: (k: PayFro
   const total = balances.length ? balances.reduce((sum, c) => sum + (c.usdc6 as bigint), BigInt(0)) : null;
   return (
     <div role="radiogroup" aria-label={t("ticket.payFrom")} className="-mt-0.5 rounded-lg border border-line px-3 py-2">
-      <p className="flex items-baseline justify-between text-[11px]">
+      <p className="flex items-baseline justify-between text-[12px]">
         <span className="text-dim">{t("ticket.payFrom")}</span>
         {total !== null && (
           <span className="text-dim">
@@ -146,7 +146,7 @@ function PayFromPicker({ active, onPick }: { active: PayFrom; onPick: (k: PayFro
                   ? `Pay with USDC on ${SOLANA_NAME}, filled on Base in about 20 s. Needs ${solAmount(SOLANA_OPEN_SOL)} for fees and storage; ${solAmount(SOLANA_RETURNED_SOL)} comes back when the order fills or is refunded`
                   : `Pay from your wallet on ${c.name}, filled on Base: an approval if needed, then one transaction, paid in a little ${originByKey(c.key as Exclude<PayFrom, "base" | "solana">)?.chain.nativeCurrency.symbol ?? "test gas"} on ${c.name}`
             }
-            className={`inline-flex h-6 items-center gap-1.5 rounded-[4px] border px-2 font-mono text-[10.5px] transition-colors ${
+            className={`inline-flex h-6 items-center gap-1.5 rounded-lg border px-2 font-mono text-[12px] transition-colors ${
               active === c.key ? "border-signal text-signal" : "border-line-2 text-muted hover:text-chrome"
             }`}
           >
@@ -155,7 +155,7 @@ function PayFromPicker({ active, onPick }: { active: PayFrom; onPick: (k: PayFro
           </button>
         ))}
         {SOON_NETWORKS.map((n) => (
-          <span key={n.key} title={n.network} className="inline-flex h-6 items-center rounded-[4px] border border-dashed border-line-2 px-2 text-[10.5px] text-dim">
+          <span key={n.key} title={n.network} className="inline-flex h-6 items-center rounded-lg border border-dashed border-line-2 px-2 text-[12px] text-dim">
             {n.name} · {SOON_MAINNET}
           </span>
         ))}
@@ -408,7 +408,7 @@ function BidForm({
   return (
     <div className="flex flex-col gap-3">
       {hasAccount && (
-        <div role="radiogroup" aria-label="Pay from" className="flex gap-1 text-[11.5px]">
+        <div role="radiogroup" aria-label="Pay from" className="flex gap-1 text-[12px]">
           {(["account", "wallet"] as const).map((k) => (
             <button
               key={k}
@@ -418,24 +418,24 @@ function BidForm({
               disabled={scheduled && k === "wallet"}
               title={scheduled && k === "wallet" ? "A wallet pays into the opening once its countdown starts" : undefined}
               onClick={() => setPayWith(k)}
-              className={`h-7 flex-1 rounded-[4px] border transition-colors disabled:opacity-40 ${(viaAccount ? "account" : "wallet") === k ? "border-signal text-signal" : "border-line-2 text-muted hover:text-chrome"}`}
+              className={`h-7 flex-1 rounded-lg border transition-colors disabled:opacity-40 ${(viaAccount ? "account" : "wallet") === k ? "border-signal text-signal" : "border-line-2 text-muted hover:text-chrome"}`}
             >
               {k === "account" ? "CRUX Account" : "Wallet"}
             </button>
           ))}
         </div>
       )}
-      <div className="flex items-baseline justify-between text-[11.5px] text-muted">
+      <div className="flex items-baseline justify-between text-[12px] text-muted">
         <span>{viaAccount ? "From your CRUX Account" : "From your wallet on Base"}</span>
         <span className="font-mono text-chrome/80">{balance !== null ? `$${fmtUsdc(balance)} ${USDC_WORD}` : "…"}</span>
       </div>
-      <p className="-mt-2 text-[11px] leading-snug text-dim">
+      <p className="-mt-2 text-[12px] leading-snug text-dim">
         {viaAccount
           ? "You pay the opening price, the same as everyone. No gas, no pop-ups. If the launch doesn't go ahead, nothing is spent."
           : `You pay the opening price, the same as everyone. If the launch doesn't go ahead, you get it all back. Paying from ${ORIGIN_NAMES} works once it's live.`}
       </p>
 
-      <label htmlFor={`${uid}-amt`} className="-mb-2 text-[11px] text-muted">
+      <label htmlFor={`${uid}-amt`} className="-mb-2 text-[12px] text-muted">
         How much to spend (USDC)
       </label>
       <div className={wholeOpening ? "pointer-events-none flex flex-col gap-3 opacity-40" : "contents"} aria-disabled={wholeOpening || undefined}>
@@ -443,11 +443,11 @@ function BidForm({
         <Presets items={presets} onPick={pick} />
       </div>
       {wholeOpening ? (
-        <p className="-mt-1.5 text-[11.5px] text-up">
+        <p className="-mt-1.5 text-[12px] text-up">
           You&apos;ve got the whole opening ✓ Buy more once it&apos;s live{liveLeft > 0 ? ` in ${formatRemaining(liveLeft)}` : ""}.
         </p>
       ) : capLeft !== null && (
-        <p className={`-mt-1.5 text-[11px] ${overCap ? "text-down" : "text-dim"}`}>
+        <p className={`-mt-1.5 text-[12px] ${overCap ? "text-down" : "text-dim"}`}>
           {viaAccount
             ? queuedOpen > BigInt(0)
               ? `You're in for $${fmtUsdc(queuedOpen)}${capLeft > BigInt(0) ? `; you can add up to $${fmtUsdc(capLeft)} more` : ", the most this opening takes from one buyer"}.`
@@ -459,7 +459,7 @@ function BidForm({
       )}
 
       {risk?.tokensAtProjected != null && (
-        <p className="-mt-1 text-[11.5px] text-muted">
+        <p className="-mt-1 text-[12px] text-muted">
           You&apos;d get about <span className="font-mono text-chrome">{fmtTokens(risk.tokensAtProjected)} {symbol}</span> at today&apos;s price
         </p>
       )}
@@ -467,13 +467,13 @@ function BidForm({
         type="button"
         aria-expanded={advanced}
         onClick={() => setAdvanced((v) => !v)}
-        className="-mt-1 self-start text-[11.5px] text-dim transition-colors hover:text-chrome"
+        className="-mt-1 self-start text-[12px] text-dim transition-colors hover:text-chrome"
       >
         <span aria-hidden="true">⚙️</span> Advanced {advanced ? "▴" : "▾"}
       </button>
       {advanced && (
         <div className="flex flex-col gap-3 rounded-lg border border-line p-3">
-          <p className="text-[11px] leading-snug text-dim">
+          <p className="text-[12px] leading-snug text-dim">
             Max price: {limitOn ? "yours, below" : `automatic, $${priceUsd(autoCap)} per token (10x today's projected price)`}. If the
             opening price lands above it, you&apos;re refunded in full.
           </p>
@@ -481,7 +481,7 @@ function BidForm({
             type="button"
             aria-expanded={limitOn}
             onClick={() => setLimitOn((v) => !v)}
-            className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-left text-[12.5px] text-chrome transition-colors hover:border-line-2"
+            className="flex items-center justify-between rounded-lg border border-line px-3 py-2 text-left text-[13px] text-chrome transition-colors hover:border-line-2"
           >
             <span>
               Set my own max price <span className="text-muted">{limitOn ? "" : " · off (auto)"}</span>
@@ -504,9 +504,9 @@ function BidForm({
                   onChange={(e) => setLimit(e.target.value.replace(/[^0-9.]/g, ""))}
                   className="w-full min-w-0 bg-transparent font-mono text-[15px] text-chrome outline-none placeholder:text-dim"
                 />
-                <span className="shrink-0 text-[11.5px] text-muted">per token</span>
+                <span className="shrink-0 text-[12px] text-muted">per token</span>
               </div>
-              <p className={`mt-1 text-[11px] ${limitTooLow ? "text-down" : "text-dim"}`}>
+              <p className={`mt-1 text-[12px] ${limitTooLow ? "text-down" : "text-dim"}`}>
                 {limitTooLow
                   ? `Set at least the floor, $${priceUsd(auction.floorPrice)}.`
                   : effectiveLimit && usesTicks(version) && rawLimit && effectiveLimit < rawLimit
@@ -539,7 +539,7 @@ function BidForm({
           </button>
         </div>
         {risk?.exit && (
-          <p className="mt-1.5 truncate text-[11px] text-dim">
+          <p className="mt-1.5 truncate text-[12px] text-dim">
             Max price {risk.worstPrice ? `$${priceUsd(risk.worstPrice)}` : "auto"} · if you sold at the open {pct(risk.exit.lossPct)}
           </p>
         )}
@@ -561,13 +561,13 @@ const QUEUED_STATUS: Record<StandingView["status"], string> = {
 function QueuedAtOpen({ orders, onCancel }: { orders: StandingView[]; onCancel: (o: StandingView) => void }) {
   return (
     <div>
-      <p className="text-[11px] text-dim">Your buys</p>
+      <p className="text-[12px] text-dim">Your buys</p>
       <ul className="mt-1 divide-y divide-line rounded-lg border border-line">
         {orders.slice(0, 6).map((o) => (
-          <li key={o.id} className="flex items-center gap-2 px-2.5 py-1.5 text-[11.5px]">
+          <li key={o.id} className="flex items-center gap-2 px-2.5 py-1.5 text-[12px]">
             <span className="font-mono text-chrome">${fmtUsdc(BigInt(o.amountIn))}</span>
             <span className="font-mono text-muted" title="The most you'll pay per token. If the opening price is higher, nothing is spent.">max {fmtTokenPrice(o.triggerUsd)}</span>
-            <span className={`ml-auto text-[10.5px] ${o.status === "open" ? "text-signal" : "text-dim"}`} title={o.note ?? undefined}>
+            <span className={`ml-auto text-[12px] ${o.status === "open" ? "text-signal" : "text-dim"}`} title={o.note ?? undefined}>
               {o.status === "cancelled" && !o.note?.startsWith("Launch cancelled") ? "cancelled" : QUEUED_STATUS[o.status]}
             </span>
             {o.status === "open" && (
@@ -602,7 +602,7 @@ function Status({ busy, error, done }: { busy: Busy; error: string | null; done:
       <p role="status" className="rounded-lg border border-line-2 px-3 py-2 text-[12px] text-chrome">
         {done.text}{" "}
         {done.hash && (
-          <a href={`${TESTNET_EXPLORER}/tx/${done.hash}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[11px] text-muted underline decoration-line-2">
+          <a href={`${TESTNET_EXPLORER}/tx/${done.hash}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[12px] text-muted underline decoration-line-2">
             {short(done.hash)}
           </a>
         )}
@@ -691,7 +691,7 @@ function OpeningPot({ model, auction }: { model: LaunchV2Model; auction: Auction
   return (
     <div className="mb-3 rounded-lg border border-line bg-void/60 p-3" role="group" aria-label="Opening pot">
       <div className="flex items-baseline justify-between">
-        <span className="text-[11px] uppercase tracking-[0.14em] text-dim">Raised so far</span>
+        <span className="text-[12px] text-dim">Raised so far</span>
         <span className="font-mono text-[12px] text-signal" aria-live="off">
           {left > 0 ? `live in ${formatRemaining(left)}` : "going live…"}
         </span>
@@ -702,10 +702,10 @@ function OpeningPot({ model, auction }: { model: LaunchV2Model; auction: Auction
       <div className="mt-2 h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
         <div className="h-full rounded-full bg-signal transition-[width] duration-700" style={{ width: `${filled}%` }} />
       </div>
-      <p className={`mt-1.5 text-[11.5px] leading-snug ${pace.tone === "good" ? "text-up" : pace.tone === "warn" ? "text-signal" : "text-muted"}`} aria-live="polite">
+      <p className={`mt-1.5 text-[12px] leading-snug ${pace.tone === "good" ? "text-up" : pace.tone === "warn" ? "text-signal" : "text-muted"}`} aria-live="polite">
         {pace.text}
       </p>
-      <dl className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
+      <dl className="mt-2 grid grid-cols-3 gap-2 text-[12px]">
         <div>
           <dt className="text-dim">Buyers</dt>
           <dd className="font-mono text-[13px] text-chrome">{auction.bidderCount}</dd>
@@ -749,7 +749,7 @@ function AtOpenArriving({ auction, symbol }: { auction: AuctionV2; symbol: strin
   // Tokens at the opening's price, less the solver's spread (what each buy at open is filled with).
   const tokens = (((usdc * BigInt(10) ** BigInt(36)) / auction.clearingPrice) * BigInt(10_000 - SOLVER_SPREAD_BPS)) / BigInt(10_000);
   return (
-    <p role="status" className="mb-2 flex items-center gap-2 rounded-lg border border-up/30 bg-up/[0.06] px-3 py-2 text-[11.5px] text-chrome">
+    <p role="status" className="mb-2 flex items-center gap-2 rounded-lg border border-up/30 bg-up/[0.06] px-3 py-2 text-[12px] text-chrome">
       <KineticLoader className="text-up" /> Your opening buy (${fmtUsdc(usdc)}): about {fmtTokens(tokens)} {symbol} arriving in your account now.
     </p>
   );
@@ -765,7 +765,7 @@ function GraduatedDesk({ auction, symbol }: { auction: AuctionV2; symbol: string
     return (
       <section aria-label="Trade on Crux" className="p-4">
         <h2 className="text-[14px] font-medium text-chrome">{t("ticket.title")}</h2>
-        <p role="status" className="mt-1.5 flex items-center gap-2 text-[11.5px] leading-snug text-muted">
+        <p role="status" className="mt-1.5 flex items-center gap-2 text-[12px] leading-snug text-muted">
           <KineticLoader className="text-signal" /> Open trading starts in a few seconds. Buy now and it fills as soon as it does.
         </p>
         <div className="mt-3" />
@@ -793,7 +793,7 @@ function GraduatedDesk({ auction, symbol }: { auction: AuctionV2; symbol: string
         type="button"
         aria-expanded={mode === "batch"}
         onClick={() => setMode((m) => (m === "batch" ? "intent" : "batch"))}
-        className="mt-3 text-[11.5px] text-dim transition-colors hover:text-chrome"
+        className="mt-3 text-[12px] text-dim transition-colors hover:text-chrome"
       >
         <span aria-hidden="true">⚙️</span> {mode === "batch" ? "Back to the simple buy" : "Advanced: trade straight from a wallet"}
       </button>
@@ -815,7 +815,7 @@ function ProtectionNote({ market }: { market: LaunchMarket }) {
   const now = useNow();
   const left = market.protectedUntil !== null ? Math.max(0, market.protectedUntil - now) : null;
   return (
-    <p className="mt-1.5 text-[11.5px] leading-snug text-muted">
+    <p className="mt-1.5 text-[12px] leading-snug text-muted">
       🛡️ Fair first minute{left !== null ? ` · ${formatRemaining(left)} left` : ""}: buys made together get the same price, so bots can&apos;t jump
       ahead of you. Open trading follows on its own.
     </p>
@@ -1191,7 +1191,7 @@ function TradeForm({ auction, symbol, handover = false }: { auction: AuctionV2; 
                 setAmount("");
                 setOrderType("market");
               }}
-              className={`h-8 rounded-md text-[12.5px] capitalize transition-colors ${
+              className={`h-8 rounded-md text-[13px] capitalize transition-colors ${
                 side === s ? (s === "buy" ? "bg-up/15 text-up ring-1 ring-inset ring-up/60" : "bg-down/15 text-down ring-1 ring-inset ring-down/60") : "text-muted hover:text-chrome"
               }`}
             >
@@ -1204,7 +1204,7 @@ function TradeForm({ auction, symbol, handover = false }: { auction: AuctionV2; 
           <select
             value={orderType}
             onChange={(e) => setOrderType(e.target.value as OrderType)}
-            className="h-10 appearance-none rounded-lg border border-line bg-void/60 pl-3 pr-7 text-[12.5px] text-chrome outline-none focus:border-line-2"
+            className="h-10 appearance-none rounded-lg border border-line bg-void/60 pl-3 pr-7 text-[13px] text-chrome outline-none focus:border-line-2"
           >
             <option value="market">{t("ticket.market")}</option>
             {side === "buy" ? (
@@ -1218,7 +1218,7 @@ function TradeForm({ auction, symbol, handover = false }: { auction: AuctionV2; 
               </>
             )}
           </select>
-          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-dim" aria-hidden="true">
+          <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[12px] text-dim" aria-hidden="true">
             ▾
           </span>
         </label>
@@ -1256,7 +1256,7 @@ function TradeForm({ auction, symbol, handover = false }: { auction: AuctionV2; 
             setExternalOpen(false);
             setAmount("");
           }}
-          className={`-mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-3 py-2 text-left text-[11.5px] transition-colors ${
+          className={`-mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border px-3 py-2 text-left text-[12px] transition-colors ${
             viaAccount ? "border-signal/60 bg-signal/5" : "border-line hover:border-line-2"
           }`}
         >
@@ -1270,14 +1270,14 @@ function TradeForm({ auction, symbol, handover = false }: { auction: AuctionV2; 
           )}
         </button>
       ) : crux.setup.needed ? (
-        <p className="-mt-0.5 rounded-lg border border-signal/40 bg-signal/5 px-3 py-2 text-[11.5px] leading-snug text-muted">
+        <p className="-mt-0.5 rounded-lg border border-signal/40 bg-signal/5 px-3 py-2 text-[12px] leading-snug text-muted">
           <span className="text-chrome">One step left:</span> create your CRUX Account (one account that trades and launches, address ending in 5afe).{" "}
           <a href="/account" className="text-signal hover:underline">
             Create it
           </a>
         </p>
       ) : (
-        <p className="-mt-0.5 rounded-lg border border-line px-3 py-2 text-[11.5px] leading-snug text-muted">
+        <p className="-mt-0.5 rounded-lg border border-line px-3 py-2 text-[12px] leading-snug text-muted">
           <span className="text-chrome">CRUX Account:</span> deposit once from any chain, then trade instantly with 0 gas and no pop-ups.{" "}
           <button type="button" onClick={crux.login} className="text-signal hover:underline">
             Log in
@@ -1294,7 +1294,7 @@ function TradeForm({ auction, symbol, handover = false }: { auction: AuctionV2; 
           } else setExternalOpen((v) => !v);
           setAmount("");
         }}
-        className="-mt-1 self-start text-[11px] text-dim transition-colors hover:text-chrome"
+        className="-mt-1 self-start text-[12px] text-dim transition-colors hover:text-chrome"
       >
         {side === "buy" ? "Or pay directly from external wallet" : "Or sell from an external wallet"} {!viaAccount && (externalOpen || !(crux.loggedIn && crux.account)) ? "▴" : "▾"}
       </button>
@@ -1307,7 +1307,7 @@ function TradeForm({ auction, symbol, handover = false }: { auction: AuctionV2; 
           }}
         />
       )}
-      <div className="-mt-1.5 flex items-baseline justify-between text-[11px] text-dim">
+      <div className="-mt-1.5 flex items-baseline justify-between text-[12px] text-dim">
         <span>
           {side === "buy"
             ? viaSolana
@@ -1334,7 +1334,7 @@ function TradeForm({ auction, symbol, handover = false }: { auction: AuctionV2; 
 
       <Presets items={presets} onPick={quick} />
       <div className="-mt-1 flex items-center justify-between gap-2">
-        <span className="text-[11px] text-dim">
+        <span className="text-[12px] text-dim">
           {side === "buy" ? t("ticket.quickBuy") : t("ticket.shareOfBag")}
           {trade.instant && <span className="text-signal"> · one click</span>}
         </span>
@@ -1353,12 +1353,12 @@ function TradeForm({ auction, symbol, handover = false }: { auction: AuctionV2; 
       <OneClickOrderStatus order={oneClickOrder} to={viaAccount ? "your Crux account" : undefined} />
 
       {market.protected ? (
-        <p className="text-[11px] leading-snug text-dim">
+        <p className="text-[12px] leading-snug text-dim">
           Your buy is grouped with everyone else&apos;s this minute and all of it fills at one price. Tokens land {viaAccount ? "in your CRUX Account" : "in your wallet"} within
           about a minute. If the price moves past your limit, you get your money back.
         </p>
       ) : (
-      <p className="text-[11px] leading-snug text-dim">
+      <p className="text-[12px] leading-snug text-dim">
         Trades against the token&apos;s{" "}
         <a href={`${TESTNET_EXPLORER}/address/${auction.pair}`} target="_blank" rel="noopener noreferrer" className="underline decoration-line-2" title={`Uniswap V2 pool ${auction.pair}`}>
           locked pool
@@ -1394,7 +1394,7 @@ function TradeForm({ auction, symbol, handover = false }: { auction: AuctionV2; 
           </button>
         </div>
         {risk && signedMin !== null && (
-          <p className="mt-1.5 truncate text-[11px] text-dim">
+          <p className="mt-1.5 truncate text-[12px] text-dim">
             Min {side === "buy" ? `${signedMin.toLocaleString("en-US", { maximumFractionDigits: 0 })} ${symbol}` : `$${signedMin.toFixed(4)}`} · slippage {pct(risk.slippagePct)}
           </p>
         )}
@@ -1500,7 +1500,7 @@ export function ExecutionPanel({
     return (
       <section aria-label="Cancelled" className="p-4">
         <h2 className="text-[14px] font-medium text-chrome">This launch didn&apos;t go ahead</h2>
-        <p className="mt-2 text-[12.5px] leading-relaxed text-muted">
+        <p className="mt-2 text-[13px] leading-relaxed text-muted">
           It didn&apos;t reach its goal in time, so no tokens were sold and everyone gets their money back in full. If you bought from a
           wallet, your refund is in the notice above.
         </p>
@@ -1522,7 +1522,7 @@ function FirstBuyMissed({ token }: { token: Address }) {
   const [missed] = useState(() => (typeof window === "undefined" ? null : firstBuyFailed(token)));
   if (missed === null) return null;
   return (
-    <p role="alert" className="mb-3 rounded-lg border border-signal/40 bg-signal/[0.06] px-3 py-2 text-[11.5px] leading-snug text-chrome">
+    <p role="alert" className="mb-3 rounded-lg border border-signal/40 bg-signal/[0.06] px-3 py-2 text-[12px] leading-snug text-chrome">
       Your launch is live, but your ${fmtUsdc(missed)} first buy didn&apos;t go through. Buy it below before the opening ends. Nothing was spent.
     </p>
   );
@@ -1578,7 +1578,7 @@ function OpensIn({
         <span className="text-[13px] text-chrome">Opens in</span>
         <span className="font-mono text-[15px] text-signal">{formatRemaining(Math.max(0, at - now))}</span>
       </p>
-      <p className="mt-1.5 text-[11.5px] leading-snug text-dim">
+      <p className="mt-1.5 text-[12px] leading-snug text-dim">
         {queuedUsd > BigInt(0)
           ? "Nothing else to do: your buy goes in when it opens, at the same price as everyone."
           : "Buy now from your CRUX Account and you get in at the opening price, the same as everyone. No wallet needed."}
@@ -1590,7 +1590,7 @@ function OpensIn({
 /** The buy box's warning on a launch whose creator chose an instant unlock (no vesting). */
 function UnlockedWarning() {
   return (
-    <p role="note" className="mb-3 rounded-lg border border-down/40 bg-down/[0.06] px-3 py-2 text-[11.5px] leading-snug text-down">
+    <p role="note" className="mb-3 rounded-lg border border-down/40 bg-down/[0.06] px-3 py-2 text-[12px] leading-snug text-down">
       ⚠️ The creator can sell right away: their 10% of the tokens and 49% of the money raised are not locked up. Most launches
       lock these for 30 days.
     </p>
@@ -1626,7 +1626,7 @@ function ReleasedBuysAtOpen({ token }: { token: Address }) {
       <div className="mt-2">
         <QueuedAtOpen orders={mine} onCancel={(o) => void cancel(o)} />
       </div>
-      {error && <p className="mt-1.5 text-[11.5px] text-down">{error}</p>}
+      {error && <p className="mt-1.5 text-[12px] text-down">{error}</p>}
     </div>
   );
 }

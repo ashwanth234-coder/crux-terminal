@@ -32,10 +32,10 @@ function TodayPill() {
   return (
     <Link
       href="/portfolio"
-      className={`hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-[4px] border px-2.5 text-[11px] transition-colors duration-150 hover:border-chrome/40 lg:inline-flex ${tone}`}
+      className={`hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[12px] transition-colors duration-150 hover:border-chrome/40 lg:inline-flex ${tone}`}
       title={`Today: ${t.count} trade${t.count === 1 ? "" : "s"} closed, ${money} in all. Open your portfolio for each one.`}
     >
-      <span className="font-sans text-[10px] uppercase tracking-[0.14em] opacity-80">Today</span>
+      <span className="font-sans text-[12px] opacity-80">Today</span>
       <span className="font-mono font-medium">{money}</span>
     </Link>
   );
@@ -57,12 +57,12 @@ export function AccountButton({ today = false }: { /** The "Today" score pill: o
   // The public name and avatar the login picked (the first-login dialog asks once).
   const { profile } = useProfile();
   const hydrated = useSyncExternalStore(noopSubscribe, () => true, () => false);
-  const base = "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-[4px] border px-3 text-[11px] font-medium transition-colors duration-200";
+  const base = "inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full border px-3 text-[12px] font-medium transition-colors duration-200";
 
   if (!hydrated || !a.ready) return <span className={`${base} border-line text-dim`}>Account</span>;
   if (!a.loggedIn) {
     return (
-      <button type="button" onClick={a.login} className={`${base} border-signal bg-signal font-semibold uppercase tracking-[0.16em] text-on-signal hover:border-signal-lift hover:bg-signal-lift`} title="Log in with email or Google">
+      <button type="button" onClick={a.login} className={`${base} border-signal bg-signal font-semibold text-on-signal hover:border-signal-lift hover:bg-signal-lift`} title="Log in with email or Google">
         Log in
       </button>
     );
@@ -79,7 +79,7 @@ export function AccountButton({ today = false }: { /** The "Today" score pill: o
       {today && <TodayPill />}
       <Link
         href="/account"
-        className={`${base} border-line-2 font-mono text-chrome hover:border-chrome/50`}
+        className={`${base} border-transparent bg-panel-2 text-chrome hover:bg-raise`}
         title={
           moving.kind === "moving"
             ? `Moving $${fmtUsdc(moving.usdc)} from Solana into your account…`
@@ -94,23 +94,23 @@ export function AccountButton({ today = false }: { /** The "Today" score pill: o
           // Off on phone widths, where the header is already full.
           <span className="hidden items-center gap-1.5 font-sans sm:inline-flex" title={profile.name ? `@${profile.name}` : undefined}>
             <ProfilePic avatar={profile.avatar} photo={profile.photo} size={20} />
-            {profile.name && <span className="hidden max-w-[120px] truncate text-[11.5px] normal-case tracking-normal text-chrome min-[1800px]:inline">@{profile.name}</span>}
+            {profile.name && <span className="hidden max-w-[120px] truncate text-[12px] normal-case tracking-normal text-chrome min-[1800px]:inline">@{profile.name}</span>}
           </span>
         )}
         <span className={`h-1.5 w-1.5 rounded-full ${moving.kind === "moving" ? "animate-pulse bg-signal" : protectedNow ? "bg-up" : "bg-down"}`} aria-hidden="true" />
         {/* Says what it opens: the CRUX Account page (balance, deposit, withdraw, holdings, creator rewards). */}
-        <span className="hidden font-sans uppercase tracking-[0.14em] text-dim min-[1800px]:inline">Account</span>
+        <span className="hidden font-sans text-dim min-[1800px]:inline">Account</span>
         {/* The balance shows whether or not the Savings Vault's read came back (founder 2026-12-05: it read "Account"). */}
         {one.testnet && a.usdc === null ? (
           "Account"
         ) : one.testnet && a.usdc !== null ? (
           <>
             ${fmtUsdc(a.usdc)}
-            <span className="font-sans text-[10px] uppercase tracking-[0.12em] text-dim">test</span>
+            <span className="font-sans text-[12px] text-dim">test</span>
             {one.solana !== null && one.solana > BigInt(0) && (
               <>
                 <span className="text-dim">·</span>${fmtUsdc(one.solana)}
-                <span className="font-sans text-[10px] uppercase tracking-[0.12em] text-up">real</span>
+                <span className="font-sans text-[12px] text-up">real</span>
               </>
             )}
           </>
@@ -119,12 +119,12 @@ export function AccountButton({ today = false }: { /** The "Today" score pill: o
           <>
             {one.total !== null ? `$${fmtUsdc(one.total)}` : "…"}
             {/* Coins sent that aren't cash (SOL, ETH, BNB): said, never a silent $0. */}
-            {otherUsd > 0 && <span className="text-[10.5px] text-signal">+${otherUsd.toFixed(2)} {one.other.length === 1 ? one.other[0].symbol : "coins"}</span>}
+            {otherUsd > 0 && <span className="text-[12px] text-signal">+${otherUsd.toFixed(2)} {one.other.length === 1 ? one.other[0].symbol : "coins"}</span>}
             {/* Money in the Savings Vault: shown beside the cash, never a bare $0 (a user's $4.98 sat there, 2026-12-02). */}
             {sweep.kind === "moving" ? (
-              <span className="animate-pulse text-[10.5px] text-signal">+${fmtUsdc(sweep.usdc)} moving in</span>
+              <span className="animate-pulse text-[12px] text-signal">+${fmtUsdc(sweep.usdc)} moving in</span>
             ) : (
-              a.usdc !== null && a.usdc > BigInt(0) && <span className="text-[10.5px] text-dim">+${fmtUsdc(a.usdc)} vault</span>
+              a.usdc !== null && a.usdc > BigInt(0) && <span className="text-[12px] text-dim">+${fmtUsdc(a.usdc)} vault</span>
             )}
           </>
         )}

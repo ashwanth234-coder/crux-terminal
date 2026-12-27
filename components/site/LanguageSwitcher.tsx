@@ -17,7 +17,7 @@ export function LanguageSwitcher({ className = "", compact = false }: { classNam
         <select
           value={lang}
           onChange={(e) => isLang(e.target.value) && setLang(e.target.value)}
-          className="h-9 cursor-pointer appearance-none rounded-[4px] border border-line-2 bg-transparent pl-2.5 pr-6 font-mono text-[10.5px] text-chrome transition-colors hover:border-chrome/50"
+          className="h-9 cursor-pointer appearance-none rounded-lg border border-line-2 bg-transparent pl-2.5 pr-6 font-mono text-[12px] text-chrome transition-colors hover:border-chrome/50"
         >
           {LANGS.map((l) => (
             <option key={l.code} value={l.code} lang={l.code} className="bg-void text-chrome">
@@ -32,7 +32,7 @@ export function LanguageSwitcher({ className = "", compact = false }: { classNam
     );
   }
   return (
-    <div role="radiogroup" aria-label={t("lang.label")} className={`shrink-0 items-center gap-0.5 whitespace-nowrap font-mono text-[10.5px] ${className}`}>
+    <div role="radiogroup" aria-label={t("lang.label")} className={`shrink-0 items-center gap-0.5 whitespace-nowrap font-mono text-[12px] ${className}`}>
       {LANGS.map((l, i) => (
         <span key={l.code} className="inline-flex items-center">
           {i > 0 && (
@@ -46,7 +46,7 @@ export function LanguageSwitcher({ className = "", compact = false }: { classNam
             aria-checked={lang === l.code}
             lang={l.code}
             onClick={() => setLang(l.code)}
-            className={`whitespace-nowrap rounded-[3px] px-1 py-0.5 transition-colors ${lang === l.code ? "text-signal" : "text-muted hover:text-chrome"}`}
+            className={`whitespace-nowrap rounded-md px-1 py-0.5 transition-colors ${lang === l.code ? "text-signal" : "text-muted hover:text-chrome"}`}
           >
             {l.label}
           </button>

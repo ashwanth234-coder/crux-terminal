@@ -55,14 +55,14 @@ function pctText(p: number) {
 function Stat({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap" title={hint}>
-      <span className="text-[10.5px] uppercase tracking-[0.14em] text-dim">{label}</span>
+      <span className="text-[12px] text-dim">{label}</span>
       <span className="font-mono text-[13px] text-chrome">{children}</span>
     </span>
   );
 }
 
 function IconButton({ label, onClick, href, pressed, children }: { label: string; onClick?: () => void; href?: string; pressed?: boolean; children: ReactNode }) {
-  const cls = `grid h-8 w-8 shrink-0 place-items-center rounded-[4px] border transition-colors ${
+  const cls = `grid h-8 w-8 shrink-0 place-items-center rounded-lg border transition-colors ${
     pressed ? "border-signal/60 text-signal" : "border-line-2 text-muted hover:border-chrome/50 hover:text-chrome"
   }`;
   return href ? (
@@ -266,14 +266,14 @@ export function TokenBar({
               onClick={() => void copyCa()}
               aria-label={copied ? "Contract address copied" : "Copy contract address"}
               title={copied ? "Copied" : `Copy contract address ${auction.token}`}
-              className="grid h-6 w-6 place-items-center rounded-[3px] text-muted transition-colors hover:text-chrome"
+              className="grid h-6 w-6 place-items-center rounded-md text-muted transition-colors hover:text-chrome"
             >
               {copied ? Icon.check : Icon.copy}
             </button>
-            <span className="whitespace-nowrap rounded-[3px] border border-line px-1.5 py-[3px] font-mono text-[9.5px] uppercase leading-none tracking-[0.16em] text-muted">
+            <span className="whitespace-nowrap rounded-md border border-line px-1.5 py-[3px] font-mono text-[12px] leading-none text-muted">
               {t("stat.pair")}
             </span>
-            <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border px-1.5 py-[3px] font-mono text-[9.5px] uppercase leading-none tracking-[0.16em] ${status.tone}`}>
+            <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-1.5 py-[3px] font-mono text-[12px] leading-none ${status.tone}`}>
               <span className={`h-[5px] w-[5px] rounded-full ${status.dot}`} aria-hidden="true" />
               {phaseLabel(t, status.label)}
             </span>
@@ -282,7 +282,7 @@ export function TokenBar({
             {viewers !== null && (
               <span
                 title="Tabs open on this token right now (each checks in every 20 seconds)"
-                className="inline-flex shrink-0 items-center gap-1 rounded-[3px] border border-line px-1.5 py-[3px] font-mono text-[10.5px] leading-none text-muted"
+                className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-1.5 py-[3px] font-mono text-[12px] leading-none text-muted"
               >
                 <span className="text-signal">{Icon.eye}</span>
                 {viewers.toLocaleString("en-US")}
@@ -290,16 +290,16 @@ export function TokenBar({
               </span>
             )}
           </div>
-          {name && <p className="mt-1 text-[12px] uppercase tracking-[0.12em] text-muted lg:hidden">{name}</p>}
+          {name && <p className="mt-1 text-[12px] text-muted lg:hidden">{name}</p>}
 
           {/* Price */}
           <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 lg:mt-0">
-            <span className="text-[10.5px] uppercase tracking-[0.14em] text-dim">{priceLabel}</span>
+            <span className="text-[12px] text-dim">{priceLabel}</span>
             <span className="font-mono text-[22px] leading-none text-bright">{price}</span>
             {change24h !== null && (
               <span
                 title="Last trade versus the last trade 24 hours ago (the clearing price if the pool is younger)"
-                className={`whitespace-nowrap rounded-[3px] border px-1.5 py-0.5 font-mono text-[12px] ${
+                className={`whitespace-nowrap rounded-md border px-1.5 py-0.5 font-mono text-[12px] ${
                   change24h > 0.005 ? "border-up/40 text-up" : change24h < -0.005 ? "border-down/40 text-down" : "border-line text-muted"
                 }`}
               >
@@ -367,7 +367,7 @@ export function TokenBar({
               {changes.map((c) => {
                 const tone = c.pct === null || Math.abs(c.pct) < 0.005 ? "text-muted" : c.pct > 0 ? "text-up" : "text-down";
                 return (
-                  <li key={c.label} className="flex items-baseline gap-1.5 rounded-[3px] border border-line px-1.5 py-1 font-mono text-[10.5px] leading-none">
+                  <li key={c.label} className="flex items-baseline gap-1.5 rounded-md border border-line px-1.5 py-1 font-mono text-[12px] leading-none">
                     <span className="text-dim">{c.label}</span>
                     <span className={tone}>{c.pct === null ? "—" : pctText(c.pct)}</span>
                   </li>
@@ -385,7 +385,7 @@ export function TokenBar({
           <button
             type="button"
             onClick={() => setInfo(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-[4px] border border-line-2 px-2.5 text-[11.5px] uppercase tracking-[0.12em] text-muted transition-colors hover:border-chrome/50 hover:text-chrome"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-2 px-2.5 text-[12px] text-muted transition-colors hover:border-chrome/50 hover:text-chrome"
           >
             {Icon.info} Token info
           </button>

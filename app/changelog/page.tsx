@@ -29,12 +29,12 @@ export default function ChangelogPage() {
       <ol className="border-t border-line">
         {CHANGELOG.map((e) => (
           <li key={e.date + e.title} id={e.date} className="grid gap-3 border-b border-line py-8 sm:grid-cols-[12rem_1fr] sm:gap-8">
-            <time dateTime={e.date} className="font-mono text-[12.5px] text-dim sm:pt-1">
+            <time dateTime={e.date} className="font-mono text-[13px] text-dim sm:pt-1">
               {day(e.date)}
             </time>
             <article>
               <h2 className="text-[18px] font-medium text-bright">{e.title}</h2>
-              <ul className="mt-3 max-w-[46rem] list-disc space-y-2 pl-5 text-[14.5px] leading-relaxed text-chrome/75">
+              <ul className="mt-3 max-w-[46rem] list-disc space-y-2 pl-5 text-[15px] leading-relaxed text-chrome/75">
                 {e.items.map((it) => (
                   <li key={it}>{it}</li>
                 ))}

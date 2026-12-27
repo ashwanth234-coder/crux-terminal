@@ -109,12 +109,12 @@ export function LaunchesFeed() {
                   type="button"
                   aria-pressed={filter === f.id}
                   onClick={() => setFilter(f.id)}
-                  className={`inline-flex h-9 items-center gap-2 rounded-[4px] border px-4 text-[12.5px] transition-colors ${
+                  className={`inline-flex h-9 items-center gap-2 rounded-lg border px-4 text-[13px] transition-colors ${
                     filter === f.id ? "border-signal/70 text-chrome" : "border-line text-muted hover:border-line-2 hover:text-chrome"
                   }`}
                 >
                   {f.label}
-                  <span className="font-mono text-[11px] tabular-nums text-dim">{counts[f.id]}</span>
+                  <span className="font-mono text-[12px] tabular-nums text-dim">{counts[f.id]}</span>
                 </button>
               ))}
             </div>
@@ -126,7 +126,7 @@ export function LaunchesFeed() {
                 id={`${uid}-sort`}
                 value={sort}
                 onChange={(e) => setSort(e.target.value as Sort)}
-                className="h-9 rounded-[4px] border border-line bg-void px-3 text-[12.5px] text-chrome outline-none focus-visible:border-chrome/60"
+                className="h-9 rounded-lg border border-line bg-void px-3 text-[13px] text-chrome outline-none focus-visible:border-chrome/60"
               >
                 {SORTS.map((s) => (
                   <option key={s.id} value={s.id}>

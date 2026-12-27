@@ -42,7 +42,7 @@ function useOwnership(network: ChartNetwork, token: string) {
  * how much snipers grabbed in the first seconds, whether wallets look bundled, and whether the pool money is locked.
  * Amber when it's worth a second look; "—" when it isn't known (never guessed).
  */
-export function SafetyStrip({ network, token, trades, startedAt, supply }: { network: ChartNetwork; token: string; trades: readonly CoinTrade[]; startedAt?: number; supply: number }) {
+export function SafetyStrip({ network, token, trades, startedAt, supply, card = false }: { network: ChartNetwork; token: string; trades: readonly CoinTrade[]; startedAt?: number; supply: number; /** Phones: one check per line on a card. */ card?: boolean }) {
   const holders = useHolders(CHECK[network], token);
   const own = useOwnership(network, token);
   const creator = useCoinCreator(network, token);
@@ -86,8 +86,9 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
   const p = (v: number) => `${v >= 10 ? v.toFixed(0) : v.toFixed(1)}%`;
   const liq = s.liquidity;
   return (
-    <div className="border-b border-line">
-    <dl aria-label="Who holds this coin" className="flex flex-wrap gap-x-5 gap-y-1 px-4 py-2 font-mono text-[12.5px] sm:px-5">
+    <div className={card ? "overflow-hidden rounded-2xl bg-panel" : ""}>
+    {card && <h2 className="px-4 pt-4 text-[17px] font-medium text-chrome">Before you buy</h2>}
+    <dl aria-label="Who holds this coin" className={card ? "px-4 py-2 [&>div]:justify-between [&>div]:py-2 [&_dd]:text-[15px] [&_dd]:font-medium [&_dt]:text-[15px]" : "flex flex-wrap gap-x-5 gap-y-1 px-4 pb-3 text-[13px] sm:px-5"}>
       <Item label="Top 10 hold" title="How much the 10 biggest wallets hold (pools left out)" value={s.top10 !== undefined ? p(s.top10) : "—"} risky={(s.top10 ?? 0) >= RISKY.top10} />
       {sold ? (
         <Item label="Creator holds" title="The creator bought at launch and has sold it all" value="sold out" risky danger />
@@ -122,14 +123,14 @@ export function SafetyStrip({ network, token, trades, startedAt, supply }: { net
       />
     </dl>
     {insider && (
-      <p role="alert" className={`flex items-baseline gap-2 border-t px-4 py-1.5 text-[12.5px] sm:px-5 ${insider.danger ? "border-down/20 bg-down/[0.06] text-down" : "border-gold/20 bg-gold/[0.06] text-gold"}`}>
-        <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.08em]">Insider buying</span>
+      <p role="alert" className={`flex items-baseline gap-2 border-t px-4 py-1.5 text-[13px] sm:px-5 ${insider.danger ? "border-down/20 bg-down/[0.06] text-down" : "border-gold/20 bg-gold/[0.06] text-gold"}`}>
+        <span className="shrink-0 text-[12px] font-semibold">Insider buying</span>
         <span className="opacity-90">{insider.text}</span>
       </p>
     )}
     {rug.length > 0 && (
-      <p role="alert" className="flex items-baseline gap-2 border-t border-down/20 bg-down/[0.06] px-4 py-1.5 text-[12.5px] text-down sm:px-5">
-        <span className="shrink-0 font-semibold uppercase tracking-[0.08em] text-[11px]">Rug signs</span>
+      <p role="alert" className="flex items-baseline gap-2 border-t border-down/20 bg-down/[0.06] px-4 py-1.5 text-[13px] text-down sm:px-5">
+        <span className="shrink-0 font-semibold text-[12px]">Rug signs</span>
         <span className="text-down/90">{rug.join(" · ")}</span>
       </p>
     )}

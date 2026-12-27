@@ -76,7 +76,7 @@ function Trigger({
                 setText(null);
               }}
               title={mcap ? "Enter a price instead" : "Enter a market cap instead"}
-              className="rounded-[3px] px-1 font-mono text-[11px] text-dim hover:text-chrome"
+              className="rounded-md px-1 font-mono text-[12px] text-dim hover:text-chrome"
             >
               ⇆ {mcap ? "MCap" : "Price"}
             </button>
@@ -98,7 +98,7 @@ function Trigger({
                 if (n > 0 && price > 0) setPct(Math.round(((mcap ? n / supply : n) / price - 1) * 10_000) / 100);
               }}
               onBlur={() => setText(null)}
-              className="w-32 rounded-[4px] border border-line-2 bg-transparent px-1.5 py-0.5 text-right outline-none focus:border-chrome/60"
+              className="w-32 rounded-lg border border-line-2 bg-transparent px-1.5 py-0.5 text-right outline-none focus:border-chrome/60"
             />
           </span>
         )}
@@ -117,7 +117,7 @@ function Trigger({
           }}
           className="h-1 flex-1 accent-[var(--color-signal)]"
         />
-        <span className="flex w-20 items-center rounded-[4px] border border-line-2 px-1.5 focus-within:border-chrome/60">
+        <span className="flex w-20 items-center rounded-lg border border-line-2 px-1.5 focus-within:border-chrome/60">
           <input
             inputMode="decimal"
             aria-label={`${label}, percent from now`}
@@ -129,11 +129,11 @@ function Trigger({
             }}
             className="w-full bg-transparent text-right font-mono text-[12px] text-chrome outline-none"
           />
-          <span className="text-[11px] text-dim">%</span>
+          <span className="text-[12px] text-dim">%</span>
         </span>
       </div>
       {!trailing && (
-        <p className="mt-1 text-[10.5px] text-dim">
+        <p className="mt-1 text-[12px] text-dim">
           {mcap ? `Price ${fmtTokenPrice(target)}` : `MCap ${usdCompact.format(target * supply)}`} · {pctText(pct)} from now
         </p>
       )}
@@ -296,7 +296,7 @@ export function StandingOrderForm({
               onChange={(e) => setUsdc(e.target.value.replace(/[^0-9.]/g, ""))}
               className="w-28 bg-transparent text-right font-mono text-[15px] text-chrome outline-none placeholder:text-dim"
             />
-            <span className="text-[11px] text-dim">USDC</span>
+            <span className="text-[12px] text-dim">USDC</span>
           </div>
           <div className="flex items-center gap-1.5">
             {settings.buyPresets.map((v) => (
@@ -304,7 +304,7 @@ export function StandingOrderForm({
                 key={v}
                 type="button"
                 onClick={() => setUsdc(String(v))}
-                className="h-7 flex-1 rounded-[4px] border border-line-2 font-mono text-[11.5px] text-muted hover:border-chrome/60 hover:text-chrome"
+                className="h-7 flex-1 rounded-lg border border-line-2 font-mono text-[12px] text-muted hover:border-chrome/60 hover:text-chrome"
               >
                 ${v}
               </button>
@@ -316,7 +316,7 @@ export function StandingOrderForm({
         <>
           <div className="flex items-center gap-2 rounded-lg border border-line bg-void/60 px-3 py-2">
             <span className="text-[12px] text-muted">Percentage</span>
-            <span className="ml-auto font-mono text-[11px] text-dim">{tokenBalance !== null ? `${fmtTokens(amountIn)} ${symbol}` : "…"}</span>
+            <span className="ml-auto font-mono text-[12px] text-dim">{tokenBalance !== null ? `${fmtTokens(amountIn)} ${symbol}` : "…"}</span>
             <input
               inputMode="decimal"
               aria-label="Share of your bag"
@@ -324,7 +324,7 @@ export function StandingOrderForm({
               onChange={(e) => setShare(Math.min(100, Math.max(0, Number(e.target.value.replace(/[^0-9.]/g, "")) || 0)))}
               className="w-12 bg-transparent text-right font-mono text-[15px] text-chrome outline-none"
             />
-            <span className="text-[11px] text-dim">%</span>
+            <span className="text-[12px] text-dim">%</span>
           </div>
           <div className="flex items-center gap-1.5">
             {[25, 50, 75, 100].map((p) => (
@@ -332,7 +332,7 @@ export function StandingOrderForm({
                 key={p}
                 type="button"
                 onClick={() => setShare(p)}
-                className={`h-7 flex-1 rounded-[4px] border font-mono text-[11.5px] ${share === p ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
+                className={`h-7 flex-1 rounded-lg border font-mono text-[12px] ${share === p ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
               >
                 {p}%
               </button>
@@ -342,7 +342,7 @@ export function StandingOrderForm({
         </>
       )}
 
-      <div className="flex items-center justify-between text-[11px] text-dim">
+      <div className="flex items-center justify-between text-[12px] text-dim">
         <span title="How far under the trigger it may fill when the price moves fast (its own setting, apart from trades)">Slippage</span>
         <span className="flex gap-1">
           {STANDING_SLIPPAGES.map((bps) => (
@@ -350,14 +350,14 @@ export function StandingOrderForm({
               key={bps}
               type="button"
               onClick={() => saveTradeSettings({ ...settings, standingSlippageBps: bps })}
-              className={`h-6 rounded-[4px] border px-2 font-mono ${settings.standingSlippageBps === bps ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
+              className={`h-6 rounded-lg border px-2 font-mono ${settings.standingSlippageBps === bps ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
             >
               {bps / 100}%
             </button>
           ))}
         </span>
       </div>
-      <div className="flex items-center justify-between text-[11px] text-dim">
+      <div className="flex items-center justify-between text-[12px] text-dim">
         <span>Valid for</span>
         <span className="flex gap-1">
           {LIFETIMES.map((l) => (
@@ -365,7 +365,7 @@ export function StandingOrderForm({
               key={l.seconds}
               type="button"
               onClick={() => setLifetime(l.seconds)}
-              className={`rounded-[3px] border px-1.5 py-0.5 ${lifetime === l.seconds ? "border-chrome/60 text-chrome" : "border-line text-dim hover:text-chrome"}`}
+              className={`rounded-md border px-1.5 py-0.5 ${lifetime === l.seconds ? "border-chrome/60 text-chrome" : "border-line text-dim hover:text-chrome"}`}
             >
               {l.label}
             </button>
@@ -374,7 +374,7 @@ export function StandingOrderForm({
       </div>
 
       {price && amountIn > BigInt(0) && (
-        <dl className="divide-y divide-line rounded-lg border border-line text-[11.5px]">
+        <dl className="divide-y divide-line rounded-lg border border-line text-[12px]">
           {kinds.map((k, i) => (
             <div key={k} className="flex items-baseline justify-between gap-3 px-3 py-1.5">
               <dt className="text-muted">
@@ -385,7 +385,7 @@ export function StandingOrderForm({
               </dd>
             </div>
           ))}
-          <p className="px-3 py-1.5 text-[10.5px] leading-snug text-dim">
+          <p className="px-3 py-1.5 text-[12px] leading-snug text-dim">
             The minimum is the trigger price less the 0.6% pool fee and spread and your {(settings.standingSlippageBps / 100).toFixed(0)}% order slippage. If the price gaps past it, the
             order refunds to your account instead of filling worse.
             {side === "sell" && kinds.some((k) => k === "stopLoss" || k === "trailing") && " The keeper decides when a stop sells; it can never sell under the minimum."}
@@ -407,23 +407,23 @@ export function StandingOrderForm({
               ? `Too large for this pool (over ${SOLVER_MAX_IMPACT_PCT}% price impact)`
               : side === "buy" ? "Create buy order" : "Create sell order"}
       </button>
-      {msg && <p className={`text-[11.5px] ${msg.tone === "ok" ? "text-up" : "text-down"}`}>{msg.text}</p>}
+      {msg && <p className={`text-[12px] ${msg.tone === "ok" ? "text-up" : "text-down"}`}>{msg.text}</p>}
 
       <div className="mt-1">
-        <p className="text-[11px] uppercase tracking-[0.14em] text-dim">Standing orders on {symbol}</p>
+        <p className="text-[12px] text-dim">Standing orders on {symbol}</p>
         {orders === null ? (
-          <p className="mt-1 text-[11.5px] text-dim">Loading…</p>
+          <p className="mt-1 text-[12px] text-dim">Loading…</p>
         ) : open.length === 0 ? (
-          <p className="mt-1 text-[11.5px] text-dim">None yet.</p>
+          <p className="mt-1 text-[12px] text-dim">None yet.</p>
         ) : (
           <ul className="mt-1 divide-y divide-line rounded-lg border border-line">
             {open.slice(0, 12).map((o) => (
-              <li key={o.id} className="flex items-center gap-2 px-2.5 py-1.5 text-[11.5px]">
+              <li key={o.id} className="flex items-center gap-2 px-2.5 py-1.5 text-[12px]">
                 <span className={o.side === "buy" ? "text-up" : "text-down"}>{o.atOpen ? "buy at open" : o.kind}</span>
                 <span className="font-mono text-muted">
                   {o.kind === "trailing stop" ? `${(o.trailBps ?? 0) / 100}% trail` : `${o.atOpen ? "up to " : ""}${fmtTokenPrice(o.triggerUsd)}`}
                 </span>
-                <span className={`ml-auto rounded-[3px] border px-1 font-mono text-[9.5px] uppercase ${o.status === "open" ? "border-signal/50 text-signal" : "border-line text-dim"}`} title={o.note ?? undefined}>
+                <span className={`ml-auto rounded-md border px-1 font-mono text-[12px] ${o.status === "open" ? "border-signal/50 text-signal" : "border-line text-dim"}`} title={o.note ?? undefined}>
                   {o.status}
                 </span>
                 {o.status === "open" && (

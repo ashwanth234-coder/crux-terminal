@@ -26,7 +26,7 @@ export function Tool({
       aria-label={label}
       aria-pressed={active}
       title={label}
-      className={`grid h-7 min-w-7 shrink-0 place-items-center rounded-[3px] px-1.5 font-mono text-[11px] transition-colors disabled:opacity-30 ${
+      className={`grid h-7 min-w-7 shrink-0 place-items-center rounded-md px-1.5 font-mono text-[11px] transition-colors disabled:opacity-30 ${
         active ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-dim hover:text-chrome"
       } ${className}`}
     >
@@ -87,7 +87,7 @@ export function Popover({
       {open && (
         <div
           ref={place}
-          className={`fixed z-50 ${width} max-w-[calc(100vw-16px)] overflow-y-auto rounded-[5px] border border-line-2 bg-panel-2 p-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]`}
+          className={`fixed z-50 ${width} max-w-[calc(100vw-16px)] overflow-y-auto rounded-lg border border-line-2 bg-panel-2 p-1 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]`}
         >
           {children(() => setOpen(false))}
         </div>
@@ -104,7 +104,7 @@ export function MenuItem({ onClick, children, hint, checked, danger }: { onClick
       role={checked === undefined ? "menuitem" : "menuitemcheckbox"}
       aria-checked={checked}
       onClick={onClick}
-      className={`flex w-full items-center justify-between gap-3 rounded-[3px] px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-tint/[0.05] ${danger ? "text-down" : "text-chrome/85"}`}
+      className={`flex w-full items-center justify-between gap-3 rounded-md px-2 py-1.5 text-left text-[12px] transition-colors hover:bg-tint/[0.05] ${danger ? "text-down" : "text-chrome/85"}`}
     >
       <span className="flex min-w-0 items-center gap-2">{children}</span>
       {hint && <span className="shrink-0 font-mono text-[10.5px] text-dim">{hint}</span>}

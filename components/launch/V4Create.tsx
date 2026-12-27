@@ -199,12 +199,12 @@ export function V4Create() {
 
   const field = "launch-field mt-1 w-full rounded-lg border border-line-2 bg-transparent px-3 py-2 text-[14px] text-chrome outline-none focus:border-chrome/50";
   // A picked option glows gold, like a chip placed on the table.
-  const chip = (on: boolean) => `chip-3d ${on ? "chip-3d-on" : ""} h-9 rounded-lg border px-3 text-[12.5px] transition-colors ${on ? "border-gold/70 bg-gold/10 text-bright shadow-[0_0_14px_-6px_var(--gold)]" : "border-line-2 text-muted hover:border-gold/40"}`;
+  const chip = (on: boolean) => `chip-3d ${on ? "chip-3d-on" : ""} h-9 rounded-lg border px-3 text-[13px] transition-colors ${on ? "border-gold/70 bg-gold/10 text-bright shadow-[0_0_14px_-6px_var(--gold)]" : "border-line-2 text-muted hover:border-gold/40"}`;
   // The form's three parts, each a panel with a numbered heading.
   const panel = "launch-panel relative space-y-4 overflow-hidden rounded-xl border border-line-2 p-4 md:p-5";
   const part = (n: string, title: string) => (
-    <p className="relative flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-gold">
-      <span className="grid h-5 w-5 place-items-center rounded-full border border-gold/50 text-[10px]">{n}</span>
+    <p className="relative flex items-center gap-2 font-mono text-[12px] text-gold">
+      <span className="grid h-5 w-5 place-items-center rounded-full border border-gold/50 text-[12px]">{n}</span>
       {title}
     </p>
   );
@@ -234,11 +234,11 @@ export function V4Create() {
             </label>
             <label className="block text-muted">
               Ticker
-              <input value={symbol} onChange={(e) => setSymbol(fitBytes(e.target.value.replace(/[^A-Za-z0-9]/g, ""), TICKER_MAX_BYTES))} className={`${field} font-mono uppercase`} />
+              <input value={symbol} onChange={(e) => setSymbol(fitBytes(e.target.value.replace(/[^A-Za-z0-9]/g, ""), TICKER_MAX_BYTES))} className={`${field} font-mono`} />
             </label>
             </div>
             {reserved && (
-              <p role="alert" className="text-[12.5px] text-down">
+              <p role="alert" className="text-[13px] text-down">
                 {RESERVED_TEXT}
               </p>
             )}
@@ -249,7 +249,7 @@ export function V4Create() {
             <div className="text-muted">
               Image <span className="text-dim">(optional)</span>
               <div className="mt-1 flex items-center gap-3">
-                <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-line-2 text-[10px] text-dim">
+                <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-dashed border-line-2 text-[12px] text-dim">
                   {/^https:\/\//.test(image) ? (
                     // eslint-disable-next-line @next/next/no-img-element -- the creator's own picture, any host
                     <img src={image} alt="" className="h-full w-full object-cover" />
@@ -257,7 +257,7 @@ export function V4Create() {
                     "None"
                   )}
                 </span>
-                <label className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line-2 px-3 text-[12.5px] text-chrome transition-colors hover:border-chrome/50 has-[:disabled]:opacity-50">
+                <label className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line-2 px-3 text-[13px] text-chrome transition-colors hover:border-chrome/50 has-[:disabled]:opacity-50">
                   {uploading ? "Uploading…" : image ? "Change picture" : "Upload picture"}
                   <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploading} onChange={(e) => (void upload(e.target.files?.[0]), (e.target.value = ""))} className="sr-only" />
                 </label>
@@ -371,9 +371,9 @@ export function V4Create() {
               <button type="button" disabled={!ready || busy !== null} onClick={() => void launch()} className="launch-go relative h-12 w-full overflow-hidden rounded-xl text-[15px] font-semibold text-[#160b00] transition disabled:cursor-not-allowed disabled:opacity-50">
                 {busy ?? (crux.loggedIn ? "Launch" : "Log in to launch")}
               </button>
-              {error && <p className="text-[12.5px] text-down">{error}</p>}
+              {error && <p className="text-[13px] text-down">{error}</p>}
               {pending && (
-                <p role="status" className="text-[12.5px] text-muted">
+                <p role="status" className="text-[13px] text-muted">
                   Your launch was sent and is still landing on Base.{" "}
                   {pending.link && (
                     <a href={pending.link} target="_blank" rel="noreferrer" className="underline decoration-line-2 hover:text-chrome">

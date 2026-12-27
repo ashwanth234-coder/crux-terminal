@@ -43,7 +43,7 @@ export function TokenList() {
       <main className="mx-auto max-w-[1100px] px-4 pb-16 pt-24 sm:px-8">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
-            <h1 className="page-title">Discover</h1>
+            <h1 className="page-title">Markets</h1>
             <p className="mt-1 text-[13px] text-muted">{blurb}</p>
           </div>
           <Link href={LAUNCH_HREF} className={buttonClass("primary", "sm", "rounded-lg")}>
@@ -105,7 +105,7 @@ export function TokenTable({ limit = 100 }: { limit?: number }) {
           <div className="mt-6 overflow-x-auto rounded-xl border border-line">
             <table className="w-full min-w-[640px] border-collapse">
               <thead>
-                <tr className="border-b border-line text-left text-[11px] text-dim">
+                <tr className="border-b border-line text-left text-[12px] text-dim">
                   <th className="px-4 py-2.5 font-normal">Token</th>
                   <th className="px-4 py-2.5 font-normal">Where</th>
                   <th className="px-4 py-2.5 text-right font-normal">Market cap</th>
@@ -140,16 +140,16 @@ function V4Row({ c }: { c: V4CoinRow }) {
             <span className="flex items-center gap-1.5 text-chrome">
               ${c.symbol} <NotOfficial symbol={c.symbol} name={c.name} />
             </span>
-            <span className="block truncate text-[11.5px] text-dim">{c.name}</span>
+            <span className="block truncate text-[12px] text-dim">{c.name}</span>
           </span>
         </Link>
       </td>
       <td className="px-4 py-3">
-        <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-up">{c.quote === "USDC" ? "Uniswap · Dollars" : "Uniswap · ETH"}</span>
+        <span className="font-mono text-[12px] text-up">{c.quote === "USDC" ? "Uniswap · Dollars" : "Uniswap · ETH"}</span>
       </td>
       <td className="px-4 py-3 text-right font-mono text-chrome">
         {c.mcap !== null ? usdCompact.format(c.mcap) : "…"}
-        {c.change24h !== null && <span className={`ml-1.5 text-[11px] ${c.change24h >= 0 ? "text-up" : "text-down"}`}>{`${c.change24h >= 0 ? "+" : ""}${c.change24h.toFixed(0)}%`}</span>}
+        {c.change24h !== null && <span className={`ml-1.5 text-[12px] ${c.change24h >= 0 ? "text-up" : "text-down"}`}>{`${c.change24h >= 0 ? "+" : ""}${c.change24h.toFixed(0)}%`}</span>}
       </td>
       <td className="px-4 py-3 text-right font-mono text-muted">{c.liquidity !== null ? `${usdCompact.format(c.liquidity)} liq` : "…"}</td>
       <td className="px-4 py-3 text-right font-mono text-dim">{c.ageSec === null ? "…" : ageText(c.ageSec)}</td>
@@ -205,12 +205,12 @@ function Row({ id, l }: { id: bigint; l: Launch }) {
             <span className="flex items-center gap-1.5 text-chrome">
               ${symbol} <NotOfficial symbol={symbol} name={name} />
             </span>
-            {name && <span className="block truncate text-[11.5px] text-dim">{name}</span>}
+            {name && <span className="block truncate text-[12px] text-dim">{name}</span>}
           </span>
         </Link>
       </td>
       <td className="px-4 py-3">
-        <span className={`font-mono text-[10.5px] uppercase tracking-[0.14em] ${graduated ? "text-up" : opening ? "text-signal" : "text-muted"}`}>{where}</span>
+        <span className={`font-mono text-[12px] ${graduated ? "text-up" : opening ? "text-signal" : "text-muted"}`}>{where}</span>
       </td>
       <td className="px-4 py-3 text-right font-mono text-chrome">{price > 0 && supply > 0 ? usdCompact.format(price * supply) : "…"}</td>
       <td className="px-4 py-3 text-right font-mono text-muted">

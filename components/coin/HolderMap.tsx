@@ -61,8 +61,8 @@ export function HolderMap({ chain, coin, accountUrl }: { chain: CheckChain; coin
   const bundle = useMemo(() => findBundle(holders), [holders]);
   const placed = useMemo(() => packBubbles(holders, new Set(bundle?.wallets ?? [])), [holders, bundle]);
 
-  if (q.isLoading) return <p className="py-6 text-center text-[12.5px] text-dim">Reading the biggest holders…</p>;
-  if (!q.data || holders.length === 0) return <p className="py-6 text-center text-[12.5px] text-dim">{"Couldn't read this coin's holders yet. Try again in a minute."}</p>;
+  if (q.isLoading) return <p className="py-6 text-center text-[13px] text-dim">Reading the biggest holders…</p>;
+  if (!q.data || holders.length === 0) return <p className="py-6 text-center text-[13px] text-dim">{"Couldn't read this coin's holders yet. Try again in a minute."}</p>;
 
   const creator = holders.find((h) => h.kind === "creator");
   const pools = holders.filter((h) => h.kind === "pool").reduce((s, h) => s + h.pct, 0);
@@ -90,7 +90,7 @@ export function HolderMap({ chain, coin, accountUrl }: { chain: CheckChain; coin
       </svg>
       </div>
       <div className="min-h-0 md:w-[320px] md:shrink-0 md:overflow-y-auto md:pr-1">
-      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-muted">
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-muted">
         {(
           [
             ["Pool", COLOR.pool],
@@ -105,7 +105,7 @@ export function HolderMap({ chain, coin, accountUrl }: { chain: CheckChain; coin
           </span>
         ))}
       </div>
-      <ul className="mt-3 space-y-1 text-[12.5px]">
+      <ul className="mt-3 space-y-1 text-[13px]">
         <li className="text-muted">
           {`The top ${holders.length} holders: wallets own ${walletShare(holders).toFixed(1)}% of the supply`}
           {pools > 0 ? `, pools ${pools.toFixed(1)}%` : ""}.
@@ -119,7 +119,7 @@ export function HolderMap({ chain, coin, accountUrl }: { chain: CheckChain; coin
         <li className="text-dim">{"Shows the biggest holders only; wallets linked by who funded them aren't traced yet."}</li>
       </ul>
       <p className="mt-3 text-[12px] font-medium text-muted">Biggest wallets · ★ to save</p>
-      <ol className="mt-1 space-y-0.5 font-mono text-[11.5px]">
+      <ol className="mt-1 space-y-0.5 font-mono text-[12px]">
         {holders
           .filter((h) => h.kind !== "pool")
           .slice(0, 10)

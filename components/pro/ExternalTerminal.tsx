@@ -95,7 +95,7 @@ export function ExternalTerminalRoute({ token }: { token: Address }) {
   if (pool.isLoading || meta.isLoading) {
     return (
       <TerminalShell>
-        <p role="status" className="flex items-center gap-3 px-5 py-10 text-[13.5px] text-muted">
+        <p role="status" className="flex items-center gap-3 px-5 py-10 text-[14px] text-muted">
           <KineticLoader className="text-chrome" /> Finding this token&apos;s Uniswap pool on {NETWORK_NAME}…
         </p>
       </TerminalShell>
@@ -126,7 +126,7 @@ function Missing({ token, title, children }: { token: Address; title: string; ch
     <TerminalShell>
       <div className="max-w-xl px-5 py-12">
         <h1 className="font-display-md text-[24px] text-chrome">{title}</h1>
-        <p className="mt-3 text-[13.5px] leading-relaxed text-muted">{children}</p>
+        <p className="mt-3 text-[14px] leading-relaxed text-muted">{children}</p>
         <p className="mt-4 break-all font-mono text-[12px] text-dim">{token}</p>
         <Link href="/launches" className={buttonClass("outline", "sm", "mt-6")}>
           Browse Crux launches
@@ -186,9 +186,9 @@ function ExternalTerminal({ pool, symbol, name, totalSupply }: { pool: ExternalP
         <div className="flex flex-wrap items-center gap-3">
           <h1 className="font-display-md text-[26px] text-chrome">${symbol}</h1>
           {name && <span className="text-[13px] text-muted">{name}</span>}
-          <span className="rounded-[3px] border border-line-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">{NETWORK_NAME} · {venueLabel(pool)}</span>
+          <span className="rounded-md border border-line-2 px-2 py-0.5 font-mono text-[12px] text-muted">{NETWORK_NAME} · {venueLabel(pool)}</span>
           <span
-            className="rounded-[3px] border border-dashed border-line-2 px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-dim"
+            className="rounded-md border border-dashed border-line-2 px-2 py-0.5 font-mono text-[12px] text-dim"
             title={
               market
                 ? "Not launched on Crux, so no fair auction, vesting or anti-sniper protection applies. It is a Crux market: your Crux account trades it through the Crux solver."
@@ -198,9 +198,9 @@ function ExternalTerminal({ pool, symbol, name, totalSupply }: { pool: ExternalP
             {market ? "Crux market" : "Not a Crux launch"}
           </span>
         </div>
-        <dl className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 font-mono text-[12.5px]">
+        <dl className="mt-3 flex flex-wrap items-baseline gap-x-6 gap-y-2 font-mono text-[13px]">
           <div className="flex items-baseline gap-2">
-            <dt className="text-[10.5px] uppercase tracking-[0.16em] text-dim">Price</dt>
+            <dt className="text-[12px] text-dim">Price</dt>
             <dd className="text-[22px] text-chrome">{p !== null ? fmtTokenPrice(p) : "—"}</dd>
             {change !== null && <dd className={change >= 0 ? "text-up" : "text-down"}>{pct(change)} 24h</dd>}
           </div>
@@ -210,7 +210,7 @@ function ExternalTerminal({ pool, symbol, name, totalSupply }: { pool: ExternalP
           <Stat label="Swaps 24h" value={stats ? String(stats.count) : "—"} />
         </dl>
         {pool.quoteSymbol === "WETH" && (
-          <p className="mt-2 text-[11.5px] text-dim">Priced through WETH at ${pool.quoteUsd.toFixed(2)} per ETH (the {NETWORK_NAME} WETH/USDC pool when this page loaded).</p>
+          <p className="mt-2 text-[12px] text-dim">Priced through WETH at ${pool.quoteUsd.toFixed(2)} per ETH (the {NETWORK_NAME} WETH/USDC pool when this page loaded).</p>
         )}
       </section>
 
@@ -221,7 +221,7 @@ function ExternalTerminal({ pool, symbol, name, totalSupply }: { pool: ExternalP
         <aside aria-label="Swap" className="bg-panel lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto">
           {market && crux.loggedIn && !useWallet ? <AccountMarketPanel market={market} onUseWallet={() => setUseWallet(true)} /> : <SwapPanel pool={pool} symbol={symbol} />}
           {market && crux.loggedIn && useWallet && (
-            <button type="button" onClick={() => setUseWallet(false)} className="mx-4 mb-4 text-[11.5px] text-dim underline decoration-line-2 underline-offset-2 hover:text-chrome">
+            <button type="button" onClick={() => setUseWallet(false)} className="mx-4 mb-4 text-[12px] text-dim underline decoration-line-2 underline-offset-2 hover:text-chrome">
               ← Trade from my Crux account
             </button>
           )}
@@ -237,15 +237,15 @@ function ExternalTerminal({ pool, symbol, name, totalSupply }: { pool: ExternalP
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline gap-2">
-      <dt className="text-[10.5px] uppercase tracking-[0.16em] text-dim">{label}</dt>
+      <dt className="text-[12px] text-dim">{label}</dt>
       <dd className="text-chrome">{value}</dd>
     </div>
   );
 }
 
 function SwapsTape({ trades, now, symbol, decimals, loading }: { trades: PoolTrade[]; now: number | null; symbol: string; decimals: number; loading: boolean }) {
-  if (loading) return <p className="px-3 py-4 text-[12.5px] text-dim">Reading the pool&apos;s swaps…</p>;
-  if (trades.length === 0) return <p className="px-3 py-4 text-[12.5px] text-dim">No swaps in this pool in the last few days.</p>;
+  if (loading) return <p className="px-3 py-4 text-[13px] text-dim">Reading the pool&apos;s swaps…</p>;
+  if (trades.length === 0) return <p className="px-3 py-4 text-[13px] text-dim">No swaps in this pool in the last few days.</p>;
   return (
     <table className="w-full min-w-[560px] text-left">
       <caption className="sr-only">Recent swaps in this pool</caption>
@@ -417,7 +417,7 @@ function SwapPanel({ pool, symbol }: { pool: ExternalPool; symbol: string }) {
               setSide(s);
               setAmount("");
             }}
-            className={`rounded-md py-2 text-[13.5px] capitalize transition-colors ${
+            className={`rounded-md py-2 text-[14px] capitalize transition-colors ${
               side === s ? (s === "buy" ? "border border-up/50 bg-up/10 text-up" : "border border-down/50 bg-down/10 text-down") : "text-muted hover:text-chrome"
             }`}
           >
@@ -442,12 +442,12 @@ function SwapPanel({ pool, symbol }: { pool: ExternalPool; symbol: string }) {
           <span className="shrink-0 text-[12px] text-muted">{inUnit}</span>
         </div>
         {balance !== null && (
-          <button type="button" onClick={() => setAmount(formatUnits(balance, inDecimals))} className="mt-1.5 font-mono text-[11.5px] text-dim hover:text-chrome">
+          <button type="button" onClick={() => setAmount(formatUnits(balance, inDecimals))} className="mt-1.5 font-mono text-[12px] text-dim hover:text-chrome">
             Balance {Number(formatUnits(balance, inDecimals)).toLocaleString("en-US", { maximumFractionDigits: 6 })} {inUnit}
           </button>
         )}
       </div>
-      <dl className="space-y-1.5 rounded-lg border border-line px-3 py-2.5 text-[12.5px]">
+      <dl className="space-y-1.5 rounded-lg border border-line px-3 py-2.5 text-[13px]">
         <div className="flex justify-between">
           <dt className="text-dim">You get about</dt>
           <dd className="font-mono text-chrome">{quote.isFetching && out === null ? "…" : out !== null ? `${Number(formatUnits(out, outDecimals)).toLocaleString("en-US", { maximumFractionDigits: 6 })} ${outUnit}` : "—"}</dd>
@@ -488,12 +488,12 @@ function SwapPanel({ pool, symbol }: { pool: ExternalPool; symbol: string }) {
       {done && (
         <p role="status" className="rounded-lg border border-line-2 px-3 py-2 text-[12px] text-chrome">
           {done.text}{" "}
-          <a href={`${TESTNET_EXPLORER}/tx/${done.hash}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[11px] text-muted underline decoration-line-2">
+          <a href={`${TESTNET_EXPLORER}/tx/${done.hash}`} target="_blank" rel="noopener noreferrer" className="font-mono text-[12px] text-muted underline decoration-line-2">
             {short(done.hash)}
           </a>
         </p>
       )}
-      <p className="text-[11.5px] leading-relaxed text-dim">
+      <p className="text-[12px] leading-relaxed text-dim">
         This token isn&apos;t a Crux launch, so the trade goes straight from your wallet to Uniswap: no Crux intent, solver or batch. Your minimum is
         enforced by the Uniswap router.
       </p>

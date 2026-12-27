@@ -154,7 +154,7 @@ export function V9Create() {
       <Header />
       <main className="mx-auto max-w-xl px-4 pb-16 pt-24">
         <h1 className="font-display text-[clamp(1.8rem,3.4vw,2.4rem)] text-bright">Launch a token</h1>
-        <p className="mt-2 text-[13.5px] leading-relaxed text-muted">
+        <p className="mt-2 text-[14px] leading-relaxed text-muted">
           Your token trades on its own curve from the first second{IS_TESTNET ? " (after an optional fair opening)" : ""}, then graduates into a Uniswap pool on Base
           {threshold ? ` at $${(Number(threshold) / 1e6).toLocaleString("en-US")}` : ""} with its liquidity burned. Free to launch. {NETWORK_LONG}.
         </p>
@@ -166,10 +166,10 @@ export function V9Create() {
           </label>
           <label className="block text-muted">
             Ticker
-            <input value={symbol} maxLength={10} onChange={(e) => setSymbol(e.target.value.replace(/[^A-Za-z0-9]/g, ""))} className={`${field} font-mono uppercase`} />
+            <input value={symbol} maxLength={10} onChange={(e) => setSymbol(e.target.value.replace(/[^A-Za-z0-9]/g, ""))} className={`${field} font-mono`} />
           </label>
           {reserved && (
-            <p role="alert" className="text-[12.5px] text-down">
+            <p role="alert" className="text-[13px] text-down">
               {RESERVED_TEXT}
             </p>
           )}
@@ -180,7 +180,7 @@ export function V9Create() {
           <div className="text-muted">
             Image <span className="text-dim">(optional)</span>
             <div className="mt-1 flex items-center gap-3">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-2 text-[10px] text-dim">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-line-2 text-[12px] text-dim">
                 {/^https:\/\//.test(image) ? (
                   // eslint-disable-next-line @next/next/no-img-element -- the creator's own picture, any host
                   <img src={image} alt="" className="h-full w-full object-cover" />
@@ -188,7 +188,7 @@ export function V9Create() {
                   "None"
                 )}
               </span>
-              <label className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line-2 px-3 text-[12.5px] text-chrome transition-colors hover:border-chrome/50 has-[:disabled]:opacity-50">
+              <label className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line-2 px-3 text-[13px] text-chrome transition-colors hover:border-chrome/50 has-[:disabled]:opacity-50">
                 {uploading ? "Uploading…" : image ? "Change picture" : "Upload picture"}
                 <input
                   type="file"
@@ -261,7 +261,7 @@ export function V9Create() {
           <button type="button" disabled={!ready || busy !== null} onClick={() => void launch()} className={`${buttonClass("primary", "md", "rounded-lg")} w-full`}>
             {busy ?? "Launch"}
           </button>
-          {error && <p className="text-[12.5px] text-down">{error}</p>}
+          {error && <p className="text-[13px] text-down">{error}</p>}
           <p className="text-[12px] text-dim">
             <Link href="/launch/v9" className="underline decoration-line-2 hover:text-chrome">
               See every launch
@@ -312,9 +312,9 @@ export function V9List() {
               <li key={r.id.toString()}>
                 <Link href={`/launch/v9/${r.id}`} className="flex items-center justify-between py-3 hover:bg-tint/[0.02]">
                   <span className="text-chrome">
-                    ${(meta.data?.[i * 2]?.result as string | undefined) ?? "…"} <span className="font-mono text-[11px] text-dim">#{r.id.toString()}</span>
+                    ${(meta.data?.[i * 2]?.result as string | undefined) ?? "…"} <span className="font-mono text-[12px] text-dim">#{r.id.toString()}</span>
                   </span>
-                  <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-dim">{meta.data?.[i * 2 + 1]?.result ? "On Uniswap" : "On its curve"}</span>
+                  <span className="font-mono text-[12px] text-dim">{meta.data?.[i * 2 + 1]?.result ? "On Uniswap" : "On its curve"}</span>
                 </Link>
               </li>
             ))}

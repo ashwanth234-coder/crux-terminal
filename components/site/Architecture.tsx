@@ -51,16 +51,16 @@ export function Architecture() {
           {LAYERS.map((l) => (
             <li key={l.n} className="flex flex-col">
               <span
-                className={`relative z-10 grid h-11 w-11 place-items-center rounded-full border font-mono text-[11px] ${
+                className={`relative z-10 grid h-11 w-11 place-items-center rounded-full border font-mono text-[12px] ${
                   l.core ? "border-signal bg-signal text-on-signal glow-signal" : "border-line-2 bg-void text-muted"
                 }`}
               >
                 {l.core ? <CruxMark className="h-4 w-4" /> : l.n}
               </span>
               <div className={`mt-5 flex flex-1 flex-col rounded-lg border p-6 ${l.core ? "border-signal/50 bg-signal/[0.04]" : "border-line bg-panel"}`}>
-                <span className={`font-mono text-[10.5px] uppercase tracking-[0.18em] ${l.core ? "text-signal" : "text-dim"}`}>{l.layer}</span>
+                <span className={`font-mono text-[12px] ${l.core ? "text-signal" : "text-dim"}`}>{l.layer}</span>
                 <h3 className="mt-3 text-[20px] font-semibold tracking-[-0.015em] text-bright">{l.title}</h3>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-muted">{l.body}</p>
+                <p className="mt-2 text-[15px] leading-relaxed text-muted">{l.body}</p>
                 <ul className="mt-5 space-y-2 border-t border-line pt-4">
                   {l.points.map((p) => (
                     <li key={p} className="flex items-start gap-2 text-[13px] leading-snug text-chrome/90">

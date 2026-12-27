@@ -54,7 +54,7 @@ function ChartGridInner(props: Omit<ComponentProps<typeof ProChart>, "slot" | "l
     }
   };
   const sync = useMemo(() => ({ bus, opts }), [bus, opts]);
-  const [layout, setLayoutState] = useState<GridLayout>(() => {
+  const [savedLayout, setLayoutState] = useState<GridLayout>(() => {
     try {
       const v = localStorage.getItem(KEY);
       return v === "2h" || v === "2v" || v === "4" ? v : "1";
@@ -62,6 +62,7 @@ function ChartGridInner(props: Omit<ComponentProps<typeof ProChart>, "slot" | "l
       return "1";
     }
   });
+  const layout: GridLayout = props.simple ? "1" : savedLayout;
   const box = useRef<HTMLDivElement>(null);
   const setLayout = (l: GridLayout) => {
     setLayoutState(l);
@@ -93,14 +94,14 @@ function ChartGridInner(props: Omit<ComponentProps<typeof ProChart>, "slot" | "l
                 setLayout(l);
                 close();
               }}
-              className={`flex w-full items-center gap-2 rounded-[3px] px-2 py-1.5 text-left text-[12px] hover:bg-tint/[0.05] ${layout === l ? "text-signal" : "text-chrome/85"}`}
+              className={`flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-tint/[0.05] ${layout === l ? "text-signal" : "text-chrome/85"}`}
             >
               {icon(l)} {LABEL[l]}
             </button>
           ))}
           {layout !== "1" && (
             <div className="mt-1 border-t border-line pt-1">
-              <p className="px-2 pb-0.5 text-[10px] uppercase tracking-[0.14em] text-dim">Sync across charts</p>
+              <p className="px-2 pb-0.5 text-[10px] text-dim">Sync across charts</p>
               {(
                 [
                   ["crosshair", "Crosshair"],
@@ -114,7 +115,7 @@ function ChartGridInner(props: Omit<ComponentProps<typeof ProChart>, "slot" | "l
                   role="menuitemcheckbox"
                   aria-checked={opts[k]}
                   onClick={() => toggleSync(k)}
-                  className="flex w-full items-center justify-between rounded-[3px] px-2 py-1.5 text-left text-[12px] text-chrome/85 hover:bg-tint/[0.05]"
+                  className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[12px] text-chrome/85 hover:bg-tint/[0.05]"
                 >
                   {label}
                   <span className={`font-mono text-[10.5px] ${opts[k] ? "text-signal" : "text-dim"}`}>{opts[k] ? "on" : "off"}</span>
@@ -130,7 +131,7 @@ function ChartGridInner(props: Omit<ComponentProps<typeof ProChart>, "slot" | "l
                 if (document.fullscreenElement) void document.exitFullscreen();
                 else void box.current?.requestFullscreen();
               }}
-              className="mt-1 w-full rounded-[3px] border-t border-line px-2 pt-1.5 text-left text-[12px] text-muted hover:text-chrome"
+              className="mt-1 w-full rounded-md border-t border-line px-2 pt-1.5 text-left text-[12px] text-muted hover:text-chrome"
             >
               Fullscreen all charts
             </button>

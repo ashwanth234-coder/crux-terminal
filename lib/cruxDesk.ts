@@ -10,3 +10,6 @@ export const CLOSE_DESK_EVENT = "crux:close-desk";
 export function openCruxDesk(): void {
   window.dispatchEvent(new Event(OPEN_DESK_EVENT));
 }
+
+/** The Desk's own page. */
+export const DESK_PATH = "/desk";

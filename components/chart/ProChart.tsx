@@ -54,7 +54,8 @@ import type { Badge } from "./badges";
 import { FACTORY_V9 } from "@/lib/v9";
 import { timingMark } from "@/lib/tradeTiming";
 import { TemplatesButton } from "./Templates";
-import { DEFAULT_CONFIG, DEFAULT_SETTINGS, loadLayout, loadSettings, palette, saveSettings, SETTINGS_EVENT, type ChartSettings, type ScaleMode } from "./settings";
+import { DEFAULT_CONFIG, DEFAULT_SETTINGS, loadLayout, loadSettings, palette, saveSettings, SETTINGS_EVENT, type ChartConfig,
+  type ChartSettings, type ScaleMode } from "./settings";
 import { SettingsModal } from "./SettingsModal";
 import { CompareButton, CompareFeed } from "./Compare";
 import type { SyncBus, SyncOptions } from "./sync";
@@ -63,6 +64,7 @@ import { chartSnapshot, shareImage } from "./snapshot";
 import { TableView } from "./TableView";
 import { useChartAlerts } from "./useChartAlerts";
 import { useChartLayoutSync } from "./useChartLayoutSync";
+import { SIMPLE_RANGES, simpleInterval } from "@/lib/simpleChart";
 import { Toolbar } from "./Toolbar";
 import { NETWORK_LONG, NETWORK_NAME } from "@/lib/network";
 import { useRemoteChart, type RemoteCoin } from "@/hooks/useRemoteChart";
@@ -76,7 +78,7 @@ const SLOT_INTERVALS: (number | "auto")[] = ["auto", 60, 900, 3_600];
 
 const MARK_STYLE: Record<MarkWho, { color: string; buy: string; sell: string }> = {
   focus: { color: "#ff9d6e", buy: "B", sell: "S" },
-  me: { color: "#00e676", buy: "B", sell: "S" },
+  me: { color: "#2fd67b", buy: "B", sell: "S" },
   dev: { color: "#c792ea", buy: "DB", sell: "DS" },
   whale: { color: "#4cc9f0", buy: "WB", sell: "WS" },
   top: { color: "#ffd166", buy: "TB", sell: "TS" },
@@ -103,7 +105,7 @@ export function hex6(value: string, fallback: string): string {
 const css = (name: string, fallback: string) => hex6(getComputedStyle(document.documentElement).getPropertyValue(name), fallback);
 /** The chart's colours from the site's tokens, so it follows the light / dark switch. */
 const chartTheme = () => ({
-  bg: css("--color-void", "#000000"),
+  bg: css("--color-panel", "#111113"),
   line: css("--color-line", "#1f1f1f"),
   text: css("--color-muted", "#a3a3a3"),
   chrome: css("--color-chrome", "#ffffff"),
@@ -144,6 +146,7 @@ export function ProChart({
   sync,
   external: externalProp = false,
   remote,
+  simple = false,
 }: {
   auction: AuctionV2;
   symbol: string;
@@ -165,6 +168,8 @@ export function ProChart({
    * instead of Base. Drawn like any outside token: every tool, indicator and layout, no launch milestones or holder marks.
    */
   remote?: RemoteCoin;
+  /** Phones: a plain price line with time ranges, none of the tools (the saved layout is untouched). */
+  simple?: boolean;
   /** The layout picker, shown in the toolbar. */
   layoutSlot?: ReactNode;
   /** In a multi-chart layout: what the charts share (crosshair, time range, timeframe). */
@@ -199,11 +204,23 @@ export function ProChart({
   const [initialConfig] = useState(
     () => (typeof window === "undefined" ? null : loadLayout(layoutKey)) ?? { ...DEFAULT_CONFIG, interval: SLOT_INTERVALS[slot] ?? DEFAULT_CONFIG.interval },
   );
-  const { state: config, set, undo, redo, replace, canUndo, canRedo } = useHistory(initialConfig);
-  const [settings, setSettingsState] = useState<ChartSettings>(() => (typeof window === "undefined" ? DEFAULT_SETTINGS : loadSettings()));
+  const { state: layout, set, undo, redo, replace, canUndo, canRedo } = useHistory(initialConfig);
+  const [simpleRange, setSimpleRange] = useState<number>(86_400);
+  const [openedAt] = useState(() => Math.floor(Date.now() / 1000));
+  const simpleStep = simpleInterval(simpleRange, auction.settledAt > 0 ? openedAt - auction.settledAt : null);
+  const config = useMemo<ChartConfig>(
+    () => (simple ? { ...DEFAULT_CONFIG, interval: simpleStep, type: "area", units: "price" } : layout),
+    [simple, simpleStep, layout],
+  );
+  const [savedSettings, setSettingsState] = useState<ChartSettings>(() => (typeof window === "undefined" ? DEFAULT_SETTINGS : loadSettings()));
   const [scale, setScale] = useState<ScaleMode>("normal");
   const [view, setView] = useState<"chart" | "table">("chart");
-  const [marksHidden, setMarksHidden] = useState(false);
+  const settings = useMemo<ChartSettings>(
+    () => (simple ? { ...savedSettings, grid: false, volume: false, countdown: false, clearingLine: false, watermark: false, scaleSide: "right", background: "default", lastPriceLine: true } : savedSettings),
+    [simple, savedSettings],
+  );
+  const [marksOff, setMarksHidden] = useState(false);
+  const marksHidden = marksOff || simple;
   const [full, setFull] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [ctx, setCtx] = useState<ContextAt | null>(null);
@@ -985,7 +1002,14 @@ export function ProChart({
     engine.drawings.setDrawings(shownDrawings, draft, selected, drawHidden);
   }, [engine, candles, interval, k, fmt, settings, shownDrawings, draft, selected, drawHidden]);
 
-  useChartLayoutSync({ slot, crux, auction, layoutKey, config, replace });
+  useChartLayoutSync({ slot, crux, auction, layoutKey, config: layout, replace });
+  // The simple line fills its range edge to edge, again as new bars arrive (nothing here is dragged or zoomed by hand).
+  useEffect(() => {
+    engine?.setStill(simple);
+  }, [engine, simple]);
+  useEffect(() => {
+    if (simple) engine?.fillSince(simpleRange === 0 ? 0 : Math.floor(Date.now() / 1000) - simpleRange);
+  }, [engine, simple, simpleRange, interval, candles.length, settings]);
   // While a tool is active, clicks place points instead of panning the chart.
   useEffect(() => {
     const free = tool === null && !zoomMode;
@@ -1092,7 +1116,7 @@ export function ProChart({
     else engine.showRange(nowS - seconds, nowS);
   };
   const onContext = (e: MouseEvent<HTMLDivElement>) => {
-    if (!engine || view !== "chart") return;
+    if (!engine || view !== "chart" || simple) return;
     e.preventDefault();
     const r = e.currentTarget.getBoundingClientRect();
     const x = e.clientX - r.left;
@@ -1389,14 +1413,15 @@ export function ProChart({
       onBlur={commitText}
       onPointerDownCapture={(e) => e.stopPropagation()}
       style={{ left: editAt.x - 4, top: editAt.y - 12 }}
-      className="absolute z-30 w-56 rounded-[3px] border border-signal/60 bg-panel-2 px-2 py-1 text-[12px] text-chrome outline-none placeholder:text-dim"
+      className="absolute z-30 w-56 rounded-md border border-signal/60 bg-panel-2 px-2 py-1 text-[12px] text-chrome outline-none placeholder:text-dim"
     />
   ) : null;
   const live = remote ? tradesLoaded && !rc.isError : swaps.data !== undefined && !swaps.isError;
 
   return (
     // A terminal frame, as on TradingView: one toolbar on top, the drawing rail on the left, the bottom bar under it all.
-    <div ref={frame} tabIndex={-1} onKeyDown={onKey} className={`flex h-full min-h-[inherit] flex-col overflow-hidden bg-void outline-none ${full ? "" : "rounded-[6px] border border-line"}`}>
+    <div ref={frame} tabIndex={-1} onKeyDown={onKey} className={`flex h-full min-h-[inherit] flex-col overflow-hidden bg-panel outline-none ${full ? "" : "rounded-2xl"}`}>
+      {!simple && (
       <Toolbar
         config={config}
         set={set}
@@ -1424,9 +1449,10 @@ export function ProChart({
         layoutSlot={layoutSlot}
         onReplay={() => setReplay((r) => (r ? null : { index: null, playing: false, speed: 1 }))}
       />
+      )}
 
       <div className="relative flex min-h-0 flex-1">
-      {view === "chart" && (
+      {view === "chart" && !simple && (
         // The drawing tools' own column: they never cover the candles.
         <div className={`relative z-20 shrink-0 border-r border-line bg-panel transition-[width] ${paletteOpen ? "w-11" : "w-3.5"}`}>
           <DrawingPalette
@@ -1454,7 +1480,7 @@ export function ProChart({
         ref={area}
         // On phones the chart grows by a pane's height for each indicator pane, so panes never squeeze the candles.
         style={{ "--chart-min": `${300 + 110 * computedStudies.filter((c) => c.study.pane === "pane").length}px` } as CSSProperties}
-        className={`relative min-h-[300px] min-w-0 flex-1 touch-none overflow-hidden max-lg:min-h-[var(--chart-min)] ${
+        className={`relative min-w-0 flex-1 overflow-hidden ${simple ? "touch-pan-y" : "min-h-[300px] touch-none max-lg:min-h-[var(--chart-min)]"} ${
           tool || zoomMode
             ? "cursor-crosshair"
             : dragged
@@ -1493,7 +1519,7 @@ export function ProChart({
           data-feed={feed.status}
           data-close={candles.at(-1)?.close}
         />
-        {view === "chart" && (
+        {view === "chart" && !simple && (
           <HoverLegend
             hover={hover}
             candles={candles}
@@ -1531,13 +1557,13 @@ export function ProChart({
             type="button"
             onClick={() => onFocus?.(null)}
             title="Show every marked trade again"
-            className="absolute right-16 top-2 z-20 inline-flex items-center gap-1.5 rounded-[4px] border border-[#ff9d6e]/50 bg-panel-2/95 px-2 py-0.5 font-mono text-[11px] text-[#ff9d6e] hover:bg-[#ff9d6e]/15"
+            className="absolute right-16 top-2 z-20 inline-flex items-center gap-1.5 rounded-lg border border-[#ff9d6e]/50 bg-panel-2/95 px-2 py-0.5 font-mono text-[11px] text-[#ff9d6e] hover:bg-[#ff9d6e]/15"
           >
             Trades of {focus.slice(0, 6)}…{focus.slice(-4)} · {shownMarks.length} <span aria-hidden="true">×</span>
           </button>
         )}
         {tool && (
-          <p className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded-[4px] border border-line-2 bg-panel-2/95 px-2.5 py-1 text-[11.5px] text-muted">
+          <p className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded-lg border border-line-2 bg-panel-2/95 px-2.5 py-1 text-[11.5px] text-muted">
             {TOOL_INFO[tool].label}:{" "}
             {tool === "brush"
               ? "drag to draw"
@@ -1579,7 +1605,7 @@ export function ProChart({
         )}
         {view === "chart" && countdown}
         {view === "table" && <TableView candles={candles} k={k} fmt={fmt} />}
-        {view === "chart" && engine && !autoOn && (
+        {view === "chart" && !simple && engine && !autoOn && (
           // As on a trading terminal: once the price axis was stretched by hand, "A" fits it to the data again.
           <button
             type="button"
@@ -1590,12 +1616,12 @@ export function ProChart({
             title="Auto (fits data to screen)"
             aria-label="Fit the price scale to the data"
             style={{ width: 22, ...(settings.scaleSide === "left" ? { left: Math.max(4, engine.axisWidth() / 2 - 11) } : { right: Math.max(4, engine.axisWidth() / 2 - 11) }) }}
-            className="absolute bottom-8 z-20 grid h-[22px] place-items-center rounded-[4px] border border-line-2 bg-panel-2/95 font-mono text-[11px] font-semibold text-signal shadow hover:border-signal/60"
+            className="absolute bottom-8 z-20 grid h-[22px] place-items-center rounded-lg border border-line-2 bg-panel-2/95 font-mono text-[11px] font-semibold text-signal shadow hover:border-signal/60"
           >
             A
           </button>
         )}
-        {view === "chart" && engine && scrolledBack && (
+        {view === "chart" && !simple && engine && scrolledBack && (
           // Looking at older bars: new trades don't pull the view back; this does.
           <button
             type="button"
@@ -1610,7 +1636,7 @@ export function ProChart({
         {view === "chart" && tip && (
           <div
             role="tooltip"
-            className="pointer-events-none absolute z-30 w-max max-w-[250px] rounded-[4px] border border-line-2 bg-panel-2/95 px-2 py-1.5 font-mono text-[10.5px] leading-relaxed text-muted shadow-lg"
+            className="pointer-events-none absolute z-30 w-max max-w-[250px] rounded-lg border border-line-2 bg-panel-2/95 px-2 py-1.5 font-mono text-[10.5px] leading-relaxed text-muted shadow-lg"
             style={{ left: tip.flip ? undefined : tip.x + 12, right: tip.flip ? `calc(100% - ${tip.x - 12}px)` : undefined, top: tip.below ? tip.y + 12 : undefined, bottom: tip.below ? undefined : `calc(100% - ${tip.y - 12}px)` }}
           >
             <p className={tip.badge.side === "buy" ? "text-up" : "text-down"}>
@@ -1685,7 +1711,7 @@ export function ProChart({
           />
         )}
         {toast && (
-          <p role="status" className="absolute bottom-8 left-1/2 z-40 -translate-x-1/2 rounded-[4px] border border-line-2 bg-panel-2 px-3 py-1.5 text-[12px] text-chrome shadow-lg">
+          <p role="status" className="absolute bottom-8 left-1/2 z-40 -translate-x-1/2 rounded-lg border border-line-2 bg-panel-2 px-3 py-1.5 text-[12px] text-chrome shadow-lg">
             {toast}
           </p>
         )}
@@ -1700,18 +1726,18 @@ export function ProChart({
       </div>
       {replay && (
         <div className="flex flex-wrap items-center gap-2 border-t border-line bg-[#4cc9f0]/[0.06] px-2 py-1.5 text-[11.5px]" role="toolbar" aria-label="Bar replay">
-          <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[#4cc9f0]">Replay</span>
+          <span className="font-mono text-[10.5px] text-[#4cc9f0]">Replay</span>
           {replay.index === null ? (
             <span className="text-muted">Click a candle to start from it.</span>
           ) : (
             <>
-              <button type="button" onClick={() => setReplay({ ...replay, index: null, playing: false })} className="rounded-[3px] px-1.5 py-0.5 text-muted hover:text-chrome" title="Pick another start">
+              <button type="button" onClick={() => setReplay({ ...replay, index: null, playing: false })} className="rounded-md px-1.5 py-0.5 text-muted hover:text-chrome" title="Pick another start">
                 ⏮
               </button>
               <button
                 type="button"
                 onClick={() => setReplay({ ...replay, playing: !replay.playing })}
-                className="rounded-[3px] border border-[#4cc9f0]/50 px-2 py-0.5 text-[#4cc9f0] hover:bg-[#4cc9f0]/10"
+                className="rounded-md border border-[#4cc9f0]/50 px-2 py-0.5 text-[#4cc9f0] hover:bg-[#4cc9f0]/10"
               >
                 {replay.playing ? "❚❚ Pause" : "▶ Play"}
               </button>
@@ -1719,7 +1745,7 @@ export function ProChart({
                 type="button"
                 disabled={replay.index >= allCandles.length - 1}
                 onClick={() => setReplay({ ...replay, playing: false, index: Math.min(allCandles.length - 1, replay.index! + 1) })}
-                className="rounded-[3px] px-1.5 py-0.5 text-muted hover:text-chrome disabled:opacity-40"
+                className="rounded-md px-1.5 py-0.5 text-muted hover:text-chrome disabled:opacity-40"
                 title="Next candle"
               >
                 ⏭
@@ -1732,7 +1758,7 @@ export function ProChart({
                     role="radio"
                     aria-checked={replay.speed === sp}
                     onClick={() => setReplay({ ...replay, speed: sp })}
-                    className={`rounded-[3px] px-1.5 py-0.5 font-mono ${replay.speed === sp ? "bg-tint/[0.08] text-chrome" : "text-dim hover:text-chrome"}`}
+                    className={`rounded-md px-1.5 py-0.5 font-mono ${replay.speed === sp ? "bg-tint/[0.08] text-chrome" : "text-dim hover:text-chrome"}`}
                   >
                     {sp}×
                   </button>
@@ -1744,11 +1770,26 @@ export function ProChart({
               </span>
             </>
           )}
-          <button type="button" onClick={() => setReplay(null)} className="ml-auto rounded-[3px] px-1.5 py-0.5 text-muted hover:text-chrome">
+          <button type="button" onClick={() => setReplay(null)} className="ml-auto rounded-md px-1.5 py-0.5 text-muted hover:text-chrome">
             Back to live ✕
           </button>
         </div>
       )}
+      {simple ? (
+        <div role="group" aria-label="Time range" className="flex shrink-0 gap-1 px-3 pb-3 pt-2">
+          {SIMPLE_RANGES.map((r) => (
+            <button
+              key={r.label}
+              type="button"
+              aria-pressed={simpleRange === r.seconds}
+              onClick={() => setSimpleRange(r.seconds)}
+              className="h-10 flex-1 rounded-full text-[14px] font-medium text-muted transition-colors aria-pressed:bg-raise aria-pressed:text-chrome"
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+      ) : (
       <BottomBar
         onRange={onRange}
         scale={scale}
@@ -1770,6 +1811,7 @@ export function ProChart({
           </>
         }
       />
+      )}
       {config.compare.map((c) => (
         <CompareFeed key={c.pair} item={c} interval={interval} onCandles={onCompareCandles} />
       ))}

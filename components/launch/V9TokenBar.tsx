@@ -22,7 +22,7 @@ const PHASE: Record<PhaseV9, { label: string; tone: string; dot: string }> = {
 function Stat({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return (
     <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap" title={hint}>
-      <span className="text-[10.5px] uppercase tracking-[0.14em] text-dim">{label}</span>
+      <span className="text-[12px] text-dim">{label}</span>
       <span className="font-mono text-[13px] text-chrome">{children}</span>
     </span>
   );
@@ -84,7 +84,7 @@ export function V9TokenBar({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-display text-[20px] leading-none text-bright">${symbol}</h1>
-              <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-[3px] border px-1.5 py-[3px] font-mono text-[9.5px] uppercase leading-none tracking-[0.16em] ${p.tone}`}>
+              <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-md border px-1.5 py-[3px] font-mono text-[12px] leading-none ${p.tone}`}>
                 <span className={`h-[5px] w-[5px] rounded-full ${p.dot}`} aria-hidden="true" />
                 {p.label}
                 {phase === "opening" && ` · ${openingLeft}s`}
@@ -92,12 +92,12 @@ export function V9TokenBar({
               {/* The launch's safety terms, as badges a buyer sees first. */}
               <span
                 title={vestingSeconds === 0 ? "The creator unlocked their 2.4% at launch: they can sell straight away" : "The creator's 2.4% of supply unlocks gradually over this period"}
-                className={`inline-flex shrink-0 items-center rounded-[3px] border px-1.5 py-[3px] font-mono text-[9.5px] uppercase leading-none tracking-[0.16em] ${vestingSeconds === 0 ? "border-down/60 text-down" : "border-up/50 text-up"}`}
+                className={`inline-flex shrink-0 items-center rounded-md border px-1.5 py-[3px] font-mono text-[12px] leading-none ${vestingSeconds === 0 ? "border-down/60 text-down" : "border-up/50 text-up"}`}
               >
                 {vestingSeconds === 0 ? "Creator unlocked" : `Creator locked ${Math.round(vestingSeconds / 86_400)}d`}
               </span>
             </div>
-            <div className="mt-1 flex items-center gap-2 text-[11.5px] text-muted">
+            <div className="mt-1 flex items-center gap-2 text-[12px] text-muted">
               {name && <span className="truncate">{name}</span>}
               <button type="button" onClick={() => copy(auction.token)} className="font-mono text-dim hover:text-chrome" title={`Copy ${auction.token}`}>
                 {copied ? "Copied" : `${auction.token.slice(0, 6)}…${auction.token.slice(-4)}`}
@@ -107,7 +107,7 @@ export function V9TokenBar({
         </div>
 
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <span className="text-[10.5px] uppercase tracking-[0.14em] text-dim">Price</span>
+          <span className="text-[12px] text-dim">Price</span>
           <span className="font-mono text-[22px] leading-none text-bright">{price > 0 ? `$${compactZeros(PRICE_TEXT.format(price))}` : "…"}</span>
         </div>
 
@@ -143,7 +143,7 @@ export function V9TokenBar({
             href={`https://x.com/search?q=${encodeURIComponent(`$${symbol} OR ${auction.token}`)}&f=live`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-8 items-center rounded-[4px] border border-line-2 px-2.5 text-[11.5px] uppercase tracking-[0.12em] text-muted hover:border-chrome/50 hover:text-chrome"
+            className="inline-flex h-8 items-center rounded-lg border border-line-2 px-2.5 text-[12px] text-muted hover:border-chrome/50 hover:text-chrome"
           >
             Search X
           </a>
@@ -151,7 +151,7 @@ export function V9TokenBar({
             href={`${TESTNET_EXPLORER}/token/${auction.token}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-8 items-center rounded-[4px] border border-line-2 px-2.5 text-[11.5px] uppercase tracking-[0.12em] text-muted hover:border-chrome/50 hover:text-chrome"
+            className="inline-flex h-8 items-center rounded-lg border border-line-2 px-2.5 text-[12px] text-muted hover:border-chrome/50 hover:text-chrome"
           >
             Explorer
           </a>
@@ -163,7 +163,7 @@ export function V9TokenBar({
         </div>
       )}
       {phase === "opening" && (
-        <p className="mt-3 rounded-[4px] border border-signal/40 bg-signal/[0.06] px-3 py-2 text-[12.5px] text-chrome">
+        <p className="mt-3 rounded-lg border border-signal/40 bg-signal/[0.06] px-3 py-2 text-[13px] text-chrome">
           <span className="font-mono text-signal">Fair opening · {openingLeft}s left.</span> Everyone who buys now, the creator included, pays the
           same price, and the tokens are shared in proportion to what each put in, so bots can&apos;t snipe the first block. Trading on the curve
           starts when the timer ends.

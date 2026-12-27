@@ -30,7 +30,7 @@ function explain(address: Address) {
 export function SmartAccountNote({ address, className = "" }: { address: Address | null | undefined; className?: string }) {
   const smart = useSmartAccount(address);
   if (!address || !smart) return null;
-  return <p className={`text-[11.5px] leading-snug text-dim ${className}`}>{explain(address)}</p>;
+  return <p className={`text-[12px] leading-snug text-dim ${className}`}>{explain(address)}</p>;
 }
 
 /** The same note as a quiet ⓘ beside the wallet: shown on hover or keyboard focus, only for smart accounts. */
@@ -51,7 +51,7 @@ export function SmartAccountHint({ address }: { address: Address | null | undefi
       </button>
       <span
         role="tooltip"
-        className="pointer-events-none absolute right-0 top-full z-40 mt-2 w-64 rounded-md border border-line-2 bg-panel-2 p-3 text-[11.5px] leading-snug text-muted opacity-0 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.9)] transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
+        className="pointer-events-none absolute right-0 top-full z-40 mt-2 w-64 rounded-md border border-line-2 bg-panel-2 p-3 text-[12px] leading-snug text-muted opacity-0 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.9)] transition-opacity group-focus-within:opacity-100 group-hover:opacity-100"
       >
         {explain(address)}
       </span>

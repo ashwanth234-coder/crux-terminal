@@ -81,10 +81,10 @@ const STEPS = ["Quote ready", "Sign", "Order placed", "Filled"] as const;
 function Row({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
-      <dt className="shrink-0 text-[12.5px] text-muted">{label}</dt>
+      <dt className="shrink-0 text-[13px] text-muted">{label}</dt>
       <dd className="min-w-0 text-right">
-        <span className="font-mono text-[12.5px] text-chrome">{value}</span>
-        {hint && <span className="mt-0.5 block text-[11.5px] text-dim">{hint}</span>}
+        <span className="font-mono text-[13px] text-chrome">{value}</span>
+        {hint && <span className="mt-0.5 block text-[12px] text-dim">{hint}</span>}
       </dd>
     </div>
   );
@@ -107,7 +107,7 @@ function Lifecycle({ stage, tone }: { stage: number; tone: Tone }) {
               }`}
               aria-hidden="true"
             />
-            <span className={`mt-2 block text-[11.5px] leading-tight ${current && tone !== "halted" ? "text-chrome" : done ? "text-muted" : "text-dim"}`}>
+            <span className={`mt-2 block text-[12px] leading-tight ${current && tone !== "halted" ? "text-chrome" : done ? "text-muted" : "text-dim"}`}>
               {label}
               <span className="sr-only">{done ? " (done)" : current ? (tone === "halted" ? " (not reached)" : " (current)") : ""}</span>
             </span>
@@ -459,7 +459,7 @@ export function IntentModal({ order, open, onClose, onPlaced }: { order: OrderDr
   return (
     <Modal open={open} onClose={close} locked={busy} title="Review order" subtitle="One signature. Everyone in the batch pays the same price.">
       <Lifecycle stage={stage} tone={failed ? "failed" : halted ? "halted" : "active"} />
-      <p role="status" aria-live="polite" className={`mt-3 flex items-start gap-2 text-[12.5px] leading-snug ${failed ? "text-down" : "text-chrome/85"}`}>
+      <p role="status" aria-live="polite" className={`mt-3 flex items-start gap-2 text-[13px] leading-snug ${failed ? "text-down" : "text-chrome/85"}`}>
         {working && <KineticLoader className="mt-0.5 shrink-0 text-signal" />}
         <span>{note}</span>
       </p>
@@ -553,12 +553,12 @@ export function IntentModal({ order, open, onClose, onPlaced }: { order: OrderDr
               )}
             </div>
           )}
-          {flow.kind === "local" && <p className="break-all font-mono text-[11px] leading-relaxed text-chrome/55">{flow.signature}</p>}
+          {flow.kind === "local" && <p className="break-all font-mono text-[12px] leading-relaxed text-chrome/55">{flow.signature}</p>}
           <button type="button" onClick={close} className={buttonClass("outline", "sm", "w-full rounded-lg")}>
             {stage === 4 ? "Done" : "Close"}
           </button>
           {flow.kind === "broadcast" && stage === 3 && !failed && (
-            <p className="text-center text-[11.5px] text-dim">You can close this. My orders keeps tracking it, and refunds open if it isn&apos;t filled.</p>
+            <p className="text-center text-[12px] text-dim">You can close this. My orders keeps tracking it, and refunds open if it isn&apos;t filled.</p>
           )}
         </div>
       ) : (
@@ -575,7 +575,7 @@ export function IntentModal({ order, open, onClose, onPlaced }: { order: OrderDr
             {!busy && <ArrowUpRight />}
             {!busy && <SubmitKey />}
           </button>
-          <p className="mt-3 text-center text-[11.5px] text-dim">
+          <p className="mt-3 text-center text-[12px] text-dim">
             {SETTLER_DEPLOYED
               ? `Approves ${USDC_WORD} if needed, signs, then submits on ${originChain.name}.${IS_TESTNET ? " Testnet only, no real funds." : ""}`
               : "The signature costs no gas. No funds move until the order fills."}

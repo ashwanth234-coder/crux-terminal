@@ -12,8 +12,8 @@ const MIN_SIZES = [
 
 function Check({ on, onClick, label, swatch }: { on: boolean; onClick: () => void; label: string; swatch: string }) {
   return (
-    <button type="button" role="checkbox" aria-checked={on} onClick={onClick} className={`flex items-center gap-1.5 rounded-[3px] px-1.5 py-1 text-[11.5px] transition-colors ${on ? "text-chrome" : "text-dim hover:text-chrome"}`}>
-      <span className={`grid h-3.5 w-3.5 place-items-center rounded-[3px] border ${on ? "border-transparent" : "border-line-2"}`} style={on ? { background: swatch } : undefined} aria-hidden="true">
+    <button type="button" role="checkbox" aria-checked={on} onClick={onClick} className={`flex items-center gap-1.5 rounded-md px-1.5 py-1 text-[11.5px] transition-colors ${on ? "text-chrome" : "text-dim hover:text-chrome"}`}>
+      <span className={`grid h-3.5 w-3.5 place-items-center rounded-md border ${on ? "border-transparent" : "border-line-2"}`} style={on ? { background: swatch } : undefined} aria-hidden="true">
         {on && (
           <svg viewBox="0 0 12 12" className="h-2.5 w-2.5 text-void">
             <path d="m2.5 6.2 2.3 2.3 4.7-5" fill="none" stroke="currentColor" strokeWidth="1.8" />
@@ -52,7 +52,7 @@ export function OverlaysButton({ settings, onChange, counts, devOnly = false }: 
     >
       {() => (
         <div className="flex flex-col gap-0.5 p-1">
-          <p className="px-1.5 pb-1 text-[10px] uppercase tracking-[0.14em] text-dim">Mark on the chart</p>
+          <p className="px-1.5 pb-1 text-[10px] text-dim">Mark on the chart</p>
           {devOnly ? (
             <>
               <Check on={marks.dev} onClick={() => toggle("dev")} label={`Dev buys & sells${counts.dev ? ` (${counts.dev})` : ""}`} swatch="#c792ea" />
@@ -61,7 +61,7 @@ export function OverlaysButton({ settings, onChange, counts, devOnly = false }: 
             </>
           ) : (
             <>
-              <Check on={marks.mine} onClick={() => toggle("mine")} label={`My swaps${counts.mine ? ` (${counts.mine})` : ""}`} swatch="#00e676" />
+              <Check on={marks.mine} onClick={() => toggle("mine")} label={`My swaps${counts.mine ? ` (${counts.mine})` : ""}`} swatch="#2fd67b" />
               <Check on={marks.dev} onClick={() => toggle("dev")} label={`Whale / Dev swaps${counts.dev ? ` (${counts.dev})` : ""}`} swatch="#c792ea" />
               <Check on={marks.top} onClick={() => toggle("top")} label={`Top 10 holders${counts.top ? ` (${counts.top})` : ""}`} swatch="#ffd166" />
               <Check on={settings.clearingLine} onClick={() => onChange({ ...settings, clearingLine: !settings.clearingLine })} label="Batch floor" swatch="#f3f3f0" />
@@ -72,7 +72,7 @@ export function OverlaysButton({ settings, onChange, counts, devOnly = false }: 
             <select
               value={settings.minUsd}
               onChange={(e) => onChange({ ...settings, minUsd: Number(e.target.value) })}
-              className="rounded-[3px] border border-line-2 bg-void px-1 py-0.5 font-mono text-[11px] text-chrome outline-none"
+              className="rounded-md border border-line-2 bg-void px-1 py-0.5 font-mono text-[11px] text-chrome outline-none"
             >
               {MIN_SIZES.map((m) => (
                 <option key={m.label} value={m.usd}>

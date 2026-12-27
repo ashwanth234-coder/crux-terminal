@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useState, type ReactNode } from "react";
+import { startTransition, useContext, useEffect, useState, type ReactNode } from "react";
 import { useCashMove, type CashChain } from "@/hooks/useCashMove";
 import { IS_TESTNET } from "@/lib/network";
 import { buttonClass } from "@/components/ui/Button";
@@ -12,7 +12,7 @@ import { useSolanaTrading } from "@/hooks/useSolanaTrading";
 import { useBnbTrading, useChainLive, useWalletTrading } from "@/hooks/useBnbTrading";
 import { useCreatorAlert } from "@/hooks/useCreatorAlert";
 import { slippageFor, useTradeSettings } from "@/hooks/useTradeSettings";
-import { fmtPrice, solanaFeeText } from "@/lib/solanaCoins";
+import { fmtPrice, solanaFeeText, SOLANA_MAJORS } from "@/lib/solanaCoins";
 import { bnbFeeText } from "@/lib/bnbCoins";
 import { usePositions } from "@/hooks/usePositions";
 import { useBuyCheck } from "@/hooks/useBuyCheck";
@@ -22,6 +22,10 @@ import { pnlOf, pnlText } from "@/lib/pnl";
 import { ShareTrade } from "@/components/coin/ShareTrade";
 import { setChartEntry } from "@/lib/chartEntry";
 import { useCoinSupply, useLivePrice } from "@/components/coin/livePriceContext";
+import { usePhone } from "@/hooks/usePhone";
+import { cruxFeeUsd } from "@/lib/cruxFee";
+import { SlideToTrade } from "@/components/coin/SlideToTrade";
+import { TradeSheetAsk } from "@/components/coin/tradeSheet";
 import { atPrice } from "@/components/coin/CoinOrderForm";
 
 type Side = "buy" | "sell";
@@ -58,6 +62,8 @@ type Venue = {
   /** The early fee is still being read: buys wait for it. */
   earlyLoading?: boolean;
   footnote: string;
+  /** Crux's rate on this coin in basis points (50 when left out). */
+  feeBps?: number;
   status: ReactNode;
 };
 
@@ -120,6 +126,31 @@ function Ticket(props: Venue) {
   const tooMuch = side === "buy" ? v.cash !== null && n > v.cash + 1e-9 : n > heldCoins + 1e-12;
   const pct = (p: number): bigint | "all" => (p >= 100 ? "all" : (v.held * BigInt(Math.round(p * 100))) / BigInt(10_000));
   const instant = settings.instant;
+  // Phones: the bar at the bottom of the coin page opened this on Buy or Sell.
+  const phone = usePhone() === true;
+  const ask = useContext(TradeSheetAsk);
+  const [asked, setAsked] = useState(ask.n);
+  if (ask.n !== asked) {
+    setAsked(ask.n);
+    setShownSide(ask.side);
+    setSide(ask.side);
+    setAmount("");
+    setOrderType("market");
+  }
+  // What the trade is worth, Crux's fee on it and what comes back, before the price moves from the trade itself.
+  const worth = side === "buy" ? n : v.price !== undefined ? n * v.price : null;
+  const fee = worth !== null ? cruxFeeUsd(worth, v.feeBps ?? 50) : null;
+  const getUsd = worth !== null && fee !== null ? (worth - fee) * afterEarly : null;
+  const getText = getUsd === null || n <= 0 || !v.price ? null : side === "buy" ? `${coins(getUsd / v.price)} $${v.symbol}` : usd(getUsd);
+  const ready = () => {
+    if (n <= 0 || tooMuch) return;
+    if (side === "buy") v.prepare("buy", BigInt(Math.round(n * 1e6)), bps);
+    else if (sellUnits !== null) v.prepare("sell", sellUnits, bps);
+  };
+  const go = () => {
+    if (side === "buy") safeBuy(n, bps);
+    else if (sellUnits !== null) v.sell(sellUnits, bps);
+  };
 
   const tabs = (
     <div className="tt-track flex gap-1 rounded-xl p-1" role="tablist">
@@ -138,8 +169,8 @@ function Ticket(props: Venue) {
               setOrderType("market");
             });
           }}
-          // Neutral (the picked side brighter), green / red under the pointer.
-          className={`relative h-9 flex-1 rounded-lg border text-[13.5px] font-semibold transition-[color,background-color,border-color,transform,box-shadow] duration-150 ${shownSide === s ? (s === "buy" ? "tt-tab-buy border-up/50 text-up" : "tt-tab-sell border-down/50 text-down") : "border-transparent text-muted"} ${s === "buy" ? "hover:text-up" : "hover:text-down"}`}
+          // The picked side is filled in its own colour.
+          className={`relative h-9 flex-1 rounded-lg text-[14px] max-lg:h-11 max-lg:rounded-full font-semibold transition-[color,background-color,border-color,transform,box-shadow] duration-150 ${shownSide === s ? (s === "buy" ? "tt-tab-buy text-void" : "tt-tab-sell text-void") : "text-muted hover:text-chrome"}`}
         >
           {s === "buy" ? "Buy" : "Sell"}
         </button>
@@ -149,7 +180,7 @@ function Ticket(props: Venue) {
 
   return (
     <>
-    <section className="tt-panel @container relative min-w-0 rounded-2xl border border-line-2 p-4">
+    <section className="tt-panel @container relative min-w-0 rounded-2xl p-4 max-lg:px-0 max-lg:pt-1">
       {tabs}
 
       <Menu<OrderKind>
@@ -174,7 +205,7 @@ function Ticket(props: Venue) {
       />
 
       {side === "buy" && v.early && (
-        <label className="mt-3 flex items-start gap-2 rounded-lg border border-signal/60 px-3 py-2 text-[12.5px] text-signal">
+        <label className="mt-3 flex items-start gap-2 rounded-lg border border-signal/60 px-3 py-2 text-[13px] text-signal">
           <input type="checkbox" className="mt-0.5" checked={earlyOk} onChange={(e) => setEarlyOk(e.target.checked)} aria-label="I accept the early fee" />
           <span>
             {v.early.text} <span className="text-chrome">I accept it.</span>
@@ -184,6 +215,70 @@ function Ticket(props: Venue) {
 
       {orderType !== "market" ? (
         <CoinOrderForm kind={orderType} chain={v.chain} coin={v.coin} symbol={v.symbol} price={v.price} held={v.held} decimals={v.decimals} cash={v.orderCash} cashDecimals={v.cashDecimals} />
+      ) : phone ? (
+      <>
+        <label className="mt-6 flex items-baseline justify-center gap-1 text-chrome">
+          {side === "buy" && <span className="text-[34px] font-medium text-dim">$</span>}
+          <input
+            inputMode="decimal"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
+            placeholder="0"
+            aria-label={side === "buy" ? "Amount in dollars" : `Amount of $${v.symbol}`}
+            style={{ width: `${Math.max(1, amount.length) + 0.4}ch` }}
+            className={`min-w-0 max-w-[80vw] bg-transparent font-medium leading-none tracking-[-0.045em] outline-none placeholder:text-dim ${amount.length > 9 ? "text-[34px]" : "text-[60px]"}`}
+          />
+        </label>
+        <p className="mt-2 text-center text-[15px] text-muted">
+          {side === "buy" ? v.cash !== null ? `${usd(v.cash)} ready to spend` : "Reading your balance…" : `You hold ${heldCoins > 0 ? coins(heldCoins) : "0"} $${v.symbol}${heldUsd !== null && heldCoins > 0 ? ` (${usd(heldUsd)})` : ""}`}
+        </p>
+        <div className="mt-5 grid grid-cols-4 gap-2">
+          {(side === "buy" ? settings.buyPresets : settings.sellPresets).map((p) => (
+            <button
+              key={p}
+              type="button"
+              disabled={side === "buy" ? v.cash !== null && v.cash < p : v.held === BigInt(0)}
+              onClick={() => setAmount(side === "buy" ? String(p) : String(p >= 100 ? heldCoins : (heldCoins * p) / 100))}
+              className="tt-key h-12 rounded-full text-[16px] font-medium text-chrome disabled:opacity-35"
+            >
+              {side === "buy" ? `$${p}` : p >= 100 ? "All" : `${p}%`}
+            </button>
+          ))}
+        </div>
+        <dl className="mt-5 space-y-3 text-[15px]">
+          {(
+            [
+              ["Crux fee", n > 0 && fee !== null ? usd(fee) : "—"],
+              ["You get about", getText ?? "—"],
+            ] as const
+          ).map(([k, t]) => (
+            <div key={k} className="flex justify-between gap-4">
+              <dt className="text-muted">{k}</dt>
+              <dd className="text-right text-chrome">{t}</dd>
+            </div>
+          ))}
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-muted">Settings</dt>
+            <dd>
+              <TradeSettingsButton side={side} look="chip" />
+            </dd>
+          </div>
+        </dl>
+        {heldCoins > 0 && v.entry !== undefined && v.price !== undefined && v.price > 0 && (
+          <PnlLine pnl={pnlOf(heldCoins, v.price, v.entry)} entry={v.entry} symbol={v.symbol} chain={v.chain} paid={heldCoins * v.entry} worth={heldCoins * v.price} />
+        )}
+        {tooMuch && <p className="mt-3 text-[14px] text-down">{side === "buy" ? "More than your cash ready. Add money first." : `You hold ${coins(heldCoins)} $${v.symbol}.`}</p>}
+        <div className="mt-5">
+          <SlideToTrade
+            side={side}
+            label={v.busy ? "Working…" : n <= 0 ? "Enter an amount" : side === "buy" ? `Slide to buy $${v.symbol}` : `Slide to sell $${v.symbol}`}
+            disabled={n <= 0 || tooMuch || (side === "buy" && earlyBlocked)}
+            busy={v.busy}
+            onReady={ready}
+            onDone={go}
+          />
+        </div>
+      </>
       ) : (
       <>
       <div className="mt-3">
@@ -191,8 +286,8 @@ function Ticket(props: Venue) {
             where it fits, and the pill drops below the label if it still can't. */}
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
           <p className="flex items-center gap-2 whitespace-nowrap">
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-chrome">{side === "buy" ? "Quick buy" : "Quick sell"}</span>
-            <span className={`hidden rounded-full border px-1.5 py-0.5 font-mono text-[9.5px] @[22rem]:inline-block uppercase tracking-[0.1em] ${instant ? (side === "buy" ? "border-up/40 bg-up/10 text-up" : "border-down/40 bg-down/10 text-down") : "border-line-2 text-dim"}`}>
+            <span className="font-mono text-[12px] text-chrome">{side === "buy" ? "Quick buy" : "Quick sell"}</span>
+            <span className={`hidden rounded-full border px-1.5 py-0.5 font-mono text-[12px] @[22rem]:inline-block ${instant ? (side === "buy" ? "border-up/40 bg-up/10 text-up" : "border-down/40 bg-down/10 text-down") : "border-line-2 text-dim"}`}>
               {instant ? "1 click" : "fills the box"}
             </span>
           </p>
@@ -209,7 +304,7 @@ function Ticket(props: Venue) {
                   disabled={v.busy || earlyBlocked || (v.cash !== null && v.cash < d)}
                   onPointerEnter={() => v.prepare("buy", BigInt(Math.round(d * 1e6)), bps)}
                   onClick={() => (instant ? safeBuy(d, bps, true) : setAmount(String(d)))}
-                  className="tt-key tt-key-buy h-10 rounded-lg border border-line-2 font-mono text-[13px] font-semibold text-bright transition-[color,background-color,border-color,box-shadow,transform] duration-150 enabled:hover:border-up enabled:hover:text-up disabled:opacity-35"
+                  className="tt-key tt-key-buy h-10 rounded-lg font-mono text-[13px] font-semibold text-bright transition-[color,background-color,border-color,box-shadow,transform] duration-150 disabled:opacity-35"
                 >
                   ${d}
                 </button>
@@ -222,18 +317,18 @@ function Ticket(props: Venue) {
                   onPointerEnter={() => v.held > BigInt(0) && v.prepare("sell", pct(p), bps)}
                   onClick={() => (instant ? v.sell(pct(p), bps) : setAmount(String(p >= 100 ? heldCoins : (heldCoins * p) / 100)))}
                   title={heldUsd !== null && heldUsd > 0 ? `Sell ${p >= 100 ? "all" : `${p}%`}: about ${usdShort((heldUsd * Math.min(p, 100)) / 100)} before fees` : undefined}
-                  className="tt-key tt-key-sell flex h-11 flex-col items-center justify-center rounded-lg border border-line-2 font-mono text-[12.5px] font-semibold leading-tight text-bright transition-[color,background-color,border-color,box-shadow,transform] duration-150 enabled:hover:border-down enabled:hover:text-down disabled:opacity-35"
+                  className="tt-key tt-key-sell flex h-11 flex-col items-center justify-center rounded-lg font-mono text-[13px] font-semibold leading-tight text-bright transition-[color,background-color,border-color,box-shadow,transform] duration-150 disabled:opacity-35"
                 >
                   {p >= 100 ? "All" : `${p}%`}
                   {/* What it brings in at today's price, before fees and price impact. */}
-                  {heldUsd !== null && heldUsd > 0 && <span className="text-[10.5px] text-down/75">≈{usdShort((heldUsd * Math.min(p, 100)) / 100)}</span>}
+                  {heldUsd !== null && heldUsd > 0 && <span className="text-[12px] text-down/75">≈{usdShort((heldUsd * Math.min(p, 100)) / 100)}</span>}
                 </button>
               ))}
         </div>
       </div>
 
-      <label className="tt-field mt-3.5 flex items-center gap-2 rounded-xl border border-line-2 px-3.5 py-2.5 focus-within:border-gold/60">
-        {side === "buy" && <span className="font-mono text-[18px] text-gold">$</span>}
+      <label className="tt-field mt-3.5 flex items-center gap-2 rounded-xl px-3.5 py-2.5 focus-within:ring-1 focus-within:ring-chrome/50">
+        {side === "buy" && <span className="font-mono text-[18px] text-muted">$</span>}
         <input
           inputMode="decimal"
           value={amount}
@@ -243,7 +338,7 @@ function Ticket(props: Venue) {
           className="w-full bg-transparent font-mono text-[20px] text-bright outline-none placeholder:text-dim"
         />
         {side === "sell" ? (
-          <button type="button" disabled={v.held === BigInt(0)} onClick={() => setAmount(String(heldCoins))} className="font-mono text-[11px] text-dim hover:text-chrome">
+          <button type="button" disabled={v.held === BigInt(0)} onClick={() => setAmount(String(heldCoins))} className="font-mono text-[12px] text-dim hover:text-chrome">
             MAX
           </button>
         ) : (
@@ -251,9 +346,9 @@ function Ticket(props: Venue) {
         )}
       </label>
 
-      <div className="mt-2 flex items-center justify-between gap-2 text-[11.5px] text-dim">
+      <div className="mt-2 flex items-center justify-between gap-2 text-[12px] text-dim">
         <span>
-          Cash ready: <span className="font-mono text-gold">{v.cash !== null ? usd(v.cash) : "…"}</span>
+          Cash ready: <span className="font-mono text-chrome">{v.cash !== null ? usd(v.cash) : "…"}</span>
         </span>
         <span>
           You hold <span className="font-mono text-chrome">{heldCoins > 0 ? coins(heldCoins) : "0"}</span> ${v.symbol}
@@ -282,8 +377,7 @@ function Ticket(props: Venue) {
           if (side === "buy") safeBuy(n, bps);
           else if (sellUnits !== null) v.sell(sellUnits, bps);
         }}
-        // Neutral until the pointer is on it: green to buy, red to sell (founder 2026-12-03).
-        className={`tt-go mt-3.5 h-12 w-full rounded-xl border border-line-2 text-[15px] font-semibold text-bright transition-[color,background-color,border-color,box-shadow,transform] duration-150 disabled:opacity-40 ${side === "sell" ? "tt-go-sell enabled:hover:border-down enabled:hover:bg-down enabled:hover:text-void" : "tt-go-buy enabled:hover:border-up enabled:hover:bg-up enabled:hover:text-void"}`}
+        className={`tt-go mt-3.5 h-12 w-full rounded-full text-[15px] font-semibold text-void transition-[color,background-color,border-color,box-shadow,transform] duration-150 disabled:opacity-40 ${side === "sell" ? "tt-go-sell enabled:hover:brightness-110" : "tt-go-buy enabled:hover:brightness-110"}`}
       >
         {side === "buy" ? `Buy $${v.symbol}` : `Sell $${v.symbol}`}
       </button>
@@ -296,7 +390,7 @@ function Ticket(props: Venue) {
           check={v.check}
           symbol={v.symbol}
           asking={gate !== null}
-          oneClick={instant}
+          oneClick={instant && !phone}
           note={gateNote}
           onAccept={() => {
             setAccepted(true);
@@ -309,7 +403,7 @@ function Ticket(props: Venue) {
       )}
       {v.status && <div className="mt-3">{v.status}</div>}
       {v.extras && <div className="mt-3 border-t border-line pt-3">{v.extras}</div>}
-      <p className="mt-3 text-[11px] leading-snug text-dim">{v.footnote}</p>
+      <p className="mt-3 text-[12px] leading-snug text-dim">{v.footnote}</p>
       {v.price !== undefined && <p className="sr-only">Price {fmtPrice(v.price)}</p>}
     </section>
     <CoinOrderList coin={v.coin} decimals={v.decimals} cashDecimals={v.cashDecimals} />
@@ -320,7 +414,7 @@ function Ticket(props: Venue) {
 function LogIn({ text }: { text: string }) {
   const crux = useCruxAccount();
   return (
-    <section className="flex flex-col gap-3 rounded-xl border border-line bg-panel p-4">
+    <section className="flex flex-col gap-4 rounded-2xl p-1">
       <p className="text-[13px] text-muted">{text}</p>
       <button type="button" onClick={crux.login} className={buttonClass("primary", "md", "font-semibold")}>
         Log in to trade
@@ -360,7 +454,7 @@ function SafetyPanel({ check, symbol, asking, note, oneClick = false, onAccept, 
   if (check === null) return <p className="mt-2 text-[12px] text-dim">{note ?? "Checking this coin's safety…"}</p>;
   if (check.blocks.length > 0) {
     return (
-      <div className="mt-3 rounded-lg border border-down/60 px-3 py-2 text-[12.5px] text-down">
+      <div className="mt-3 rounded-lg border border-down/60 px-3 py-2 text-[13px] text-down">
         <p className="font-medium">{`Crux won't buy $${symbol}:`}</p>
         <ul className="mt-1 space-y-0.5">
           {check.blocks.map((b) => (
@@ -383,7 +477,7 @@ function SafetyPanel({ check, symbol, asking, note, oneClick = false, onAccept, 
     );
   }
   return (
-    <div className={`mt-3 rounded-lg border px-3 py-2 text-[12.5px] ${rug.length ? "border-down/60" : "border-gold/60"}`}>
+    <div className={`mt-3 rounded-lg border px-3 py-2 text-[13px] ${rug.length ? "border-down/60" : "border-gold/60"}`}>
       <p className={`font-medium ${rug.length ? "text-down" : "text-gold"}`}>{rug.length ? `$${symbol} looks like a set-up. Before you buy:` : `Before you buy $${symbol}, look at these warning signs:`}</p>
       <ul className="mt-1 space-y-0.5 text-chrome">
         {check.warnings.map((w) => (
@@ -495,13 +589,14 @@ export function SolanaTicket({ mint, symbol, price }: { mint: string; symbol?: s
         one.status ?? <Result r={r} receipt={r.kind === "done" && r.signature ? `https://solscan.io/tx/${r.signature}` : undefined} testRun={r.kind === "done" && r.how === "account"} />
       }
       footnote={`Paid from your Crux balance. ${solanaFeeText(mint)}`}
+      feeBps={SOLANA_MAJORS.includes(mint) ? 15 : 50}
       extras={
         <>
           {/* No checkboxes here (founder 2026-12-01); a creator alert already on still reports. */}
-          {alert.error && <p className="mt-1 text-[11.5px] text-down">{alert.error}</p>}
-          {alert.note && <p className="mt-1 text-[11.5px] text-dim">{alert.note}</p>}
+          {alert.error && <p className="mt-1 text-[12px] text-down">{alert.error}</p>}
+          {alert.note && <p className="mt-1 text-[12px] text-dim">{alert.note}</p>}
           {alert.events.slice(0, 3).map((e) => (
-            <p key={e.at} className="mt-1 text-[11.5px] text-signal">
+            <p key={e.at} className="mt-1 text-[12px] text-signal">
               {new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · {e.all ? "The creator sold everything they held." : `The creator sold ${e.soldPct}% of their coins.`}
             </p>
           ))}
@@ -562,7 +657,7 @@ export function RobinhoodTicket({ address, symbol, price }: { address: string; s
   // Until the relay says Robinhood Chain trading is on (still reading counts as not yet: no Buy flashes up and away).
   if (live !== true)
     return (
-      <section className="rounded-xl border border-line bg-panel p-4">
+      <section className="rounded-2xl p-1">
         <p className="text-[13px] text-muted">Robinhood Chain trading on Crux opens soon. This coin&rsquo;s chart and trades are live now.</p>
       </section>
     );
@@ -609,7 +704,7 @@ export function ElysiumTicket({ address, symbol, price }: { address: string; sym
   // Until the relay says Elysium trading is on (still reading counts as not yet: no Buy flashes up and away).
   if (live !== true)
     return (
-      <section className="rounded-xl border border-line bg-panel p-4">
+      <section className="rounded-2xl p-1">
         <p className="text-[13px] text-muted">Elysium trading on Crux opens soon. This coin&rsquo;s chart and trades are live now.</p>
       </section>
     );

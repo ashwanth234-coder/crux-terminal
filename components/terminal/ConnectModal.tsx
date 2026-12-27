@@ -36,7 +36,7 @@ function ConnectorIcon({ connector }: { connector: Connector }) {
   if (connector.id === "coinbaseWalletSDK") {
     return (
       <span className="grid h-7 w-7 place-items-center rounded-lg bg-[#0052FF]">
-        <span className="h-3 w-3 rounded-[3px] bg-white" />
+        <span className="h-3 w-3 rounded-md bg-white" />
       </span>
     );
   }
@@ -107,7 +107,7 @@ export function ConnectModal({ open, onClose }: { open: boolean; onClose: () => 
                 <ConnectorIcon connector={c} />
                 <span className="min-w-0 flex-1 leading-tight">
                   <span className="block text-[14px] text-chrome">{name}</span>
-                  <span className="block truncate text-[11.5px] text-muted">{detail}</span>
+                  <span className="block truncate text-[12px] text-muted">{detail}</span>
                 </span>
                 {pending ? (
                   <KineticLoader className="text-signal" />
@@ -123,12 +123,12 @@ export function ConnectModal({ open, onClose }: { open: boolean; onClose: () => 
       </ul>
 
       {error && (
-        <p role="alert" className="mt-3 rounded-lg border border-down/30 bg-down/10 px-3 py-2 font-mono text-[11px] text-down">
+        <p role="alert" className="mt-3 rounded-lg border border-down/30 bg-down/10 px-3 py-2 font-mono text-[12px] text-down">
           {error.name === "UserRejectedRequestError" ? "Request rejected in wallet." : error.message.split("\n")[0]}
         </p>
       )}
 
-      <p className="mt-5 font-mono text-[10px] leading-relaxed text-dim">
+      <p className="mt-5 font-mono text-[12px] leading-relaxed text-dim">
         {IS_TESTNET ? (
           <>
             Crux reads your {USDC_WORD} on {LIVE_NAMES} (testnets) to show your buying power. {SOON_LINE}. Nothing is signed until you confirm an order.

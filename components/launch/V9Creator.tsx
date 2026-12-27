@@ -55,9 +55,9 @@ export function CreatorPanel({ token, curve, creator, symbol }: { token: Address
   };
 
   return (
-    <section className="rounded-xl border border-line p-4 text-[12.5px]">
+    <section className="rounded-xl border border-line p-4 text-[13px]">
       <h2 className="text-[14px] font-medium text-chrome">Creator {isCreator && <span className="text-up">· you</span>}</h2>
-      <p className="mt-1 font-mono text-[11px] text-dim">
+      <p className="mt-1 font-mono text-[12px] text-dim">
         <Link href={`${TESTNET_EXPLORER}/address/${creator}`} target="_blank" className="hover:text-chrome">
           {creator.slice(0, 6)}…{creator.slice(-4)}
         </Link>
@@ -111,12 +111,12 @@ export function CreatorRewards({ bare = false }: { bare?: boolean } = {}) {
   if (me.length === 0) return null;
   return (
     <section className={bare ? "" : "rounded-xl border border-line p-5 sm:p-6"}>
-      {!bare && <h2 className="text-[12px] font-medium uppercase tracking-[0.18em] text-dim">Creator rewards</h2>}
-      <p className={`${bare ? "" : "mt-1 "}text-[12.5px] leading-snug text-muted`}>Tokens you launched on Crux: you earn 30% of the 1% fee on every trade, paid in USDC.</p>
+      {!bare && <h2 className="text-[12px] font-medium text-dim">Creator rewards</h2>}
+      <p className={`${bare ? "" : "mt-1"}text-[13px] leading-snug text-muted`}>Tokens you launched on Crux: you earn 30% of the 1% fee on every trade, paid in USDC.</p>
       {launches.isPending && n > 0 ? (
-        <p className="mt-3 text-[12.5px] text-dim">Reading your launches…</p>
+        <p className="mt-3 text-[13px] text-dim">Reading your launches…</p>
       ) : mine.length === 0 ? (
-        <p className="mt-3 text-[12.5px] text-dim">
+        <p className="mt-3 text-[13px] text-dim">
           No launches yet. <Link href={LAUNCH_HREF} className="text-chrome underline decoration-line-2">Launch a token</Link> to start earning.
         </p>
       ) : (
@@ -146,7 +146,7 @@ export function CreatorNote({ creator, symbol }: { creator: Address; symbol: str
   const { address } = useConnection();
   const isCreator = [address, crux.account].some((a) => a && a.toLowerCase() === creator.toLowerCase());
   return (
-    <p className="rounded-xl border border-line px-4 py-3 text-[12.5px] text-muted">
+    <p className="rounded-xl border border-line px-4 py-3 text-[13px] text-muted">
       {isCreator ? (
         <>
           You created ${symbol}.{" "}

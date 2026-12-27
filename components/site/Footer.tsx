@@ -9,7 +9,7 @@ import { IS_TESTNET } from "@/lib/network";
 
 // Only destinations that exist: no legal pages have been published yet.
 const LINKS = [
-  { label: "Discover", href: "/discover" },
+  { label: "Markets", href: "/discover" },
   { label: "Crux Desk", href: "/desk" },
   { label: "Rewards", href: "/rewards" },
   { label: "How launches work", href: "/launch/new#how-it-works" },
@@ -37,7 +37,7 @@ export function Footer() {
           <Link href="/" aria-label="Crux home">
             <Logo />
           </Link>
-          <p className="flex items-center gap-3 text-[12.5px] text-muted">
+          <p className="flex items-center gap-3 text-[13px] text-muted">
             <StatusTag status={IS_TESTNET ? "testnet" : "live"} />
             {IS_TESTNET ? <>{NETWORK_NAME} only. Nothing here is on mainnet.</> : <>Live on Base, Solana, BNB Chain, Robinhood Chain and Elysium.</>}
           </p>
@@ -49,7 +49,7 @@ export function Footer() {
                 <a
                   href={l.href}
                   {...(l.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  className="flex items-center text-[11.5px] font-medium uppercase tracking-[0.16em] text-chrome/70 transition-colors duration-200 hover:text-chrome"
+                  className="flex items-center text-[12px] font-medium text-chrome/70 transition-colors duration-200 hover:text-chrome"
                 >
                   {l.label}
                 </a>
@@ -63,7 +63,7 @@ export function Footer() {
         <div className="space-y-1">
           <p className="text-[12px] text-dim">© 2026 Crux. All rights reserved.</p>
           {/* The plain terms line while there are no legal pages: beta, own risk, no advice, no Crux token. */}
-          <p className="max-w-xl text-[11.5px] leading-snug text-dim">
+          <p className="max-w-xl text-[12px] leading-snug text-dim">
             Beta. Use at your own risk: coins can lose all their value, so only use money you can afford to lose. Stock and ETF tokens are
             issued by Coinbase and follow a share&apos;s price; they aren&apos;t the shares, can drift from the market outside trading hours,
             and aren&apos;t available in every country. Nothing here is financial advice. Crux has no token.
@@ -89,7 +89,7 @@ export function Footer() {
             <span className="bg-[linear-gradient(to_bottom,var(--color-chrome)_30%,transparent_96%)] bg-clip-text text-transparent">CRU</span>
             <span className="relative shrink-0" style={{ width: "0.74em", height: "0.74em" }}>
             <svg viewBox="0 0 24 24" className="wordmark-turn relative h-full w-full">
-              <path d={CRUX_MARK_PATH} fillRule="evenodd" fill="#ff5500" />
+              <path d={CRUX_MARK_PATH} fillRule="evenodd" fill="#ff5a0a" />
             </svg>
             </span>
           </div>

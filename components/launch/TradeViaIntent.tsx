@@ -28,7 +28,7 @@ export function TradeViaIntent({ token, pair, symbol }: { token: Address; pair: 
         </div>
         {market.price !== null && <span className="shrink-0 font-mono text-[12px] text-muted">{fmtTokenPrice(market.price)}</span>}
       </div>
-      <p className="mt-3 text-[12.5px] leading-snug text-muted">
+      <p className="mt-3 text-[13px] leading-snug text-muted">
         Sign one order to buy or sell ${symbol}. Crux fills it from the locked pool in the next {BATCH_WINDOW_SECONDS}-second batch, where every
         order clears at one price. If nobody fills it, your escrow is refunded.
       </p>

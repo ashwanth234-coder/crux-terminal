@@ -27,7 +27,7 @@ export function CoinIcon({ src, symbol, seed, className = "h-5 w-5" }: { src?: s
   return (
     <span
       aria-hidden="true"
-      className={`${className} flex shrink-0 select-none items-center justify-center rounded-full font-mono text-[10px] font-semibold leading-none`}
+      className={`${className} flex shrink-0 select-none items-center justify-center rounded-full font-mono text-[12px] font-semibold leading-none`}
       style={{ background: `hsl(${hue} 55% 22%)`, color: `hsl(${hue} 85% 78%)` }}
     >
       {letter}

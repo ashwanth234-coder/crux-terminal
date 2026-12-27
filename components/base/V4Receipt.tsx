@@ -126,7 +126,7 @@ export function V4Receipt({ address, launch, client }: { address: string; launch
 
   return (
     <section aria-label="Holders' receipt" className="mb-3 rounded-xl border border-line p-4">
-      <p className="text-[10.5px] uppercase tracking-[0.14em] text-dim">Paid to holders: check your wallet</p>
+      <p className="text-[12px] text-dim">Paid to holders: check your wallet</p>
       <input
         value={typed}
         onChange={(e) => {
@@ -136,7 +136,7 @@ export function V4Receipt({ address, launch, client }: { address: string; launch
         placeholder="Paste a wallet address (0x…)"
         spellCheck={false}
         aria-label="Wallet address"
-        className="mt-2 w-full rounded-lg border border-line bg-transparent px-2.5 py-1.5 font-mono text-[11.5px] text-chrome outline-none focus:border-accent"
+        className="mt-2 w-full rounded-lg border border-line bg-transparent px-2.5 py-1.5 font-mono text-[12px] text-chrome outline-none focus:border-accent"
       />
       {!wallet && typed.trim() !== "" && <p className="mt-2 text-[12px] text-dim">That doesn&rsquo;t look like a wallet address.</p>}
       {wallet && list.data?.status === "error" && (
@@ -156,7 +156,7 @@ export function V4Receipt({ address, launch, client }: { address: string; launch
       {hasReceipt && !receipt && (paid.isPending || fees.isPending) && <p className="mt-2 text-[12px] text-dim">Reading your receipt…</p>}
       {hasReceipt && isCreator && !line && paid.data && !receipt && <p className="mt-2 text-[12px] text-dim">No creator payout has been sent to this wallet yet.</p>}
       {receipt && (
-        <div className="mt-3 space-y-1 text-[12.5px]">
+        <div className="mt-3 space-y-1 text-[13px]">
           <p className="font-medium text-chrome">
             {receipt.coin} · launched {receipt.launchDate}
           </p>

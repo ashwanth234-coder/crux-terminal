@@ -27,6 +27,8 @@ import type { CruxOrigin } from "@/lib/cruxOrigin";
 import { livePriceOf } from "@/lib/livePrice";
 import { CoinSupply, LivePrice } from "@/components/coin/livePriceContext";
 import { useTokenMeta } from "@/hooks/useTokenMeta";
+import { usePhone } from "@/hooks/usePhone";
+import { TradeSheetAsk, type TradeSide } from "@/components/coin/tradeSheet";
 
 type JupiterToken = { id: string; website?: string; twitter?: string; telegram?: string; discord?: string; launchpad?: string };
 
@@ -162,55 +164,115 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
   // Phones and tablets: the coin list opens as a panel (the side rail shows only on wide screens).
   const [railOpen, setRailOpen] = useState(false);
   const closeRail = useCallback(() => setRailOpen(false), []);
+  // Phones: a plain line unless the trader asks for the full chart, and Buy / Sell in a sheet over the page.
+  const phone = usePhone();
+  const [proChart, setProChart] = useState(false);
+  const [ask, setAsk] = useState<{ side: TradeSide; n: number }>({ side: "buy", n: 0 });
+  const [sheet, setSheet] = useState(false);
+  const sheetRef = useRef<HTMLElement>(null);
+  const openSheet = (side: TradeSide) => {
+    setAsk((a) => ({ side, n: a.n + 1 }));
+    setSheet(true);
+  };
+  const sheetOn = sheet && phone === true;
+  useEffect(() => {
+    if (!sheetOn) return;
+    const back = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    // Once it's on its way up: a hidden panel can't take the focus.
+    const t = setTimeout(() => sheetRef.current?.focus({ preventScroll: true }), 60);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSheet(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      clearTimeout(t);
+      document.body.style.overflow = overflow;
+      window.removeEventListener("keydown", onKey);
+      back?.focus({ preventScroll: true });
+    };
+  }, [sheetOn]);
 
   return (
     <TerminalShell>
-      <CoinBar network={network} token={token} coin={coin} price={price} mcap={liveMcap} stats={s ?? undefined} />
-      <SafetyStripOnce network={network} token={token} trades={tradeList} startedAt={startedAt} supply={supply} />
-      <div className="flex items-center gap-2 border-b border-line bg-void px-3 py-2 xl:hidden">
+      <PhoneHead network={network} coin={coin} price={price} change={s?.change.h24 ?? coin?.change24h} onCoins={() => setRailOpen(true)} />
+      {phone !== true && (
+        <div className="mx-2 mb-2 overflow-hidden rounded-2xl bg-panel max-lg:hidden">
+          <CoinBar network={network} token={token} coin={coin} price={price} mcap={liveMcap} stats={s ?? undefined} />
+          <SafetyStripOnce network={network} token={token} trades={tradeList} startedAt={startedAt} supply={supply} />
+        </div>
+      )}
+      <div className="hidden items-center gap-2 px-3 pb-2 lg:flex xl:hidden">
         <button
           type="button"
           onClick={() => setRailOpen(true)}
-          className="inline-flex items-center gap-2 rounded-md border border-line-2 px-3 py-1.5 text-[12.5px] text-chrome transition-colors hover:border-chrome/60"
+          className="inline-flex items-center gap-2 rounded-full bg-panel-2 px-4 py-2 text-[13px] text-chrome transition-colors hover:bg-raise"
         >
           <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
             <path d="M4 6h16M4 12h16M4 18h10" />
           </svg>
           Coins and stocks
         </button>
-        <span className="text-[11.5px] text-dim">Trending, new, stocks, ETFs and more</span>
+        <span className="text-[12px] text-dim">Trending, new, stocks, ETFs and more</span>
       </div>
       <CoinRailDrawer current={path} open={railOpen} onClose={closeRail} />
       <div
-        className="flex min-h-0 flex-1 gap-px bg-line"
+        className="flex min-h-0 flex-1 gap-2 px-2 pb-2"
         style={{ "--rail-w": `${panes.rail}px`, "--side-w": `${panes.side}px`, "--bottom-h": panes.bottomHidden ? "34px" : `${panes.bottom}px` } as CSSProperties}
       >
       {/* Every chain's coins, one click from each other (wide screens; phones and tablets open CoinRailDrawer). */}
-      <div className="relative hidden shrink-0 xl:flex xl:w-[var(--rail-w)] xl:flex-col">
+      <div className="relative hidden shrink-0 overflow-hidden rounded-2xl xl:flex xl:w-[var(--rail-w)] xl:flex-col">
         <CoinRailOnce current={path} />
         <PaneHandle edge="right" label="Resize the coin list" {...drag("rail")} />
       </div>
       <div
         ref={area}
-        className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-px bg-line max-lg:pb-6 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_var(--side-w)] lg:grid-rows-[minmax(0,1fr)_var(--bottom-h)]"
+        className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-2 max-lg:content-start max-lg:pb-28 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_var(--side-w)] lg:grid-rows-[minmax(0,1fr)_var(--bottom-h)]"
       >
-        <section aria-label="Chart" className="bg-void p-1.5 max-lg:h-[72svh] max-lg:min-h-[460px] lg:col-start-1 lg:row-start-1 lg:min-h-0">
-          <ChartGrid auction={auction} symbol={`$${coin?.symbol || "Coin"}`} name={coin?.name ?? null} factory={zeroAddress} id="0" external remote={remote} />
+        <section aria-label="Chart" className={`relative overflow-hidden rounded-2xl bg-panel lg:col-start-1 lg:row-start-1 lg:min-h-0 ${proChart ? "max-lg:h-[72svh] max-lg:min-h-[460px]" : "max-lg:h-[360px]"}`}>
+          <ChartGrid simple={phone === true && !proChart} auction={auction} symbol={`$${coin?.symbol || "Coin"}`} name={coin?.name ?? null} factory={zeroAddress} id="0" external remote={remote} />
         </section>
-        <aside aria-label="Buy and sell" className="relative bg-panel p-3 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto">
-          <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-signal/45 to-transparent" />
+        {phone !== false && (
+          <div className="flex flex-col gap-2 lg:hidden">
+            <button type="button" onClick={() => setProChart((v) => !v)} className="h-11 rounded-full text-[15px] font-medium text-muted">
+              {proChart ? "Show the simple chart" : "Show the full chart and tools"}
+            </button>
+            <SafetyStripOnce card network={network} token={token} trades={tradeList} startedAt={startedAt} supply={supply} />
+            <PhoneFacts network={network} token={token} mcap={liveMcap} liquidity={s?.liquidity ?? coin?.liquidity} stats={s ?? undefined} />
+            {s && <Flow stats={s} />}
+          </div>
+        )}
+        {sheetOn && <button type="button" tabIndex={-1} aria-label="Close" onClick={() => setSheet(false)} className="fixed inset-0 z-40 bg-black/60 lg:hidden" />}
+        <aside
+          ref={sheetRef}
+          tabIndex={-1}
+          aria-label="Buy and sell"
+          {...(sheetOn ? { role: "dialog", "aria-modal": true } : {})}
+          className={`relative rounded-2xl bg-panel p-3 outline-none max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[92svh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-b-none max-lg:rounded-t-[28px] max-lg:px-5 max-lg:pb-[calc(20px+env(safe-area-inset-bottom))] max-lg:transition-[transform,visibility] max-lg:duration-300 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto ${sheet ? "" : "max-lg:invisible max-lg:translate-y-full"}`}
+        >
+          <div className="flex items-center justify-between pb-2 lg:hidden">
+            <span className="text-[17px] font-medium text-chrome">{coin?.name || `$${symbol}`}</span>
+            <button type="button" onClick={() => setSheet(false)} className="h-10 rounded-full bg-panel-2 px-4 text-[14px] font-medium text-chrome">
+              Close
+            </button>
+          </div>
           <PaneHandle edge="left" label="Resize the Buy and Sell panel" {...drag("side")} />
           <LivePrice.Provider value={price}>
-            <CoinSupply.Provider value={supply > 0 ? supply : undefined}>{trade}</CoinSupply.Provider>
+            <CoinSupply.Provider value={supply > 0 ? supply : undefined}>
+              <TradeSheetAsk.Provider value={ask}>{trade}</TradeSheetAsk.Provider>
+            </CoinSupply.Provider>
           </LivePrice.Provider>
-          {s && <Flow stats={s} />}
+          {s && phone !== true && (
+            <div className="max-lg:hidden">
+              <Flow stats={s} />
+            </div>
+          )}
         </aside>
-        <section aria-label="Trades and details" className="relative min-h-[260px] bg-void p-3 lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto">
+        <section aria-label="Trades and details" className="relative min-h-[260px] rounded-2xl bg-panel p-3 lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto">
           {!panes.bottomHidden && <PaneHandle edge="top" label="Resize the trades area" {...drag("bottom")} />}
           <button
             type="button"
             onClick={toggleBottom}
-            className="absolute left-1/2 top-2.5 z-20 hidden -translate-x-1/2 rounded-full border border-line-2 bg-panel-2 px-2.5 py-0.5 text-[10.5px] leading-none text-dim hover:text-chrome lg:block"
+            className="absolute left-1/2 top-2.5 z-20 hidden -translate-x-1/2 rounded-full border border-line-2 bg-panel-2 px-2.5 py-0.5 text-[12px] leading-none text-dim hover:text-chrome lg:block"
             title={panes.bottomHidden ? "Show trades and holders" : "Hide trades and holders (bigger chart)"}
           >
             {panes.bottomHidden ? "▴ Show trades" : "▾ Hide"}
@@ -221,7 +283,87 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
         </section>
       </div>
       </div>
+      <div className="fixed inset-x-0 bottom-0 z-30 flex gap-2 bg-void/85 px-4 pb-[calc(12px+env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl lg:hidden">
+        <button type="button" onClick={() => openSheet("sell")} className="h-[52px] flex-1 rounded-full bg-panel-2 text-[17px] font-medium text-chrome">
+          Sell
+        </button>
+        <button type="button" onClick={() => openSheet("buy")} className="h-[52px] flex-1 rounded-full bg-up text-[17px] font-medium text-void">
+          Buy
+        </button>
+      </div>
     </TerminalShell>
+  );
+}
+
+/** Phones: the coin, its price and its day, large. */
+function PhoneHead({ network, coin, price, change, onCoins }: { network: ChartNetwork; coin: CoinFacts | null | undefined; price?: number; change?: number; onCoins: () => void }) {
+  return (
+    <section aria-label="Coin" className="px-4 pb-4 pt-2 lg:hidden">
+      <div className="flex items-center gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element -- token icons come from any host */}
+        {coin?.icon ? <img src={coin.icon} alt="" className="h-11 w-11 shrink-0 rounded-full" /> : <span className="h-11 w-11 shrink-0 rounded-full bg-panel-2" aria-hidden="true" />}
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-[17px] font-medium leading-tight text-chrome">{coin?.name || `$${coin?.symbol || "…"}`}</h1>
+          <p className="flex items-center gap-1.5 text-[14px] text-muted">
+            ${coin?.symbol || "…"} · {CHAIN_LABEL[network]} <NotOfficial symbol={coin?.symbol} name={coin?.name} />
+          </p>
+        </div>
+        <button type="button" onClick={onCoins} className="h-10 shrink-0 rounded-full bg-panel-2 px-4 text-[14px] font-medium text-chrome">
+          All coins
+        </button>
+      </div>
+      <PriceTick price={price} big />
+      <p className={`mt-1 text-[16px] ${change === undefined ? "text-muted" : change >= 0 ? "text-up" : "text-down"}`}>
+        {change === undefined ? "—" : pct(change)} <span className="text-muted">past 24 hours</span>
+      </p>
+    </section>
+  );
+}
+
+/** Phones: the coin's numbers, one per line, and its address to copy. */
+function PhoneFacts({ network, token, mcap, liquidity, stats }: { network: ChartNetwork; token: string; mcap?: number; liquidity?: number; stats?: PoolStats }) {
+  const now = useNow(30_000);
+  const [copied, setCopied] = useState(false);
+  const launchpad = launchpadOf({ network, token, dexId: stats?.dexId });
+  const links = coinLinks(undefined, stats?.info);
+  const rows: [string, string][] = [
+    ["Market cap", mcap !== undefined ? fmtCompact(mcap) : "—"],
+    ["Pool money", liquidity !== undefined ? fmtCompact(liquidity) : "—"],
+    ["Volume, 24 hours", stats?.volume24h !== undefined ? fmtCompact(stats.volume24h) : "—"],
+    ["Age", stats?.createdAt ? ago(now, stats.createdAt) : "—"],
+    ...(launchpad ? ([["Launched on", launchpad]] as [string, string][]) : []),
+  ];
+  return (
+    <section className="rounded-2xl bg-panel p-4">
+      <h2 className="text-[17px] font-medium text-chrome">About this coin</h2>
+      <dl className="mt-2 text-[15px]">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex justify-between py-2">
+            <dt className="text-muted">{k}</dt>
+            <dd className="text-chrome">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            void navigator.clipboard?.writeText(token).then(() => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1_200);
+            });
+          }}
+          className="h-10 rounded-full bg-panel-2 px-4 text-[14px] text-chrome"
+        >
+          {copied ? "Copied" : `Copy address ${short(token)}`}
+        </button>
+        {links.map((l) => (
+          <a key={l.kind} href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex h-10 items-center rounded-full bg-panel-2 px-4 text-[14px] text-chrome">
+            {l.label}
+          </a>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -254,23 +396,18 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
     ["24h", stats?.change.h24 ?? coin?.change24h],
   ];
   return (
-    <section aria-label="Coin" className="relative flex flex-wrap items-center gap-x-7 gap-y-2 overflow-hidden border-b border-line px-4 py-3 sm:px-5">
-      {/* A soft glow from the coin's side in its day's colour: green up, red down. */}
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute -left-24 top-1/2 h-48 w-[36rem] -translate-y-1/2 rounded-full blur-2xl ${(stats?.change.h24 ?? coin?.change24h ?? 0) >= 0 ? "bg-up/[0.07]" : "bg-down/[0.07]"}`}
-      />
+    <section aria-label="Coin" className="relative flex flex-wrap items-center gap-x-7 gap-y-2 overflow-hidden px-4 py-3 sm:px-5">
       <div className="flex min-w-0 items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- token icons come from any host */}
         {coin?.icon ? <img src={coin.icon} alt="" className="h-10 w-10 shrink-0 rounded-full ring-1 ring-line-2" /> : <span className="h-9 w-9 shrink-0 rounded-full bg-line" aria-hidden="true" />}
         <div className="min-w-0">
           <div className="flex items-center gap-2">
             <h1 className="font-display-md text-[20px] leading-none text-chrome">${coin?.symbol || "…"}</h1>
-            <span className="truncate text-[12.5px] text-muted">{coin?.name}</span>
+            <span className="truncate text-[13px] text-muted">{coin?.name}</span>
             <NotOfficial symbol={coin?.symbol} name={coin?.name} />
           </div>
           <div className="mt-1 flex items-center gap-1.5">
-            <span className="rounded-[3px] border border-line-2 px-1.5 py-px font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">
+            <span className="text-[12px] text-muted">
               {CHAIN_LABEL[network]}
               {stats?.venue ? ` · ${stats.venue}` : ""}
             </span>
@@ -282,25 +419,25 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
                   setTimeout(() => setCopied(false), 1_200);
                 });
               }}
-              className="font-mono text-[10.5px] text-dim hover:text-chrome"
+              className="font-mono text-[12px] text-dim hover:text-chrome"
               title="Copy the coin's address"
             >
               {copied ? "copied ✓" : `${short(token)} ⧉`}
             </button>
           </div>
           {(launchpad || lookalike || links.length > 0) && (
-            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px]">
+            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[12px]">
               {launchpad &&
                 (fromCrux ? (
-                  <span className="rounded-[3px] bg-up/10 px-1.5 py-px text-up" title="Checked on-chain: Crux's own launch contract created this coin.">
+                  <span className="rounded-md bg-up/10 px-1.5 py-px text-up" title="Checked on-chain: Crux's own launch contract created this coin.">
                     Launched on {launchpad}
                   </span>
                 ) : (
-                  <span className="rounded-[3px] bg-panel-2 px-1.5 py-px text-muted">Launched on {launchpad}</span>
+                  <span className="rounded-md bg-panel-2 px-1.5 py-px text-muted">Launched on {launchpad}</span>
                 ))}
               {lookalike && (
                 <span
-                  className="rounded-[3px] border border-down/60 bg-down/10 px-1.5 py-px text-down"
+                  className="rounded-md border border-down/60 bg-down/10 px-1.5 py-px text-down"
                   title="Its address ends in 5afe like Crux's coins, but Crux's launch contracts didn't create it. Anyone can make an address end in 5afe."
                 >
                   Not launched on Crux
@@ -318,7 +455,7 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
       <PriceTick price={price} />
       <div className="flex gap-1.5">
         {moves.map(([label, v]) => (
-          <span key={label} className={`rounded-full border px-2.5 py-0.5 font-mono text-[11.5px] font-semibold ${v === undefined ? "border-line" : v >= 0 ? "border-up/25 bg-up/[0.05]" : "border-down/25 bg-down/[0.05]"}`}>
+          <span key={label} className={`rounded-full bg-panel-2 px-2.5 py-1 text-[12px] font-medium`}>
             <span className="text-muted">{label} </span>
             <span className={v === undefined ? "text-muted" : v >= 0 ? "text-up" : "text-down"}>{v === undefined ? "—" : pct(v)}</span>
           </span>
@@ -335,7 +472,7 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
 }
 
 /** The live price: it flashes green or red for a moment each time it moves (motion stops with "reduce motion"). */
-function PriceTick({ price }: { price?: number }) {
+function PriceTick({ price, big = false }: { price?: number; big?: boolean }) {
   const [last, setLast] = useState(price);
   const [tick, setTick] = useState<{ dir: "up" | "down" | null; n: number }>({ dir: null, n: 0 });
   if (price !== last) {
@@ -343,7 +480,7 @@ function PriceTick({ price }: { price?: number }) {
     if (price !== undefined && last !== undefined) setTick((t) => ({ dir: price > last ? "up" : "down", n: t.n + 1 }));
   }
   return (
-    <div key={tick.n} className={`font-mono text-[24px] font-semibold tracking-[-0.01em] text-bright ${tick.dir === "up" ? "price-tick-up" : tick.dir === "down" ? "price-tick-down" : ""}`}>
+    <div key={tick.n} className={`${big ? "mt-4 text-[44px] leading-none tracking-[-0.045em]" : "text-[26px] tracking-[-0.03em]"} font-medium text-bright ${tick.dir === "up" ? "price-tick-up" : tick.dir === "down" ? "price-tick-down" : ""}`}>
       {price !== undefined ? fmtPrice(price) : "…"}
     </div>
   );
@@ -366,7 +503,7 @@ function Flow({ stats }: { stats: PoolStats }) {
   if (total === 0) return null;
   const share = (buys / total) * 100;
   return (
-    <section aria-label="Last 24 hours" className="mt-3 rounded-xl border border-line p-4">
+    <section aria-label="Last 24 hours" className="rounded-2xl p-4 max-lg:bg-panel lg:mt-3 lg:bg-panel-2">
       <p className="text-[12px] font-medium text-muted">Last 24 hours</p>
       <div className="mt-2 flex justify-between font-mono text-[12px]">
         <span className="text-up">{buys.toLocaleString("en-US")} buys</span>
@@ -375,13 +512,13 @@ function Flow({ stats }: { stats: PoolStats }) {
       <div className="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-down/60" aria-hidden="true">
         <div className="bg-up" style={{ width: `${share}%` }} />
       </div>
-      {stats.volume1h !== undefined && <p className="mt-2 font-mono text-[11px] text-dim">Traded in the last hour: {fmtCompact(stats.volume1h)}</p>}
+      {stats.volume1h !== undefined && <p className="mt-2 font-mono text-[12px] text-dim">Traded in the last hour: {fmtCompact(stats.volume1h)}</p>}
     </section>
   );
 }
 
 type Tab = "trades" | "holders" | "details";
-const th = "px-2 py-1.5 font-sans text-[11.5px] font-normal text-dim";
+const th = "px-2 py-1.5 font-sans text-[12px] font-normal text-dim";
 const td = "px-2 py-1.5 text-[12px]";
 
 function Desk({
@@ -440,7 +577,7 @@ function Desk({
               type="button"
               aria-selected={tab === t}
               onClick={() => setTab(t)}
-              className={`relative shrink-0 rounded-[4px] px-3 py-1 text-[12px] transition-colors ${tab === t ? "bg-panel-2 text-chrome after:absolute after:inset-x-2 after:-bottom-px after:h-0.5 after:rounded-full after:bg-signal after:shadow-[0_0_8px_var(--signal)]" : "text-muted hover:text-chrome"}`}
+              className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] transition-colors ${tab === t ? "bg-panel-2 text-chrome" : "text-muted hover:text-chrome"}`}
             >
               {label}
               {t === "trades" && <span className="ml-1.5 font-mono text-dim">{trades.length}</span>}
@@ -448,9 +585,9 @@ function Desk({
           ))}
         </div>
         {tab === "trades" && (
-          <div className="flex shrink-0 items-center gap-3 text-[11px]">
+          <div className="flex shrink-0 items-center gap-3 text-[12px]">
             {focus && (
-              <button type="button" onClick={() => setFocus(null)} className="rounded-[4px] bg-panel-2 px-2 py-0.5 font-mono text-chrome">
+              <button type="button" onClick={() => setFocus(null)} className="rounded-lg bg-panel-2 px-2 py-0.5 font-mono text-chrome">
                 {short(focus)} ✕
               </button>
             )}
@@ -479,7 +616,7 @@ function Desk({
           <HolderMap chain={network === "bsc" ? "bnb" : network} coin={token} accountUrl={x.account} />
         </div>
       ) : tab === "details" ? (
-        <dl className="grid gap-x-8 gap-y-2 text-[12.5px] sm:grid-cols-2">
+        <dl className="grid gap-x-8 gap-y-2 text-[13px] sm:grid-cols-2">
           <Detail label="Coin address">
             <a href={x.token(token)} target="_blank" rel="noopener noreferrer" className="font-mono text-chrome hover:underline">
               {short(token)} ↗
@@ -498,18 +635,18 @@ function Desk({
           <Detail label="Chain">{CHAIN_LABEL[network]}</Detail>
         </dl>
       ) : noPool ? (
-        <p className="px-2 py-4 text-[12.5px] text-dim">This coin has no market yet, so there are no trades to show.</p>
+        <p className="px-2 py-4 text-[13px] text-dim">This coin has no market yet, so there are no trades to show.</p>
       ) : loading ? (
-        <p className="px-2 py-4 text-[12.5px] text-dim">Reading the latest trades…</p>
+        <p className="px-2 py-4 text-[13px] text-dim">Reading the latest trades…</p>
       ) : busy ? (
-        <p className="px-2 py-4 text-[12.5px] text-dim">Trades are busy for a moment. Trying again…</p>
+        <p className="px-2 py-4 text-[13px] text-dim">Trades are busy for a moment. Trying again…</p>
       ) : shown.length === 0 ? (
-        <p className="px-2 py-4 text-[12.5px] text-dim">No trades to show{focus || minUsd || savedOnly ? " with this filter" : " yet"}.</p>
+        <p className="px-2 py-4 text-[13px] text-dim">No trades to show{focus || minUsd || savedOnly ? " with this filter" : " yet"}.</p>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[560px] text-left">
             <caption className="sr-only">Latest trades</caption>
-            <thead className="sticky top-0 bg-void">
+            <thead className="sticky top-0 bg-panel">
               <tr className="border-b border-line">
                 <th scope="col" className={`${th} w-6 pr-0`} title="Save a wallet (★) to follow it: its buys and sells show on the chart">
                   ★
@@ -542,7 +679,7 @@ function Desk({
                       <span className="text-dim" title="This trade's wallet isn't known yet">—</span>
                     )}
                     {t.trader && kolOf(t.trader) && (
-                      <span className="ml-1.5 rounded-[3px] bg-[#ff4fd8]/15 px-1 text-[10px] text-[#ff4fd8]" title="A KOL (well-known trader)">
+                      <span className="ml-1.5 rounded-md bg-[#ff4fd8]/15 px-1 text-[12px] text-[#ff4fd8]" title="A KOL (well-known trader)">
                         KOL {kolName(kolOf(t.trader)!)}
                       </span>
                     )}
@@ -646,14 +783,14 @@ function MinTradeFilter({ value, onChange }: { value: number; onChange: (n: numb
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         title="Only show buys and sells of at least this many dollars"
-        className={`inline-flex items-center gap-1 rounded-[4px] border px-2 py-0.5 transition-colors ${value ? "border-gold/50 bg-gold/10 text-gold" : "border-line-2 text-dim hover:text-chrome"}`}
+        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 transition-colors ${value ? "border-gold/50 bg-gold/10 text-gold" : "border-line-2 text-dim hover:text-chrome"}`}
       >
         {value ? `Min ${usdLabel(value)}` : "Min size"}
         <span aria-hidden="true">▾</span>
       </button>
       {open && (
         <div role="dialog" aria-label="Smallest trade shown" className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-line-2 bg-panel p-3 shadow-[0_16px_30px_-12px_rgba(0,0,0,0.9)]">
-          <p className="text-[11.5px] text-muted">Show buys and sells of at least:</p>
+          <p className="text-[12px] text-muted">Show buys and sells of at least:</p>
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             {MIN_TRADE_PICKS.map((n) => (
               <button
@@ -661,7 +798,7 @@ function MinTradeFilter({ value, onChange }: { value: number; onChange: (n: numb
                 type="button"
                 aria-pressed={value === n}
                 onClick={() => pick(n)}
-                className={`h-7 rounded-md border font-mono text-[11.5px] transition-colors ${value === n ? "border-gold/60 bg-gold/10 text-gold" : "border-line-2 text-chrome hover:border-chrome/50"}`}
+                className={`h-7 rounded-md border font-mono text-[12px] transition-colors ${value === n ? "border-gold/60 bg-gold/10 text-gold" : "border-line-2 text-chrome hover:border-chrome/50"}`}
               >
                 {n ? usdLabel(n) : "Any"}
               </button>
@@ -675,17 +812,17 @@ function MinTradeFilter({ value, onChange }: { value: number; onChange: (n: numb
             }}
           >
             <label className="flex min-w-0 flex-1 items-center gap-1 rounded-md border border-line-2 px-2 focus-within:border-gold/60">
-              <span className="font-mono text-[11.5px] text-dim">$</span>
+              <span className="font-mono text-[12px] text-dim">$</span>
               <input
                 inputMode="decimal"
                 value={typed}
                 onChange={(e) => setTyped(e.target.value.replace(/[^\d.]/g, ""))}
                 placeholder="Any amount"
                 aria-label="Smallest trade in dollars"
-                className="h-7 w-full min-w-0 bg-transparent font-mono text-[11.5px] text-chrome outline-none"
+                className="h-7 w-full min-w-0 bg-transparent font-mono text-[12px] text-chrome outline-none"
               />
             </label>
-            <button type="submit" disabled={!(typedUsd > 0)} className="h-7 rounded-md border border-line-2 px-2 text-[11.5px] text-chrome enabled:hover:border-gold/60 enabled:hover:text-gold disabled:opacity-40">
+            <button type="submit" disabled={!(typedUsd > 0)} className="h-7 rounded-md border border-line-2 px-2 text-[12px] text-chrome enabled:hover:border-gold/60 enabled:hover:text-gold disabled:opacity-40">
               Set
             </button>
           </form>

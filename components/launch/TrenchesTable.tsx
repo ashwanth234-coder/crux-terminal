@@ -198,7 +198,7 @@ export function TrenchesTable() {
           type="button"
           aria-pressed={chain === c}
           onClick={() => setChain(c)}
-          className={`rounded-[4px] px-3 py-1 text-[12px] transition-colors ${chain === c ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`}
+          className={`rounded-lg px-3 py-1 text-[12px] transition-colors ${chain === c ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`}
         >
           {label}
         </button>
@@ -207,7 +207,7 @@ export function TrenchesTable() {
     <div className="mt-3 overflow-x-auto rounded-xl border border-line">
       <table className="w-full min-w-[760px] border-collapse text-[13px]">
         <thead>
-          <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.12em] text-dim">
+          <tr className="border-b border-line text-left text-[12px] text-dim">
             <th className="px-4 py-3 font-normal">Coin</th>
             <th className="px-3 py-3 text-right font-normal">Age</th>
             <th className="px-3 py-3 text-right font-normal">Market cap</th>
@@ -242,7 +242,7 @@ export function TrenchesTable() {
                     <span className="min-w-0">
                       <span className="text-chrome">${c.symbol}</span> <span className="text-dim">{c.name.slice(0, 22)}</span>
                     </span>
-                    <span className="rounded-[3px] border border-line-2 px-1 py-px font-mono text-[9px] uppercase tracking-[0.1em] text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : c.chain === "ely" ? "ELY" : "BASE"}</span>
+                    <span className="rounded-md border border-line-2 px-1 py-px font-mono text-[12px] text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : c.chain === "ely" ? "ELY" : "BASE"}</span>
                   </Link>
                 </td>
                 <td className="px-3 py-2.5 text-right font-mono text-muted">{age(c.createdAt)}</td>
@@ -254,13 +254,13 @@ export function TrenchesTable() {
                   <span className="text-dim"> / </span>
                   <span className="text-down">{c.sells5m ?? 0}</span>
                 </td>
-                <td className="px-4 py-2.5 text-[11.5px]">{w === null ? <span className="text-dim">Not checked yet</span> : w.length ? <span className="text-gold">{w.join(" · ")}</span> : <span className="text-up">No warning signs</span>}</td>
+                <td className="px-4 py-2.5 text-[12px]">{w === null ? <span className="text-dim">Not checked yet</span> : w.length ? <span className="text-gold">{w.join(" · ")}</span> : <span className="text-up">No warning signs</span>}</td>
               </tr>
             );
           })}
         </tbody>
       </table>
-      <p className="border-t border-line px-4 py-2.5 text-[11.5px] text-dim">
+      <p className="border-t border-line px-4 py-2.5 text-[12px] text-dim">
         Fresh coins are risky: most go to zero. Set a stop loss when you buy.
       </p>
     </div>

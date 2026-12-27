@@ -29,10 +29,10 @@ export function LaunchSteps({ current, className = "" }: { current: 0 | 1 | 2 | 
             aria-current={state === "now" ? "step" : undefined}
             className={`rounded-lg border px-2.5 py-2 ${state === "now" ? "border-signal/60 bg-signal/[0.06]" : "border-line"}`}
           >
-            <p className={`flex items-center gap-1.5 text-[11.5px] ${state === "todo" ? "text-dim" : "text-chrome"}`}>
+            <p className={`flex items-center gap-1.5 text-[12px] ${state === "todo" ? "text-dim" : "text-chrome"}`}>
               <span
                 aria-hidden="true"
-                className={`grid h-4 w-4 shrink-0 place-items-center rounded-full font-mono text-[9.5px] ${
+                className={`grid h-4 w-4 shrink-0 place-items-center rounded-full font-mono text-[12px] ${
                   state === "done" ? "bg-up/20 text-up" : state === "now" ? "bg-signal text-void" : "border border-line-2 text-dim"
                 }`}
               >
@@ -40,7 +40,7 @@ export function LaunchSteps({ current, className = "" }: { current: 0 | 1 | 2 | 
               </span>
               {s.title}
             </p>
-            <p className="mt-0.5 text-[10.5px] leading-snug text-dim">{s.note}</p>
+            <p className="mt-0.5 text-[12px] leading-snug text-dim">{s.note}</p>
           </li>
         );
       })}

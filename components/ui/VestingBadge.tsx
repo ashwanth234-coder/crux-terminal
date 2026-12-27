@@ -29,7 +29,7 @@ export function VestingBadge({ days, className = "" }: { days: number | null; cl
           ? `The creator's 10% and their share of the raise vest linearly over ${days} days from graduation. The contract can't release them faster.`
           : "Instant unlock: the creator's 10% and their share of the raise were all released at graduation. They can sell at once."
       }
-      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[3px] border px-1.5 py-[3px] font-mono text-[9.5px] uppercase leading-none tracking-[0.16em] ${
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border px-1.5 py-[3px] font-mono text-[12px] leading-none ${
         vested ? "border-up/40 text-up" : "border-down/50 text-down"
       } ${className}`}
     >

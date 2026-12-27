@@ -20,7 +20,7 @@ export function RobinhoodCoinPage({ address }: { address: string }) {
       path={`/rh/${address}`}
       trade={
         <>
-          {c === null && <p className="mb-3 text-[12.5px] text-down">This coin has no market on Robinhood Chain yet, so it can&rsquo;t be traded here.</p>}
+          {c === null && <p className="mb-3 text-[13px] text-down">This coin has no market on Robinhood Chain yet, so it can&rsquo;t be traded here.</p>}
           <RobinhoodTicket key={address} address={address} symbol={c?.symbol} price={c?.price} />
         </>
       }

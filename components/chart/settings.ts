@@ -250,8 +250,8 @@ export function saveLayout(token: string, config: ChartConfig, savedAt = Date.no
 }
 
 /** The candles' default colours: electric green and red. */
-export const ELECTRIC_UP = "#00e676";
-export const ELECTRIC_DOWN = "#ff1744";
+export const ELECTRIC_UP = "#2fd67b";
+export const ELECTRIC_DOWN = "#ff5c5c";
 
 export function palette(s: ChartSettings) {
   const base = s.palette === "classic" ? { up: "#26a69a", down: "#ef5350" } : { up: ELECTRIC_UP, down: ELECTRIC_DOWN };

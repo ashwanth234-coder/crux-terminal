@@ -60,7 +60,7 @@ export function Rewards() {
         />
         {wallet && <span className="font-mono text-[12px] text-dim">{`${wallet.slice(0, 6)}…${wallet.slice(-4)}`}</span>}
       </div>
-      {typed.trim() !== "" && !pasted && <p className="mt-2 text-[12.5px] text-dim">That doesn&apos;t look like a wallet address.</p>}
+      {typed.trim() !== "" && !pasted && <p className="mt-2 text-[13px] text-dim">That doesn&apos;t look like a wallet address.</p>}
 
       {NETWORK.testnet ? (
         <p className="mt-10 text-muted">Rewards are on Base mainnet.</p>
@@ -93,7 +93,7 @@ export function Rewards() {
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-line-2 bg-panel px-4 py-3">
-      <dt className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-dim">{label}</dt>
+      <dt className="font-mono text-[12px] text-dim">{label}</dt>
       <dd className="mt-1 font-display text-[28px] text-bright">{value}</dd>
     </div>
   );
@@ -102,7 +102,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 function Empty({ text }: { text: string }) {
   return (
     <div className="mt-10 rounded-2xl border border-line-2 bg-panel p-6">
-      <p className="max-w-xl text-[14.5px] leading-relaxed text-muted">{text}</p>
+      <p className="max-w-xl text-[15px] leading-relaxed text-muted">{text}</p>
       <Link href={LAUNCH_HREF} className={`mt-4 inline-flex ${buttonClass("primary", "sm")}`}>
         Launch a coin
       </Link>
@@ -126,14 +126,14 @@ function RewardCard({ r, wallet }: { r: RewardRow; wallet: string }) {
         <Link href={`/base/${r.token}`} className="text-[17px] font-semibold text-chrome hover:text-signal">
           {r.coin}
         </Link>
-        <span className={`font-mono text-[10.5px] uppercase tracking-[0.14em] ${r.kind === "creator" ? "text-gold" : "text-up"}`}>{r.launchedOnly ? "Your launch" : r.kind === "creator" ? "Creator payout" : "Holder payout"}</span>
+        <span className={`font-mono text-[12px] ${r.kind === "creator" ? "text-gold" : "text-up"}`}>{r.launchedOnly ? "Your launch" : r.kind === "creator" ? "Creator payout" : "Holder payout"}</span>
       </div>
-      <p className="mt-1 text-[12.5px] text-dim">
+      <p className="mt-1 text-[13px] text-dim">
         Launched {r.launchDate} · {r.quote === "USDC" ? "dollar coin" : "ETH coin"}
       </p>
       <p className="mt-4 font-display text-[30px] leading-none text-bright">{r.shareEth}</p>
       {r.shareUsd && <p className="mt-1 text-[14px] text-muted">{r.shareUsd}</p>}
-      <div className="mt-4 space-y-1 text-[12.5px] text-muted">
+      <div className="mt-4 space-y-1 text-[13px] text-muted">
         <p>Early buyers&apos; fees collected: {r.earlyFees}</p>
         <p>{r.choice}</p>
         {r.held && <p>{r.held}</p>}

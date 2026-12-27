@@ -47,7 +47,7 @@ export function Thesis() {
       <ol className="grid border-t border-line md:grid-cols-3">
         {ROWS.map((r, i) => (
           <li key={r.n} className={`flex flex-col border-b border-line py-8 md:border-b-0 md:py-10 ${i > 0 ? "md:border-l md:pl-8" : ""} ${i < 2 ? "md:pr-8" : ""}`}>
-            <span className="flex items-center justify-between gap-3 font-mono text-[10.5px] uppercase tracking-[0.18em]">
+            <span className="flex items-center justify-between gap-3 font-mono text-[12px]">
               <span className="text-muted">
                 <span className="text-signal">{r.n}</span>
                 <span className="mx-2 text-line-2">/</span>

@@ -7,11 +7,11 @@ export const GRID = 12;
 
 export type Px = { x: number; y: number; w: number; h: number; c: string };
 
-const BACKS = ["#ff5500", "#1f6feb", "#2ee774", "#a371f7", "#ffc53d", "#ff4d5e", "#14b8a6", "#f472b6", "#64748b", "#0ea5e9"];
+const BACKS = ["#ff5a0a", "#1f6feb", "#2ee774", "#a371f7", "#ffc53d", "#ff4d5e", "#14b8a6", "#f472b6", "#64748b", "#0ea5e9"];
 const SKINS = ["#f5d0b5", "#e8b48f", "#c98e66", "#a46a44", "#7a4a2c", "#5a3520", "#ffe0bd", "#d9a37a"];
 const HAIRS = ["#1b1b1f", "#4a2f1d", "#8a5a2b", "#d9a441", "#e8e3d9", "#c2410c", "#6d28d9", "#0f766e", "#be123c"];
-const SHIRTS = ["#111111", "#f5f3ee", "#1e3a8a", "#7c2d12", "#14532d", "#3f3f46", "#ff5500", "#581c87"];
-const SHADES = ["#0b0b0f", "#ff5500", "#22d3ee", "#e11d48"];
+const SHIRTS = ["#111111", "#f5f3ee", "#1e3a8a", "#7c2d12", "#14532d", "#3f3f46", "#ff5a0a", "#581c87"];
+const SHADES = ["#0b0b0f", "#ff5a0a", "#22d3ee", "#e11d48"];
 
 /** A small fixed random from the number (mulberry32), so a number is always the same face. Pure. */
 function rng(seed: number) {
@@ -68,8 +68,8 @@ export function avatarPixels(n: number): Px[] {
   } else if (hairStyle === 3) {
     px(5, 0, 2, 3, hair); // a crest
   } else if (hairStyle === 4) {
-    px(3, 1, 6, 2, shirt === "#111111" ? "#ff5500" : shirt); // a cap with its peak
-    px(8, 3, 3, 1, shirt === "#111111" ? "#ff5500" : shirt);
+    px(3, 1, 6, 2, shirt === "#111111" ? "#ff5a0a" : shirt); // a cap with its peak
+    px(8, 3, 3, 1, shirt === "#111111" ? "#ff5a0a" : shirt);
   } else {
     px(3, 2, 6, 1, hair); // curls
     for (const x of [3, 5, 7]) px(x, 1, 1, 1, hair);

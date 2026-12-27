@@ -7,6 +7,17 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-27",
+    title: "A calmer Crux, built for your thumb",
+    items: [
+      "New look everywhere: one typeface, larger numbers, plain sentences instead of capitals, and panels told apart by tone instead of outlines and glows.",
+      "One menu on every page: Markets, Portfolio, Desk and Launch, with one Log in button. Terminal, stocks, rewards, your own wallet, language and theme are in the menu button.",
+      "On phones, Home, Markets, Desk, Launch and Portfolio are always at the bottom of the screen.",
+      "Coin pages on phones start with the price and a simple line you can switch from an hour to all time. The full chart and its tools are one tap away.",
+      "Buying and selling on phones opens in its own sheet, with the fee and what you get shown first. You slide to place the order, so a stray tap never spends money.",
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Crux on Telegram, and clearer small print",
     items: [
       "Crux now has an official Telegram group: t.me/cruxprotocol. It's linked in the footer, on the safety page and in Crux Desk. Admins never message you first.",

@@ -118,16 +118,16 @@ export function SolanaTradePanel({ mint }: { mint: string }) {
             {alert.busy && <span className="text-dim"> · …</span>}
           </span>
         </label>
-        {alert.error && <p className="mt-1 text-[11.5px] text-down">{alert.error}</p>}
-        {alert.note && <p className="mt-1 text-[11.5px] text-dim">{alert.note}</p>}
+        {alert.error && <p className="mt-1 text-[12px] text-down">{alert.error}</p>}
+        {alert.note && <p className="mt-1 text-[12px] text-dim">{alert.note}</p>}
         {alert.events.slice(0, 3).map((e) => (
-          <p key={e.at} className="mt-1 text-[11.5px] text-signal">
+          <p key={e.at} className="mt-1 text-[12px] text-signal">
             {new Date(e.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} · {e.all ? "The creator sold everything they held." : `The creator sold ${e.soldPct}% of their coins.`}
           </p>
         ))}
       </div>
 
-      <p className="text-[11.5px] text-dim">Paid from your Crux balance. {solanaFeeText(mint)}</p>
+      <p className="text-[12px] text-dim">Paid from your Crux balance. {solanaFeeText(mint)}</p>
 
       {t.result.kind === "busy" && <p className="text-[13px] text-muted">{t.result.label}</p>}
       {t.result.kind === "error" && <p className="rounded-lg border border-down/50 px-3 py-2 text-[13px] text-down">{t.result.message}</p>}

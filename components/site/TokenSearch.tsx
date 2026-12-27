@@ -288,7 +288,7 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
           aria-expanded={open && hits.length > 0}
           aria-controls={`${uid}-list`}
           aria-activedescendant={open && hits[active] ? `${uid}-${active}` : undefined}
-          className="h-9 w-full min-w-0 rounded-lg border border-line bg-void/60 px-3 font-mono text-[12.5px] text-chrome outline-none placeholder:font-sans placeholder:text-dim focus:border-chrome/50 [&::-webkit-search-cancel-button]:hidden"
+          className="h-9 w-full min-w-0 rounded-full border border-transparent bg-panel-2 px-4 text-[14px] text-chrome outline-none placeholder:font-sans placeholder:text-dim focus:border-chrome/50 [&::-webkit-search-cancel-button]:hidden"
         />
         <button
           type="submit"
@@ -303,7 +303,7 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
         <ul
           id={`${uid}-list`}
           role="listbox"
-          className="absolute right-0 top-[calc(100%+6px)] z-50 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-lg border border-line-2 bg-panel shadow-xl"
+          className="absolute right-0 top-[calc(100%+6px)] z-50 w-[min(340px,calc(100vw-2rem))] overflow-hidden rounded-2xl bg-panel-2 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.7)]"
         >
           {direct && hits.length === 0 ? (
             <li className="px-3 py-2.5 text-[12px] text-dim">
@@ -323,11 +323,11 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
               >
                 <span className="min-w-0 truncate">
                   <span className="text-[13px] text-chrome">${h.symbol}</span>{" "}
-                  <span className="text-[11.5px] text-dim">{h.name}</span>
+                  <span className="text-[12px] text-dim">{h.name}</span>
                 </span>
                 <span className="flex shrink-0 items-center gap-2">
-                  <span className="font-mono text-[10.5px] text-dim">{h.right}</span>
-                  <span className="rounded border border-line px-1.5 py-px text-[9.5px] uppercase tracking-[0.1em] text-muted">{h.chain}</span>
+                  <span className="font-mono text-[12px] text-dim">{h.right}</span>
+                  <span className="rounded border border-line px-1.5 py-px text-[12px] text-muted">{h.chain}</span>
                 </span>
               </li>
             ))
@@ -353,7 +353,7 @@ export function MobileSearch({ className = "" }: { className?: string }) {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label="Search coins"
-        className={`grid h-9 w-9 place-items-center rounded-[4px] border border-line-2 text-chrome ${className}`}
+        className={`grid h-9 w-9 place-items-center rounded-full text-chrome hover:bg-panel-2 ${className}`}
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <circle cx="11" cy="11" r="7" />
@@ -361,7 +361,7 @@ export function MobileSearch({ className = "" }: { className?: string }) {
         </svg>
       </button>
       {open && (
-        <div className="fixed inset-x-0 top-14 z-[90] border-b border-line bg-panel px-4 py-3">
+        <div className="fixed inset-x-0 top-14 z-[90] bg-void px-4 py-3">
           <TokenSearch autoFocus onDone={() => setOpen(false)} />
         </div>
       )}

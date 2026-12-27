@@ -85,8 +85,8 @@ function mixHex(a: string, b: string, t: number): string {
 }
 
 export async function drawTradeCard(c: TradeCard): Promise<Blob> {
-  const sans = siteFont("--font-archivo", `"Segoe UI", system-ui, sans-serif`);
-  const mono = siteFont("--font-jetbrains", "ui-monospace, monospace");
+  const sans = siteFont("--font-geist", `"Segoe UI", system-ui, sans-serif`);
+  const mono = siteFont("--font-geist", `"Segoe UI", system-ui, sans-serif`);
   const big = `${CARD_FONTS.result}, Impact, "Arial Narrow Bold", sans-serif`;
   const serif = `${CARD_FONTS.line}, Georgia, serif`;
   const coinFont = `${CARD_FONTS.coin}, Georgia, serif`;

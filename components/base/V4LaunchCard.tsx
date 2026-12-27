@@ -49,9 +49,9 @@ export function V4LaunchCard({ address }: { address: string }) {
   if (!live && !holdersPending && !floorPending) return null;
   return (
     <section aria-label="Launch rules" className="mb-3 rounded-xl border border-line p-4">
-      <p className="text-[10.5px] uppercase tracking-[0.14em] text-dim">Launch rules{quoteOf(l) === "USDC" ? " · dollar coin" : ""}</p>
-      <p className="mt-1.5 text-[12.5px] text-chrome">{rules.join(" ")}</p>
-      <div className="mt-2 space-y-1 font-mono text-[11.5px]">
+      <p className="text-[12px] text-dim">Launch rules{quoteOf(l) === "USDC" ? " · dollar coin" : ""}</p>
+      <p className="mt-1.5 text-[13px] text-chrome">{rules.join(" ")}</p>
+      <div className="mt-2 space-y-1 font-mono text-[12px]">
         {l.windowSec > 0 && (
           <p>
             {live ? `Early fee now: ${fmtFee(feeAt(l, now))} · ${clock(left)} left` : "Early fee: over, the normal 1% applies"}

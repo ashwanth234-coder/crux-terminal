@@ -110,14 +110,14 @@ export function DemandCurve({
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-1 pb-2">
         <div className="flex items-baseline gap-3">
           <h2 className="text-[13px] font-medium text-chrome">Demand curve</h2>
-          <span className="flex items-center gap-1.5 text-[11px] text-muted">
+          <span className="flex items-center gap-1.5 text-[12px] text-muted">
             <span className="h-px w-3 bg-signal" aria-hidden="true" /> Demand
           </span>
-          <span className="flex items-center gap-1.5 text-[11px] text-muted">
+          <span className="flex items-center gap-1.5 text-[12px] text-muted">
             <span className="h-px w-3 border-t border-dashed border-chrome/50" aria-hidden="true" /> Sale
           </span>
         </div>
-        <p className="text-[11px] text-dim">
+        <p className="text-[12px] text-dim">
           <span className="font-mono text-muted">{book.length}</span> {book.length === 1 ? "bidder" : "bidders"} · demand at floor{" "}
           <span className="font-mono text-muted">{pctDown(coverage)}%</span> of the sale
           {noLimit > 0 && (
@@ -145,13 +145,13 @@ export function DemandCurve({
             {yTicks.map((t) => (
               <g key={`y${t}`}>
                 <line x1={PAD.l} x2={PAD.l + plotW} y1={y(t)} y2={y(t)} className="stroke-line" strokeWidth={1} />
-                <text x={PAD.l - 6} y={y(t) + 3} textAnchor="end" className="fill-dim font-mono text-[10px]">
+                <text x={PAD.l - 6} y={y(t) + 3} textAnchor="end" className="fill-dim font-mono text-[12px]">
                   {tok(t)}
                 </text>
               </g>
             ))}
             {xTicks.map((p, i) => (
-              <text key={`x${i}`} x={x(p)} y={h - 8} textAnchor={i === 0 ? "start" : i === tickCount - 1 ? "end" : "middle"} className="fill-dim font-mono text-[10px]">
+              <text key={`x${i}`} x={x(p)} y={h - 8} textAnchor={i === 0 ? "start" : i === tickCount - 1 ? "end" : "middle"} className="fill-dim font-mono text-[12px]">
                 ${priceUsd(p)}
               </text>
             ))}
@@ -162,13 +162,13 @@ export function DemandCurve({
 
             {/* Tokens on sale */}
             <line x1={PAD.l} x2={PAD.l + plotW} y1={y(sale)} y2={y(sale)} className="stroke-chrome/50" strokeWidth={1} strokeDasharray="4 4" />
-            <text x={PAD.l + plotW} y={y(sale) - 5} textAnchor="end" className="fill-muted text-[10.5px]">
+            <text x={PAD.l + plotW} y={y(sale) - 5} textAnchor="end" className="fill-muted text-[12px]">
               Sale {tok(sale)} {symbol}
             </text>
 
             {/* Floor */}
             <line x1={x(floor)} x2={x(floor)} y1={PAD.t} y2={PAD.t + plotH} className="stroke-line-2" strokeWidth={1} strokeDasharray="2 3" />
-            <text x={x(floor) + 4} y={PAD.t + 10} className="fill-dim text-[10px]">
+            <text x={x(floor) + 4} y={PAD.t + 10} className="fill-dim text-[12px]">
               Floor
             </text>
 
@@ -176,7 +176,7 @@ export function DemandCurve({
             {shownClearing && shownClearing >= lo && shownClearing <= hi && (
               <g>
                 <line x1={x(shownClearing)} x2={x(shownClearing)} y1={PAD.t} y2={PAD.t + plotH} className="stroke-signal" strokeWidth={1} />
-                <text x={clearX + (flipLabel ? -6 : 6)} y={PAD.t + 24} textAnchor={flipLabel ? "end" : "start"} className="fill-chrome text-[11px]">
+                <text x={clearX + (flipLabel ? -6 : 6)} y={PAD.t + 24} textAnchor={flipLabel ? "end" : "start"} className="fill-chrome text-[12px]">
                   {clearLabel}
                   <tspan className="font-mono">{clearPrice}</tspan>
                 </text>
@@ -192,7 +192,7 @@ export function DemandCurve({
 
         {hover && (
           <div
-            className="pointer-events-none absolute top-8 z-10 rounded-md border border-line-2 bg-panel-2 px-2.5 py-1.5 text-[11px] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.9)]"
+            className="pointer-events-none absolute top-8 z-10 rounded-md border border-line-2 bg-panel-2 px-2.5 py-1.5 text-[12px] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.9)]"
             style={hoverX! > w / 2 ? { right: w - hoverX! + 10 } : { left: hoverX! + 10 }}
           >
             <p className="text-muted">
@@ -217,7 +217,7 @@ export function DemandCurve({
         )}
       </div>
 
-      <p className="px-1 pt-1.5 text-[11px] leading-snug text-dim">
+      <p className="px-1 pt-1.5 text-[12px] leading-snug text-dim">
         {shownClearing
           ? `Demand covers the sale up to $${priceUsd(shownClearing)}: every filled bid pays that one price.`
           : book.length > 0

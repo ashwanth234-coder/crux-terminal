@@ -98,7 +98,7 @@ export function AccountMarketPanel({ market, onUseWallet }: { market: CuratedMar
 
   return (
     <div className="flex flex-col gap-4 p-4">
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-signal/40 bg-signal/5 px-3 py-2 text-[11.5px]">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-signal/40 bg-signal/5 px-3 py-2 text-[12px]">
         <span className="text-chrome">CRUX Account</span>
         <span className="text-dim">— Instant • 0 Gas · filled by Crux</span>
         <button type="button" onClick={onUseWallet} className="ml-auto text-dim hover:text-chrome">
@@ -117,7 +117,7 @@ export function AccountMarketPanel({ market, onUseWallet }: { market: CuratedMar
               setAmount("");
               setOpened(null);
             }}
-            className={`rounded-md py-2 text-[13.5px] capitalize transition-colors ${
+            className={`rounded-md py-2 text-[14px] capitalize transition-colors ${
               side === s ? (s === "buy" ? "border border-up/50 bg-up/10 text-up" : "border border-down/50 bg-down/10 text-down") : "text-muted hover:text-chrome"
             }`}
           >
@@ -142,12 +142,12 @@ export function AccountMarketPanel({ market, onUseWallet }: { market: CuratedMar
           <span className="shrink-0 text-[12px] text-muted">{inUnit}</span>
         </div>
         {balance.data !== undefined && (
-          <button type="button" onClick={() => setAmount(formatUnits(balance.data!, inDecimals))} className="mt-1.5 font-mono text-[11.5px] text-dim hover:text-chrome">
+          <button type="button" onClick={() => setAmount(formatUnits(balance.data!, inDecimals))} className="mt-1.5 font-mono text-[12px] text-dim hover:text-chrome">
             In your account {num(balance.data, inDecimals)} {inUnit}
           </button>
         )}
       </div>
-      <dl className="space-y-1.5 rounded-lg border border-line px-3 py-2.5 text-[12.5px]">
+      <dl className="space-y-1.5 rounded-lg border border-line px-3 py-2.5 text-[13px]">
         <div className="flex justify-between">
           <dt className="text-dim">You get about</dt>
           <dd className="font-mono text-chrome">{quote.isFetching && youGet === null ? "…" : youGet !== null ? `${num(youGet, outDecimals)} ${outUnit}` : "—"}</dd>
@@ -194,7 +194,7 @@ export function AccountMarketPanel({ market, onUseWallet }: { market: CuratedMar
           Order opened. Crux fills it in the next 10-second batch, straight into your account.
         </p>
       )}
-      <p className="text-[11.5px] leading-relaxed text-dim">
+      <p className="text-[12px] leading-relaxed text-dim">
         A Crux market: not a Crux launch, but tradable from your account. Funds stay in the account; Crux can only pay the fill back into it.
         {market.note ? ` ${market.note}.` : ""}
       </p>

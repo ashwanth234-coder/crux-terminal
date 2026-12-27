@@ -19,7 +19,7 @@ const TABS: { id: Tab; label: string }[] = [
 const compact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
 const money = (v: number) => (Math.abs(v) < 1_000 ? `${v < 0 ? "-" : ""}$${Math.abs(v).toFixed(2)}` : compact.format(v));
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
-const th = "py-2.5 pr-4 text-left font-mono text-[10px] font-normal uppercase tracking-[0.16em] text-dim";
+const th = "py-2.5 pr-4 text-left font-mono text-[12px] font-normal text-dim";
 const td = "py-3 pr-4 text-[13px]";
 
 /**
@@ -46,7 +46,7 @@ export function Leaderboard() {
           <h2 id="boards-title" className="font-display-md text-[22px] text-chrome">
             Leaderboards
           </h2>
-          <p className="mt-1 text-[12.5px] text-dim">
+          <p className="mt-1 text-[13px] text-dim">
             Top 10 · markets with at least {floor !== undefined ? money(floor) : "…"} of liquidity count
             {floor !== undefined && floor < 1_000 ? " (testnet floor; $1,000 on mainnet)" : ""}, so dust pools and dust trades can&apos;t rank.
           </p>
@@ -59,10 +59,10 @@ export function Leaderboard() {
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`h-8 rounded-[4px] border px-3 text-[12.5px] transition-colors ${tab === t.id ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
+              className={`h-8 rounded-lg border px-3 text-[13px] transition-colors ${tab === t.id ? "border-chrome/60 text-chrome" : "border-line-2 text-muted hover:text-chrome"}`}
             >
               {t.label}
-              {t.id === "rwa" && <span className="ml-1.5 font-mono text-[9.5px] uppercase tracking-[0.14em] text-dim">Planned</span>}
+              {t.id === "rwa" && <span className="ml-1.5 font-mono text-[12px] text-dim">Planned</span>}
             </button>
           ))}
         </div>
@@ -70,7 +70,7 @@ export function Leaderboard() {
 
       <div className="overflow-x-auto">
         {tab === "rwa" ? (
-          <p className="py-8 text-[13.5px] text-muted">
+          <p className="py-8 text-[14px] text-muted">
             Real-world-asset markets (tokenised yield paired with launch liquidity) are planned, not live. Nothing ranks here until they are.
           </p>
         ) : q.isLoading ? (

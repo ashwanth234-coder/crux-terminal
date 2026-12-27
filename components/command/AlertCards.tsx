@@ -51,12 +51,12 @@ export function AlertCard({ ask, onCommand }: { ask: AlertAsk; onCommand: OnComm
       <p>
         Tell you when <span className="text-chrome">{words}</span>?
       </p>
-      <p className="mt-1 text-[12.5px] text-muted">A notification on this device, even with Crux closed. Crux never trades on an alert.</p>
+      <p className="mt-1 text-[13px] text-muted">A notification on this device, even with Crux closed. Crux never trades on an alert.</p>
       {state.done ? (
         <>
           <p className="mt-2 text-up">{state.done}</p>
           {state.note && <p className="mt-1 text-[12px] text-dim">{state.note}</p>}
-          <button type="button" onClick={() => onCommand("my alerts", "My alerts")} className="mt-2 rounded-full border border-line-2 px-3 py-1 text-[12.5px] text-muted hover:border-chrome/40 hover:text-chrome">
+          <button type="button" onClick={() => onCommand("my alerts", "My alerts")} className="mt-2 rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
             My alerts
           </button>
         </>
@@ -65,10 +65,10 @@ export function AlertCard({ ask, onCommand }: { ask: AlertAsk; onCommand: OnComm
           <button type="button" disabled={state.busy || !crux.loggedIn} onClick={() => void set()} className={buttonClass("primary", "sm")}>
             {state.busy ? "Setting…" : "Set alert"}
           </button>
-          {!crux.loggedIn && <span className="text-[12.5px] text-dim">Log in first to set alerts.</span>}
+          {!crux.loggedIn && <span className="text-[13px] text-dim">Log in first to set alerts.</span>}
         </div>
       )}
-      {state.error && <p className="mt-2 text-[12.5px] text-down">{state.error}</p>}
+      {state.error && <p className="mt-2 text-[13px] text-down">{state.error}</p>}
     </div>
   );
 }
@@ -120,8 +120,8 @@ export function AlertsCard({ onCommand }: { onCommand: OnCommand }) {
       )}
       {fired.length > 0 && (
         <>
-          <p className="mt-3 text-[12.5px] text-dim">Lately:</p>
-          <ul className="mt-1 space-y-1 text-[12.5px] text-muted">
+          <p className="mt-3 text-[13px] text-dim">Lately:</p>
+          <ul className="mt-1 space-y-1 text-[13px] text-muted">
             {[...fired].reverse().slice(0, 5).map((f) => (
               <li key={f.at}>
                 {new Date(f.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · {f.text}
@@ -130,7 +130,7 @@ export function AlertsCard({ onCommand }: { onCommand: OnCommand }) {
           </ul>
         </>
       )}
-      <button type="button" onClick={() => onCommand("alert me if BONK drops 20%", "Alert me if BONK drops 20%")} className="mt-3 rounded-full border border-line-2 px-3 py-1 text-[12.5px] text-muted hover:border-chrome/40 hover:text-chrome">
+      <button type="button" onClick={() => onCommand("alert me if BONK drops 20%", "Alert me if BONK drops 20%")} className="mt-3 rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
         Alert me if BONK drops 20%
       </button>
     </div>

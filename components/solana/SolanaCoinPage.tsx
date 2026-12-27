@@ -16,7 +16,7 @@ export function SolanaCoinPage({ mint }: { mint: string }) {
       path={`/sol/${mint}`}
       trade={
         <>
-          {coin.data === null && <p className="mb-3 text-[12.5px] text-down">This coin isn&rsquo;t listed on Solana&rsquo;s exchanges, so it can&rsquo;t be traded here.</p>}
+          {coin.data === null && <p className="mb-3 text-[13px] text-down">This coin isn&rsquo;t listed on Solana&rsquo;s exchanges, so it can&rsquo;t be traded here.</p>}
           <SolanaTicket mint={mint} symbol={coin.data?.symbol} price={coin.data?.price} />
         </>
       }

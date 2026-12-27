@@ -87,11 +87,11 @@ function Steps({ items }: { items: ReactNode[] }) {
 function Callout({ tone = "info", title, children }: { tone?: "info" | "warn"; title: string; children: ReactNode }) {
   return (
     <div className={`rounded-xl border px-4 py-3.5 ${tone === "warn" ? "border-down/40 bg-down/5" : "border-line-2 bg-panel"}`}>
-      <p className="flex items-center gap-2 text-[13.5px] font-medium text-chrome">
+      <p className="flex items-center gap-2 text-[14px] font-medium text-chrome">
         <span className={`h-1.5 w-1.5 rounded-full ${tone === "warn" ? "bg-down" : "bg-signal"}`} aria-hidden="true" />
         {title}
       </p>
-      <div className="mt-1.5 text-[13.5px] leading-relaxed text-chrome/70">{children}</div>
+      <div className="mt-1.5 text-[14px] leading-relaxed text-chrome/70">{children}</div>
     </div>
   );
 }
@@ -120,7 +120,7 @@ export default function AlphaGuidePage() {
               {SECTIONS.map((s, i) => (
                 <li key={s.id}>
                   <a href={`#${s.id}`} className="flex items-baseline gap-2 text-[13px] text-chrome/70 transition-colors hover:text-chrome">
-                    <span className="font-mono text-[11px] text-dim">{String(i + 1).padStart(2, "0")}</span>
+                    <span className="font-mono text-[12px] text-dim">{String(i + 1).padStart(2, "0")}</span>
                     {s.title}
                   </a>
                 </li>
@@ -141,7 +141,7 @@ export default function AlphaGuidePage() {
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
               {[`${NETWORK.label} · ${NETWORK.chain.id}`, "Test tokens only", "Unaudited contracts"].map((t) => (
-                <span key={t} className="rounded-[4px] border border-line-2 px-3 py-1 text-[11.5px] text-muted">
+                <span key={t} className="rounded-lg border border-line-2 px-3 py-1 text-[12px] text-muted">
                   {t}
                 </span>
               ))}
@@ -176,7 +176,7 @@ export default function AlphaGuidePage() {
 
           <Section id="setup" title="2. Network & wallet setup">
             <p>Add {NETWORK_NAME} to your wallet (MetaMask: Settings → Networks → Add network → Add a network manually):</p>
-            <dl className="divide-y divide-line rounded-xl border border-line bg-panel text-[13.5px]">
+            <dl className="divide-y divide-line rounded-xl border border-line bg-panel text-[14px]">
               {[
                 ["Network name", <span key="n">{NETWORK_NAME}</span>],
                 ["RPC URL", <CopyValue key="r" value="https://sepolia.base.org" label="RPC URL" />],
@@ -219,7 +219,7 @@ export default function AlphaGuidePage() {
 
           <Section id="account" title="3. Your CRUX Account">
             <p>
-              A CRUX Account is a smart account on {NETWORK_NAME} (its address ends in <code className="font-mono text-[13.5px] text-chrome">5afe</code>). It trades, launches and buys at
+              A CRUX Account is a smart account on {NETWORK_NAME} (its address ends in <code className="font-mono text-[14px] text-chrome">5afe</code>). It trades, launches and buys at
               open without gas or pop-ups, and its funds can only ever be withdrawn to the wallet you bind to it.
             </p>
             <Steps
@@ -262,7 +262,7 @@ export default function AlphaGuidePage() {
                 </>,
                 <>
                   Press {b("Launch")}. From a CRUX Account there&apos;s no gas and no pop-up. The token&apos;s address ends in{" "}
-                  <code className="font-mono text-[13.5px] text-chrome">5afe</code>, and a copycat check stops a ticker, image or X
+                  <code className="font-mono text-[14px] text-chrome">5afe</code>, and a copycat check stops a ticker, image or X
                   account that copies an existing launch.
                 </>,
               ]}

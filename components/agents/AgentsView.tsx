@@ -26,7 +26,7 @@ function Copy({ text, label = "Copy" }: { text: string; label?: string }) {
           setTimeout(() => setDone(false), 1500);
         });
       }}
-      className="shrink-0 rounded-[4px] border border-line-2 px-2.5 py-1 text-[12px] text-muted transition-colors hover:border-chrome/50 hover:text-chrome"
+      className="shrink-0 rounded-lg border border-line-2 px-2.5 py-1 text-[12px] text-muted transition-colors hover:border-chrome/50 hover:text-chrome"
     >
       {done ? "Copied" : label}
     </button>
@@ -87,15 +87,15 @@ export function AgentsView() {
   };
 
   const live = (list.data ?? []).filter((k) => k.active);
-  const field = "h-10 w-full rounded-[6px] border border-line-2 bg-transparent px-3 text-[14px] text-chrome outline-none focus:border-chrome/50";
+  const field = "h-10 w-full rounded-lg border border-line-2 bg-transparent px-3 text-[14px] text-chrome outline-none focus:border-chrome/50";
 
   return (
     <Shell mode="live">
       <div className="flex flex-col gap-10">
         <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-dim">Crux for AI agents</p>
+          <p className="font-mono text-[12px] text-dim">Crux for AI agents</p>
           <h1 className="page-title mt-2">Let your AI agent trade for you</h1>
-          <p className="mt-2 max-w-[640px] text-[13.5px] leading-relaxed text-muted">
+          <p className="mt-2 max-w-[640px] text-[14px] leading-relaxed text-muted">
             Give your agent one line and a Crux key. It checks coins, buys with take profit and stop loss, sells, runs scans and copies wallets
             from your Crux balance, inside the limits you set. It can never withdraw.
           </p>
@@ -104,7 +104,7 @@ export function AgentsView() {
         {/* The one prompt. */}
         <section className="rounded-xl border border-line bg-panel p-5">
           <p className="text-[12px] text-dim">Paste this into your agent</p>
-          <div className="mt-2 flex items-center gap-3 rounded-[6px] border border-line-2 bg-black/30 px-3 py-2.5">
+          <div className="mt-2 flex items-center gap-3 rounded-lg border border-line-2 bg-black/30 px-3 py-2.5">
             <span className="select-none font-mono text-[13px] text-dim">$</span>
             <code className="min-w-0 flex-1 font-mono text-[13px] text-chrome [overflow-wrap:anywhere]">{PROMPT}</code>
             <Copy text={PROMPT} />
@@ -134,8 +134,8 @@ export function AgentsView() {
                 <p className="text-[13px] text-chrome">
                   Key for <span className="font-semibold">{made.name}</span>. Copy it now: Crux can&apos;t show it again.
                 </p>
-                <div className="mt-2 flex items-center gap-3 rounded-[6px] border border-up/40 bg-up/5 px-3 py-2.5">
-                  <code className="min-w-0 flex-1 break-all font-mono text-[12.5px] text-chrome">{made.key}</code>
+                <div className="mt-2 flex items-center gap-3 rounded-lg border border-up/40 bg-up/5 px-3 py-2.5">
+                  <code className="min-w-0 flex-1 break-all font-mono text-[13px] text-chrome">{made.key}</code>
                   <Copy text={made.key} />
                 </div>
                 <p className="mt-2 text-[12px] text-dim">Paste it only into your own agent. Anyone with it can trade inside its limits until you turn it off.</p>
@@ -218,13 +218,13 @@ export function AgentsView() {
                   <div key={k.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-[13px]">
                     <div className="min-w-[10rem] flex-1">
                       <p className="font-semibold text-chrome">{k.name}</p>
-                      <p className="font-mono text-[11.5px] text-dim">crux_sk_…{k.last4}</p>
+                      <p className="font-mono text-[12px] text-dim">crux_sk_…{k.last4}</p>
                     </div>
                     <p className="text-muted">
                       {dollars(k.maxTradeUsd)} a buy · {dollars(k.spentTodayUsd)} of {dollars(k.dailyUsd)} today
                     </p>
                     <p className="text-dim">{k.lastUsedAt ? `Used ${ago(k.lastUsedAt)}` : "Not used yet"} · ends {new Date(k.expiresAt).toLocaleDateString()}</p>
-                    <button type="button" onClick={() => void revoke(k.id)} className="rounded-[4px] border border-line-2 px-2.5 py-1 text-[12px] text-muted transition-colors hover:border-down/60 hover:text-down">
+                    <button type="button" onClick={() => void revoke(k.id)} className="rounded-lg border border-line-2 px-2.5 py-1 text-[12px] text-muted transition-colors hover:border-down/60 hover:text-down">
                       Turn off
                     </button>
                   </div>

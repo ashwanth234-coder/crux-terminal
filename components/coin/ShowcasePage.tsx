@@ -16,7 +16,7 @@ function Pill({ dot, label, address, trade, explorer }: { dot: string; label: st
   const [copied, setCopied] = useState(false);
   return (
     <div className="rounded-lg border border-line-2 p-2.5">
-      <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.12em] text-dim">
+      <div className="flex items-center gap-2 text-[12px] text-dim">
         <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden="true" />
         {label}
       </div>
@@ -25,12 +25,12 @@ function Pill({ dot, label, address, trade, explorer }: { dot: string; label: st
           <button
             type="button"
             onClick={() => void navigator.clipboard?.writeText(address).then(() => (setCopied(true), setTimeout(() => setCopied(false), 1_200)))}
-            className="mt-1 block w-full truncate text-left font-mono text-[12.5px] text-chrome hover:text-signal"
+            className="mt-1 block w-full truncate text-left font-mono text-[13px] text-chrome hover:text-signal"
             title="Copy"
           >
             {copied ? "copied ✓" : `${short(address)} ⧉`}
           </button>
-          <div className="mt-1 flex gap-3 text-[11px]">
+          <div className="mt-1 flex gap-3 text-[12px]">
             {trade && (
               <a href={trade.href} target="_blank" rel="noopener noreferrer" className="text-muted underline decoration-line-2 hover:text-chrome">
                 Trade on {trade.name} ↗
@@ -78,7 +78,7 @@ function MirrorPanel({ c }: { c: ShowcaseCoin }) {
       </div>
 
       <div className="rounded-xl border border-line p-3 text-[12px]">
-        <p className="text-[10.5px] uppercase tracking-[0.14em] text-dim">Backing</p>
+        <p className="text-[12px] text-dim">Backing</p>
         {s ? (
           <>
             <p className={`mt-1 font-mono ${backed ? "text-up" : "text-signal"}`}>
@@ -98,7 +98,7 @@ function MirrorPanel({ c }: { c: ShowcaseCoin }) {
         ) : (
           <p className="mt-1 text-dim">{status.isLoading ? "Reading…" : "The keeper isn't running yet."}</p>
         )}
-        <p className="mt-2 text-[11px] leading-snug text-dim">
+        <p className="mt-2 text-[12px] leading-snug text-dim">
           Every copy traders hold on Solana or BNB Chain is matched by the same coin locked on Base. Buys and sells on the copies are passed on to the Base pool.
         </p>
       </div>

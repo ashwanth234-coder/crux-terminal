@@ -59,7 +59,7 @@ function SellMany({ rows, offer, on, onCommand }: { rows: Row[]; offer: "profit"
   const go = picked.slice(0, MAX_SELLS);
   const unknown = offer === "profit" ? rows.filter((r) => r.entry === undefined).length : 0;
   if (go.length === 0) {
-    return <p className="mt-2 text-[12.5px] text-muted">{offer === "profit" ? "None of your coins is in profit right now." : "Nothing to sell yet."}{unknown > 0 ? ` (${unknown} coin${unknown === 1 ? "" : "s"} bought outside Crux: no buy price to tell.)` : ""}</p>;
+    return <p className="mt-2 text-[13px] text-muted">{offer === "profit" ? "None of your coins is in profit right now." : "Nothing to sell yet."}{unknown > 0 ? ` (${unknown} coin${unknown === 1 ? "" : "s"} bought outside Crux: no buy price to tell.)` : ""}</p>;
   }
   const total = go.reduce((s, r) => s + worth(r), 0);
   return (
@@ -71,7 +71,7 @@ function SellMany({ rows, offer, on, onCommand }: { rows: Row[]; offer: "profit"
       >
         {`Sell ${go.length === 1 ? "it" : `these ${go.length}`} (about ${usd(total)}) → review first`}
       </button>
-      <p className="mt-1.5 text-[11.5px] text-dim">
+      <p className="mt-1.5 text-[12px] text-dim">
         {offer === "profit" ? `${go.map((r) => `$${r.symbol}`).join(", ")}: in profit now.` : `${go.map((r) => `$${r.symbol}`).join(", ")}.`}
         {picked.length > MAX_SELLS ? ` The ${MAX_SELLS} biggest first; ask again for the rest.` : ""}
         {unknown > 0 ? ` ${unknown} coin${unknown === 1 ? "" : "s"} bought outside Crux left out (no buy price).` : ""}
@@ -127,7 +127,7 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
                   <li key={`${r.chain}:${r.coin}`} className="rounded-lg border border-line-2 px-3 py-2">
                     <p className="flex items-baseline justify-between gap-3 text-[13px]">
                       <span>
-                        <span className="font-medium">${r.symbol}</span> <span className="text-[11px] text-dim">{CHAIN[r.chain]}</span>
+                        <span className="font-medium">${r.symbol}</span> <span className="text-[12px] text-dim">{CHAIN[r.chain]}</span>
                       </span>
                       <span className="font-mono">
                         {r.price !== undefined ? usd(r.held * r.price) : "…"}
@@ -160,23 +160,23 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
 
   return (
     <section aria-labelledby="your-coins-h" className="mb-8">
-      <h2 id="your-coins-h" className="mb-3 text-[12px] font-medium uppercase tracking-[0.18em] text-dim">
+      <h2 id="your-coins-h" className="mb-3 text-[12px] font-medium text-dim">
         Your coins
       </h2>
       {/* The totals first, large (founder 2026-12-16: the page looked plain). */}
       <dl className="mb-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line">
         <div className="bg-panel px-4 py-4 sm:px-5">
-          <dt className="text-[11px] uppercase tracking-[0.14em] text-dim">Worth now</dt>
+          <dt className="text-[12px] text-dim">Worth now</dt>
           <dd className="mt-1.5 font-mono text-[20px] text-bright sm:text-[26px]">{reading && rows.length === 0 ? "…" : usd(value)}</dd>
         </div>
         <div className="bg-panel px-4 py-4 sm:px-5">
-          <dt className="text-[11px] uppercase tracking-[0.14em] text-dim">Profit / loss</dt>
+          <dt className="text-[12px] text-dim">Profit / loss</dt>
           <dd className={`mt-1.5 font-mono text-[20px] sm:text-[26px] ${withEntry.length === 0 ? "text-dim" : pnl >= 0 ? "text-up" : "text-down"}`}>
             {withEntry.length === 0 ? "—" : `${pnl >= 0 ? "+" : "−"}${usd(Math.abs(pnl))}`}
           </dd>
         </div>
         <div className="bg-panel px-4 py-4 sm:px-5">
-          <dt className="text-[11px] uppercase tracking-[0.14em] text-dim">Coins held</dt>
+          <dt className="text-[12px] text-dim">Coins held</dt>
           <dd className="mt-1.5 font-mono text-[20px] text-bright sm:text-[26px]">{reading && rows.length === 0 ? "…" : rows.length}</dd>
         </div>
       </dl>
@@ -186,7 +186,7 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
       <div className="overflow-x-auto rounded-xl border border-line">
         <table className="w-full min-w-[640px] border-collapse">
           <thead>
-            <tr className="border-b border-line text-left text-[11px] text-dim">
+            <tr className="border-b border-line text-left text-[12px] text-dim">
               <th className="px-4 py-2 font-normal">Coin</th>
               <th className="px-4 py-2 text-right font-normal">Holding</th>
               <th className="px-4 py-2 text-right font-normal">Value</th>
@@ -208,7 +208,7 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
                     <Link href={pageOf(r.chain, r.coin)} className="font-medium text-chrome hover:underline">
                       ${r.symbol}
                     </Link>
-                    <span className="ml-2 text-[11px] text-dim">{CHAIN[r.chain]}</span>
+                    <span className="ml-2 text-[12px] text-dim">{CHAIN[r.chain]}</span>
                   </td>
                   <td className="px-4 py-2.5 text-right font-mono text-muted">{r.held.toLocaleString("en-US", { maximumFractionDigits: r.held >= 1 ? 2 : 6 })}</td>
                   <td className="px-4 py-2.5 text-right font-mono text-chrome">{r.price !== undefined ? usd(r.held * r.price) : "…"}</td>
@@ -252,7 +252,7 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[11.5px] text-dim">“Bought at” and profit / loss show for coins bought through Crux from today on; “—” means Crux has no record of what you paid.</p>
+      <p className="mt-2 text-[12px] text-dim">“Bought at” and profit / loss show for coins bought through Crux from today on; “—” means Crux has no record of what you paid.</p>
     </section>
   );
 }

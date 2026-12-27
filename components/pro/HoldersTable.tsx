@@ -46,7 +46,7 @@ export function HoldersTable({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {focus && (
-        <div className="flex items-center gap-2 px-1 pb-1.5 text-[11px] text-dim">
+        <div className="flex items-center gap-2 px-1 pb-1.5 text-[12px] text-dim">
           Filtered to <FocusChip focus={focus} onFocus={onFocus} />
         </div>
       )}
@@ -99,7 +99,7 @@ export function HoldersTable({
                     ) : (
                       <>
                         {pnlUsd(upnl)}
-                        {upct !== null && <span className="ml-1.5 text-[11px] opacity-75">{`${upct >= 0 ? "+" : ""}${upct.toFixed(Math.abs(upct) >= 100 ? 0 : 1)}%`}</span>}
+                        {upct !== null && <span className="ml-1.5 text-[12px] opacity-75">{`${upct >= 0 ? "+" : ""}${upct.toFixed(Math.abs(upct) >= 100 ? 0 : 1)}%`}</span>}
                       </>
                     )}
                   </td>
@@ -123,7 +123,7 @@ export function HoldersTable({
         {transfers.isError && !transfers.data && <p className="px-3 py-6 text-center text-[12px] text-dim">Couldn&apos;t read the chain. Retrying…</p>}
         {holders && rows.length === 0 && <p className="px-3 py-6 text-center text-[12px] text-dim">{focus ? "This wallet holds none now." : "No holders yet."}</p>}
       </div>
-      <p className="px-1 pt-1.5 text-[11px] text-dim">
+      <p className="px-1 pt-1.5 text-[12px] text-dim">
         {holders ? `Top ${Math.min(SHOWN, all.length)} of ${all.length} holders` : "Holders"} · balances from Transfer events · PnL at the pool price · ≈ priced at
         Crux&apos;s fill · * part of the holding or its sales has no price.
         {transfers.data?.truncated && " Only the last three days of transfers are read, so older holders may be missing."}

@@ -6,7 +6,7 @@ import { WHALE_SUPPLY_PCT, type HolderTag } from "@/lib/holders";
 
 /** Shared pieces of the desk's tables (Swaps, Holders, Top traders). */
 
-export const th = "px-3 py-2 text-left text-[11px] font-normal text-dim";
+export const th = "px-3 py-2 text-left text-[12px] font-normal text-dim";
 export const td = "px-3 py-1.5 text-[12px]";
 export const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 
@@ -40,7 +40,7 @@ export function Tags({ tags }: { tags: DeskTag[] }) {
         <span
           key={t}
           title={TAG[t].title}
-          className={`rounded-[3px] border px-1.5 py-px font-mono text-[9.5px] uppercase tracking-[0.12em] ${
+          className={`rounded-md border px-1.5 py-px font-mono text-[12px] ${
             t === "you" ? "border-signal/60 text-chrome" : t === "creator" ? "border-[#c792ea]/60 text-[#c792ea]" : t === "whale" ? "border-[#4cc9f0]/50 text-[#4cc9f0]" : t === "top" ? "border-[#ffd166]/40 text-[#ffd166]/90" : "border-line text-dim"
           }`}
         >
@@ -64,7 +64,7 @@ export function Trader({ address, label, focused, onFocus, me }: { address: Addr
           type="button"
           onClick={() => onFocus(focused ? null : address)}
           title={focused ? "Clear the filter" : "Show only this wallet's trades, here and on the chart"}
-          className={`rounded-[3px] px-0.5 font-mono transition-colors ${focused ? "bg-[#ff9d6e]/15 text-[#ff9d6e]" : me ? "text-chrome hover:text-[#ff9d6e]" : "text-muted hover:text-[#ff9d6e]"}`}
+          className={`rounded-md px-0.5 font-mono transition-colors ${focused ? "bg-[#ff9d6e]/15 text-[#ff9d6e]" : me ? "text-chrome hover:text-[#ff9d6e]" : "text-muted hover:text-[#ff9d6e]"}`}
         >
           {label ?? short(address)}
         </button>
@@ -86,7 +86,7 @@ export function FocusChip({ focus, onFocus }: { focus: Address; onFocus: (a: Add
     <button
       type="button"
       onClick={() => onFocus(null)}
-      className="inline-flex items-center gap-1.5 rounded-[4px] border border-[#ff9d6e]/50 bg-[#ff9d6e]/10 px-2 py-0.5 font-mono text-[11px] text-[#ff9d6e] hover:bg-[#ff9d6e]/20"
+      className="inline-flex items-center gap-1.5 rounded-lg border border-[#ff9d6e]/50 bg-[#ff9d6e]/10 px-2 py-0.5 font-mono text-[12px] text-[#ff9d6e] hover:bg-[#ff9d6e]/20"
       title="Clear the wallet filter"
     >
       {short(focus)} <span aria-hidden="true">×</span>

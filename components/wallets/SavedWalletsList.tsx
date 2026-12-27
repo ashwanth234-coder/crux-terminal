@@ -39,7 +39,7 @@ export function SavedWalletsList() {
   };
   return (
     <section aria-labelledby="saved-wallets-h">
-      <h2 id="saved-wallets-h" className="mb-3 text-[12px] font-medium uppercase tracking-[0.18em] text-dim">
+      <h2 id="saved-wallets-h" className="mb-3 text-[12px] font-medium text-dim">
         Saved wallets
       </h2>
       <div className="mb-3 flex flex-wrap items-center gap-2">
@@ -77,7 +77,7 @@ export function SavedWalletsList() {
       {typed && !kind && <p className="mb-3 text-[12px] text-dim">That doesn&apos;t look like a wallet address.</p>}
       {note && <p className="mb-3 text-[12px] text-muted">{note}</p>}
       {s.wallets.length === 0 ? (
-        <p className="rounded-xl border border-line px-4 py-3 text-[12.5px] text-muted">
+        <p className="rounded-xl border border-line px-4 py-3 text-[13px] text-muted">
           {s.loading ? "Reading…" : "None yet. Tap ☆ next to a trader on any coin's trades or holder map to save them, give them a nickname, and see their trades on charts or get a notification when they trade."}
         </p>
       ) : (
@@ -85,16 +85,16 @@ export function SavedWalletsList() {
           {s.wallets.map((w) => {
             const k = walletKey(w.chain, w.address);
             return (
-              <li key={k} className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-[12.5px]">
+              <li key={k} className="relative flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 text-[13px]">
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="text-signal">★</span>
                   <a href={explorer(net(w.chain)).account(w.address)} target="_blank" rel="noopener noreferrer" className="truncate text-chrome hover:underline">
                     {walletLabel(w)}
                   </a>
-                  {w.name && <span className="font-mono text-[11px] text-dim">{shortWallet(w.address)}</span>}
-                  <span className="rounded-[3px] border border-line-2 px-1.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted">{CHAIN_WORD[w.chain]}</span>
+                  {w.name && <span className="font-mono text-[12px] text-dim">{shortWallet(w.address)}</span>}
+                  <span className="rounded-md border border-line-2 px-1.5 font-mono text-[12px] text-muted">{CHAIN_WORD[w.chain]}</span>
                 </span>
-                <span className="flex items-center gap-3 text-[11.5px] text-dim">
+                <span className="flex items-center gap-3 text-[12px] text-dim">
                   <span className={w.chart ? "text-muted" : ""}>{w.chart ? "On charts" : "Not on charts"}</span>
                   <span className={w.notify ? "text-muted" : ""}>{w.notify ? "Notifies you" : "No alerts"}</span>
                   <button type="button" onClick={() => setEditing(editing === k ? null : k)} className="text-muted hover:text-chrome">
@@ -109,8 +109,8 @@ export function SavedWalletsList() {
       )}
       {s.events.length > 0 && (
         <>
-          <p className="mb-1 mt-3 text-[10px] uppercase tracking-[0.14em] text-dim">Their latest trades</p>
-          <ul className="space-y-1 font-mono text-[11.5px]">
+          <p className="mb-1 mt-3 text-[12px] text-dim">Their latest trades</p>
+          <ul className="space-y-1 font-mono text-[12px]">
             {s.events.slice(0, 10).map((e) => (
               <li key={`${e.tx}${e.mint}`} className="flex flex-wrap items-center gap-2">
                 <span className="text-dim">{ago(e.at)}</span>

@@ -54,12 +54,12 @@ export function NoticeBanner({ model, auction, phase, symbol }: { model: LaunchV
       {notices.map((n) => (
         <div key={n.key} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2 sm:px-5">
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-signal" aria-hidden="true" />
-          <p className="min-w-0 flex-1 text-[12.5px] text-chrome">{n.text}</p>
+          <p className="min-w-0 flex-1 text-[13px] text-chrome">{n.text}</p>
           <button
             type="button"
             disabled={busy !== null}
             onClick={() => void run(n)}
-            className="inline-flex h-7 items-center gap-2 rounded-[4px] border border-signal/70 px-3 text-[11px] font-medium uppercase tracking-[0.14em] text-signal transition-colors hover:border-signal hover:bg-signal/[0.08] disabled:opacity-50"
+            className="inline-flex h-7 items-center gap-2 rounded-lg border border-signal/70 px-3 text-[12px] font-medium text-signal transition-colors hover:border-signal hover:bg-signal/[0.08] disabled:opacity-50"
           >
             {busy ? <KineticLoader /> : null}
             {busy ? busy.label : n.action}
@@ -67,7 +67,7 @@ export function NoticeBanner({ model, auction, phase, symbol }: { model: LaunchV
         </div>
       ))}
       {(error || done) && (
-        <p role={error ? "alert" : "status"} className={`px-4 pb-2 text-[11.5px] sm:px-5 ${error ? "text-down" : "text-muted"} ${notices.length === 0 ? "pt-2" : ""}`}>
+        <p role={error ? "alert" : "status"} className={`px-4 pb-2 text-[12px] sm:px-5 ${error ? "text-down" : "text-muted"} ${notices.length === 0 ? "pt-2" : ""}`}>
           {error ?? done?.text}{" "}
           {done?.hash && (
             <a href={`${TESTNET_EXPLORER}/tx/${done.hash}`} target="_blank" rel="noopener noreferrer" className="font-mono underline decoration-line-2 hover:text-chrome">

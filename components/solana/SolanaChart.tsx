@@ -54,7 +54,7 @@ export function SolanaChart({ mint, network = "solana", fill = false }: { mint: 
             key={f}
             type="button"
             onClick={() => setTf(f)}
-            className={`rounded px-2 py-1 font-mono text-[11px] ${f === tf ? "bg-tint/[0.08] text-chrome" : "text-dim hover:text-chrome"}`}
+            className={`rounded px-2 py-1 font-mono text-[12px] ${f === tf ? "bg-tint/[0.08] text-chrome" : "text-dim hover:text-chrome"}`}
           >
             {f}
           </button>

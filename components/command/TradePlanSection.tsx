@@ -59,12 +59,12 @@ export function TradePlanSection({
         </div>
         {choice !== "none" ? (
           <>
-            <ul className="mt-2 space-y-0.5 text-[12.5px] text-muted">
+            <ul className="mt-2 space-y-0.5 text-[13px] text-muted">
               {exits.map((l) => (
                 <li key={l.id}>• {describeExit(l)}</li>
               ))}
             </ul>
-            <p className="mt-1.5 text-[11.5px] text-dim">
+            <p className="mt-1.5 text-[12px] text-dim">
               {rationale(choice === "testFloor" ? "custom" : choice, exits)} Prices are checked every 2 seconds, so in a fast drop a sale can land lower than the floor.
             </p>
           </>
@@ -79,11 +79,11 @@ export function TradePlanSection({
 }
 
 export function DeskBanner({ desk, loading, error }: { desk?: DeskCheck; loading: boolean; error: boolean }) {
-  if (loading) return <p className="text-[12.5px] text-dim">Desk check: reading the market…</p>;
-  if (error || !desk) return <p className="rounded-lg border border-signal/60 px-3 py-2 text-[12.5px] text-signal">{"Desk check couldn't finish. The usual buy check still applies."}</p>;
+  if (loading) return <p className="text-[13px] text-dim">Desk check: reading the market…</p>;
+  if (error || !desk) return <p className="rounded-lg border border-signal/60 px-3 py-2 text-[13px] text-signal">{"Desk check couldn't finish. The usual buy check still applies."}</p>;
   const tone = TONE[desk.level];
   return (
-    <div className={`rounded-lg border px-3 py-2 text-[12.5px] ${tone.box}`}>
+    <div className={`rounded-lg border px-3 py-2 text-[13px] ${tone.box}`}>
       <p className="flex items-center gap-2 font-medium text-chrome">
         <span className={`h-2 w-2 rounded-full ${tone.dot}`} aria-hidden="true" />
         Desk check · {tone.word}
@@ -103,7 +103,7 @@ export function DeskBanner({ desk, loading, error }: { desk?: DeskCheck; loading
         ))}
       </ul>
       {desk.suggestedUsd !== undefined && <p className="mt-1 text-signal">A safer size here is about ${desk.suggestedUsd}.</p>}
-      <p className="mt-1 text-[11.5px] text-dim">{desk.route}</p>
+      <p className="mt-1 text-[12px] text-dim">{desk.route}</p>
     </div>
   );
 }

@@ -21,8 +21,8 @@ const EVENT_TOP = 46;
 
 /** Electric green for a buy, electric red for a sell: the fill and a darker ring round it. */
 const LOOK = {
-  buy: { fill: "#00e676", ring: "#00873f" },
-  sell: { fill: "#ff1744", ring: "#a3001f" },
+  buy: { fill: "#2fd67b", ring: "#00873f" },
+  sell: { fill: "#ff5c5c", ring: "#a3001f" },
 } as const;
 
 /** A badge is a fixed 18 px circle. */

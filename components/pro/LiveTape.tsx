@@ -41,7 +41,7 @@ function ConfirmingBadge() {
   return (
     <span
       title={`Sent, not yet mined on ${NETWORK_NAME}: it confirms in about a second, or is taken off if it fails`}
-      className="inline-flex items-center gap-1 rounded-[3px] border border-line-2 px-1.5 py-px font-mono text-[9.5px] uppercase tracking-[0.12em] text-muted"
+      className="inline-flex items-center gap-1 rounded-md border border-line-2 px-1.5 py-px font-mono text-[12px] text-muted"
     >
       <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-signal" aria-hidden="true" />
       Confirming
@@ -84,7 +84,7 @@ function CruxBadge({ venue }: { venue: "intent" | "batch" }) {
           ? "Through Crux: a signed order with an on-chain minimum, filled by Crux in a batch at one price"
           : "Through Crux: cleared in the anti-sniper batch pool at the batch's one uniform price"
       }
-      className="inline-flex items-center gap-1 rounded-[3px] border border-signal/50 bg-signal/10 px-1.5 py-px font-mono text-[9.5px] uppercase tracking-[0.12em] text-signal"
+      className="inline-flex items-center gap-1 rounded-md border border-signal/50 bg-signal/10 px-1.5 py-px font-mono text-[12px] text-signal"
     >
       <svg viewBox="0 0 12 12" className="h-2.5 w-2.5" aria-hidden="true">
         <path d="M6 1 10.5 2.6v3.1c0 2.6-1.9 4.5-4.5 5.3C3.4 10.2 1.5 8.3 1.5 5.7V2.6L6 1Z" fill="currentColor" fillOpacity="0.25" stroke="currentColor" strokeWidth="1" />
@@ -205,14 +205,14 @@ export function LiveTape({
                 setTab(t);
                 setShown(PAGE);
               }}
-              className={`shrink-0 rounded-[4px] px-3 py-1 text-[12px] transition-colors ${tab === t ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`}
+              className={`shrink-0 rounded-lg px-3 py-1 text-[12px] transition-colors ${tab === t ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`}
             >
               {t === "bids" && !graduated ? "Bids" : TAB_LABEL[t]}
               {(t === "trades" || t === "bids") && <span className="ml-1.5 font-mono text-dim">{t === "trades" ? allTrades.length : bidRows.length}</span>}
             </button>
           ))}
         </div>
-        <span className="hidden shrink-0 text-[11px] text-dim sm:inline">{live || graduated ? "Updates live" : "Final"} · {NETWORK_NAME}</span>
+        <span className="hidden shrink-0 text-[12px] text-dim sm:inline">{live || graduated ? "Updates live" : "Final"} · {NETWORK_NAME}</span>
       </div>
 
       {tab === "orders" ? (
@@ -226,8 +226,8 @@ export function LiveTape({
       ) : (
       <>
       {tab === "trades" && (
-        <div className="flex flex-wrap items-center gap-2 px-1 pb-1.5 text-[11px] text-dim">
-          <div role="radiogroup" aria-label="Side" className="flex gap-0.5 rounded-[4px] border border-line p-0.5">
+        <div className="flex flex-wrap items-center gap-2 px-1 pb-1.5 text-[12px] text-dim">
+          <div role="radiogroup" aria-label="Side" className="flex gap-0.5 rounded-lg border border-line p-0.5">
             {(["all", "buy", "sell"] as const).map((s) => (
               <button
                 key={s}
@@ -235,7 +235,7 @@ export function LiveTape({
                 role="radio"
                 aria-checked={side === s}
                 onClick={() => setSide(s)}
-                className={`rounded-[3px] px-2 py-0.5 transition-colors ${side === s ? (s === "buy" ? "bg-up/15 text-up" : s === "sell" ? "bg-down/15 text-down" : "bg-panel-2 text-chrome") : "hover:text-chrome"}`}
+                className={`rounded-md px-2 py-0.5 transition-colors ${side === s ? (s === "buy" ? "bg-up/15 text-up" : s === "sell" ? "bg-down/15 text-down" : "bg-panel-2 text-chrome") : "hover:text-chrome"}`}
               >
                 {s === "all" ? "All" : s === "buy" ? "Buys" : "Sells"}
               </button>
@@ -247,7 +247,7 @@ export function LiveTape({
             <select
               value={minUsd}
               onChange={(e) => setMinUsd(Number(e.target.value))}
-              className="rounded-[3px] border border-line-2 bg-void px-1 py-0.5 font-mono text-[11px] text-chrome outline-none"
+              className="rounded-md border border-line-2 bg-void px-1 py-0.5 font-mono text-[12px] text-chrome outline-none"
             >
               {MIN_SIZES.map((m) => (
                 <option key={m.usd} value={m.usd}>
@@ -353,7 +353,7 @@ export function LiveTape({
                         ) : route ? (
                           <CruxBadge venue={route} />
                         ) : (
-                          <span title="A direct swap on the Uniswap V2 pool" className="rounded-[3px] border border-line px-1.5 py-px font-mono text-[9.5px] uppercase tracking-[0.12em] text-dim">
+                          <span title="A direct swap on the Uniswap V2 pool" className="rounded-md border border-line px-1.5 py-px font-mono text-[12px] text-dim">
                             Direct
                           </span>
                         )}
@@ -379,7 +379,7 @@ export function LiveTape({
                       <td className={td}>
                         <span
                           title="The fair-launch opening: every buyer paid this one price"
-                          className="rounded-[3px] border border-signal/50 px-1.5 py-px font-mono text-[9.5px] uppercase tracking-[0.12em] text-signal"
+                          className="rounded-md border border-signal/50 px-1.5 py-px font-mono text-[12px] text-signal"
                         >
                           Opening
                         </span>
@@ -439,7 +439,7 @@ export function LiveTape({
           </button>
         )}
       </div>
-      {truncated && <p className="px-1 pt-1.5 text-[11px] text-dim">Only the last three days are shown.</p>}
+      {truncated && <p className="px-1 pt-1.5 text-[12px] text-dim">Only the last three days are shown.</p>}
       </>
       )}
     </div>
