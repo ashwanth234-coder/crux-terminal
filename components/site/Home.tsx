@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { HeroX } from "@/components/site/HeroX";
 import Link from "next/link";
 import { DeskDemo } from "@/components/site/DeskDemo";
 import { HolidayNote } from "@/components/site/Holiday";
@@ -25,7 +26,7 @@ export function HomeHero() {
         <p className="mx-auto mt-5 max-w-xl text-pretty text-[17px] leading-normal text-muted md:text-[20px]">
           The launchpad and trading terminal for coins, stocks and ETFs, with a trading desk you can talk to.
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-2">
+        <div className="relative z-10 mt-8 flex flex-wrap justify-center gap-2">
           <Link href="/account" className={buttonClass("primary", "md", "!text-[16px]")}>
             Open an account
           </Link>
@@ -33,9 +34,9 @@ export function HomeHero() {
             Explore markets
           </Link>
         </div>
-        <div className="relative mx-auto mt-6 grid min-h-[400px] max-w-[900px] place-items-center md:min-h-[600px]">
-          <Image unoptimized src="/home/x-hero-2.webp" alt="" width={2200} height={1589} priority sizes="(max-width: 768px) 170vw, 900px" className="pointer-events-none absolute left-1/2 top-1/2 w-[170%] max-w-none -translate-x-1/2 -translate-y-1/2 md:w-full" />
-          <div className="relative flex w-full justify-center">
+        <div className="relative mx-auto mt-4 grid min-h-[470px] max-w-[900px] items-end md:min-h-[540px]">
+          <HeroX className="absolute left-1/2 top-[156px] w-[136%] max-w-none -translate-x-1/2 -translate-y-1/2 md:top-[196px] md:w-[680px]" />
+          <div className="hero-settle relative flex w-full justify-center">
             <HeroMarket />
           </div>
         </div>

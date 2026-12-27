@@ -749,6 +749,14 @@ a:focus-visible .crux-logo-x {
   .filled-sheet { translate: 0 100%; }
   .sheet-backdrop { opacity: 0; }
 }
+/* The hero's price card comes to rest as the metal X joins behind it (components/site/HeroX). */
+.hero-settle { animation: hero-settle 900ms cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes hero-settle {
+  from { translate: 0 18px; scale: 0.985; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-settle { animation: none; }
+}
 /* A live price's changed digits (components/ui/RollingPrice). */
 .roll-digit {
   display: inline-block;

@@ -42,5 +42,7 @@ The light theme has its own values in the same file. Corners: 8, 12, 16, 24px; b
 - Move only `translate`, `scale` and `opacity`. Nothing bounces, nothing fades in on scroll, and no one ever waits for an animation to trade.
 - Live prices use `RollingPrice`: only changed digits move. "Reduce motion" turns all of it off.
 
+- The home page's metal X (`HeroX`, drawn by lib/metalX.ts) joins once, then only answers the mouse or scroll. It never moves by itself, and it is the one decorative motion on the site.
+
 ## Icons
 - `Glyph` (components/ui/Glyph.tsx) is the only icon set: 24 grid, weight 2, square ends, sharp corners, straight and 45° lines, like the mark. Add new icons there.

@@ -9,6 +9,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-27",
     title: "A new home page, and a cleaner terminal",
     items: [
+      "The metal X on the home page comes together as the page opens, then leans towards your mouse, or with your scroll on a phone, and the light moves across it.",
       "When you place an order, the four arms of the Crux mark wait apart, then join the moment the chain confirms it. On phones it fills the sheet, with your receipt.",
       "Live prices roll only the digits that change, the phone Buy sheet slides up smoothly, and Crux has its own set of icons.",
       "Tidier account, portfolio and Desk pages: one main button per screen, no boxes in boxes, and Add money always says so.",
