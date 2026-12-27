@@ -30,6 +30,8 @@ export function Logo({ className = "" }: { className?: string }) {
         <CruxMark className="crux-logo-x -ml-px h-[13.2px] w-[13.2px] -translate-y-[0.8px] text-signal" />
         <HolidaySparkle />
       </span>
+      {/* The X is drawn, so text readers (crawlers, research sites) would read "CRU": the letter, invisibly. */}
+      <span className="sr-only">X</span>
     </span>
   );
 }

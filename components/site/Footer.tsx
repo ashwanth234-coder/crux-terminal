@@ -3,7 +3,7 @@ import { CRUX_MARK_PATH, Logo } from "./Logo";
 import { StatusTag } from "@/components/ui/StatusTag";
 import { TESTNET_EXPLORER } from "@/lib/chains";
 import { SETTLER } from "@/lib/intents";
-import { CONTACT_EMAIL, CONTRACTS_REPO_URL, X_URL } from "@/lib/site";
+import { CONTACT_EMAIL, CONTRACTS_REPO_URL, TELEGRAM_URL, X_URL } from "@/lib/site";
 import { NETWORK_NAME } from "@/lib/network";
 import { IS_TESTNET } from "@/lib/network";
 
@@ -25,6 +25,7 @@ const LINKS = [
         { label: "Basescan", href: "https://basescan.org/address/0xeacB98371D5597c20A9ECDf6f09726817489722e#code" },
         { label: "Source code", href: CONTRACTS_REPO_URL },
         { label: "X @crux_hq", href: X_URL },
+        { label: "Telegram", href: TELEGRAM_URL },
       ]),
 ];
 
@@ -63,8 +64,9 @@ export function Footer() {
           <p className="text-[12px] text-dim">© 2026 Crux. All rights reserved.</p>
           {/* The plain terms line while there are no legal pages: beta, own risk, no advice, no Crux token. */}
           <p className="max-w-xl text-[11.5px] leading-snug text-dim">
-            Beta. Use at your own risk: coins can lose all their value, so only use money you can afford to lose. Nothing here is financial
-            advice. Crux has no token.
+            Beta. Use at your own risk: coins can lose all their value, so only use money you can afford to lose. Stock and ETF tokens are
+            issued by Coinbase and follow a share&apos;s price; they aren&apos;t the shares, can drift from the market outside trading hours,
+            and aren&apos;t available in every country. Nothing here is financial advice. Crux has no token.
           </p>
         </div>
         <p className="text-[12px] text-dim">

@@ -6,6 +6,8 @@ export const CONTACT_EMAIL = "info@cruxprotocol.xyz";
 /** The official Crux account on X. */
 export const X_HANDLE = "crux_hq";
 export const X_URL = `https://x.com/${X_HANDLE}`;
+/** The official Crux community group on Telegram (created 2026-12-27). */
+export const TELEGRAM_URL = "https://t.me/cruxprotocol";
 
 /** Public source code of every Crux contract on Base, with its tests. */
 export const CONTRACTS_REPO_URL = "https://github.com/ashwanth234-coder/crux-contracts-public";

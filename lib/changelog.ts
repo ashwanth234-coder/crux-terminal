@@ -7,6 +7,15 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-27",
+    title: "Crux on Telegram, and clearer small print",
+    items: [
+      "Crux now has an official Telegram group: t.me/cruxprotocol. It's linked in the footer, on the safety page and in Crux Desk. Admins never message you first.",
+      "The footer's risk line now covers stock and ETF tokens: issued by Coinbase, not the shares themselves, can drift outside market hours, not available everywhere.",
+      "The wallet window now says plainly which networks your Crux account holds cash on, instead of an old \"coming soon\" list, and an old preview line no longer sits hidden in the page.",
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "Stocks and ETFs on every screen",
     items: [
       "A new Stocks page lists every tradable stock and ETF with its price and daily move, on phones, tablets and computers. Find it in the menu, or tap the \"New: stocks and ETFs\" note on the home page.",

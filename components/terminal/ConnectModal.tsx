@@ -129,8 +129,16 @@ export function ConnectModal({ open, onClose }: { open: boolean; onClose: () => 
       )}
 
       <p className="mt-5 font-mono text-[10px] leading-relaxed text-dim">
-        Crux reads your {USDC_WORD} on {LIVE_NAMES}{IS_TESTNET ? " (testnets)" : ""} to show your buying power. {SOON_LINE}. Nothing is signed
-        until you confirm an order.
+        {IS_TESTNET ? (
+          <>
+            Crux reads your {USDC_WORD} on {LIVE_NAMES} (testnets) to show your buying power. {SOON_LINE}. Nothing is signed until you confirm an order.
+          </>
+        ) : (
+          <>
+            Crux reads this wallet&apos;s {USDC_WORD} on Base to show your buying power. Your Crux account itself holds cash on Base, Solana, BNB Chain, Robinhood
+            Chain and Elysium. Nothing is signed until you confirm an order.
+          </>
+        )}
       </p>
     </Modal>
   );

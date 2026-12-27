@@ -28,6 +28,7 @@ import { describeStep, waitText, type CommandChain, type CommandStep, type Trade
 import { coinAth } from "@/lib/coinAth";
 import { askForCoin, BUY_SIZES, COPY_LIMITS, copyRuleProblem, describeCopy, describeScan, fillTemplate, moneyShort, readMessage, RELAXED_SLIPPAGE_PCT, scanRuleFor, type ChatOption, type CopyRule, type Reply, type ScanRule } from "@/lib/commandChat";
 import { bnbCoin } from "@/lib/bnbCoins";
+import { TELEGRAM_URL } from "@/lib/site";
 import { CASH_SYMBOL, COPY_EVERY_MS, copySlotEnd, evmWalletRead, hasSold, holdingsOf, shortWallet, walletChanges, type CopySlot, type EvmCopyChain, type Holdings } from "@/lib/walletCopy";
 import { CHAIN_NAME, findCoins, type FoundCoin, type LaunchLite } from "@/lib/commandCoins";
 import { coinHref } from "@/lib/coinHref";
@@ -74,6 +75,7 @@ const STARTERS: ChatOption[] = [
   { label: "buy $20 of NVDA if it dips 5%", command: "buy $20 of NVDA if it drops 5%" },
   { label: "stop loss 20% on BONK", command: "stop loss 20% on BONK" },
   { label: "copy a wallet's trades", command: "copy a wallet" },
+  { label: "questions? join our Telegram", command: "telegram", href: TELEGRAM_URL },
 ];
 
 /** The menu: what Crux can do, as buttons (the questions about the account first). */
@@ -518,7 +520,7 @@ function Choices({ options, onCommand }: { options: ChatOption[]; onCommand: OnC
     <div className="mt-2 flex flex-wrap gap-2">
       {options.map((o) =>
         o.href ? (
-          <a key={o.href} href={o.href} className="rounded-full border border-line-2 px-3 py-1 text-[12.5px] text-muted hover:border-chrome/40 hover:text-chrome">
+          <a key={o.href} href={o.href} {...(o.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="rounded-full border border-line-2 px-3 py-1 text-[12.5px] text-muted hover:border-chrome/40 hover:text-chrome">
             {o.label}
           </a>
         ) : (

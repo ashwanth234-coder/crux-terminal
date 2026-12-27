@@ -19,7 +19,8 @@ export function LaunchProvider({ children }: { children: ReactNode }) {
   return (
     <LaunchCtx.Provider value={value}>
       {children}
-      <CreateTokenModal open={open} onClose={() => setOpen(false)} />
+      {/* Mounted only while open: closed, its words (a testnet-era "Preview mode" line) stayed in every page's HTML. */}
+      {open && <CreateTokenModal open onClose={() => setOpen(false)} />}
     </LaunchCtx.Provider>
   );
 }
