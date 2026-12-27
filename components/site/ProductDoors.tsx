@@ -35,8 +35,8 @@ const DOORS_RAW: Door[] = [
   {
     key: "terminal",
     name: "Terminal",
-    title: "Trade across five networks",
-    body: "Base, Solana, BNB Chain, Robinhood Chain and Elysium from one balance. Live charts, instant execution, take profit and stop loss.",
+    title: "Trade coins, stocks and ETFs",
+    body: "Coins on Base, Solana, BNB Chain, Robinhood Chain and Elysium, plus tokenized stocks and ETFs, open 24/7. One balance, live charts, take profit and stop loss.",
     cta: "Open terminal",
     glow: "from-up/25",
     ring: "hover:border-up/70 hover:shadow-[0_0_40px_-8px_var(--up)]",

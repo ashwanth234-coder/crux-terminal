@@ -25,9 +25,9 @@ const ROWS: { n: string; label: string; title: string; body: string; live: boole
     n: "03",
     label: "Tokenization",
     title: "Every onchain market, one account.",
-    body: "Coins across five networks today, from launch to listing. Tokenized stocks and other real-world assets are next on the roadmap.",
-    live: false,
-    status: "Expanding",
+    body: "Coins across five networks, from launch to listing, plus tokenized stocks and ETFs like NVIDIA, Apple and the S&P 500, open 24/7. More real-world assets are next.",
+    live: true,
+    status: "Live",
   },
 ];
 

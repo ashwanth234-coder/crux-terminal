@@ -31,10 +31,10 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: "Crux — One balance. Every onchain market.",
   description:
-    `Crux is the trading account for onchain markets: one balance in dollars across Base, Solana, BNB Chain, Robinhood Chain and Elysium, a trading terminal, an AI trading desk that trades only with your approval, and a launchpad. No network fees, no bridges.${IS_TESTNET ? ` Testnet on ${NETWORK_NAME}.` : ""}`,
+    `Crux is the trading account for onchain markets: one balance in dollars for coins, tokenized stocks and ETFs across Base, Solana, BNB Chain, Robinhood Chain and Elysium, a trading terminal, an AI trading desk that trades only with your approval, and a launchpad. No network fees, no bridges.${IS_TESTNET ? ` Testnet on ${NETWORK_NAME}.` : ""}`,
   openGraph: {
     title: "Crux — One balance. Every onchain market.",
-    description: "The trading account for onchain markets. One balance in dollars, five networks, an AI trading desk and a launchpad.",
+    description: "The trading account for onchain markets. One balance in dollars for coins, stocks and ETFs, five networks, an AI trading desk and a launchpad.",
     type: "website",
   },
   twitter: { card: "summary_large_image", site: "@crux_hq", creator: "@crux_hq" },

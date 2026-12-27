@@ -9,10 +9,10 @@ export function HeroPillText({ testnet }: { testnet: boolean }) {
   // On a phone the greeting alone, so the pill stays on one line.
   return holiday ? (
     <>
-      Happy holidays from Crux<span className="hidden sm:inline"> · Live on 5 networks</span>
+      Happy holidays from Crux<span className="hidden sm:inline"> · New: stocks and ETFs</span>
     </>
   ) : (
-    <>Live on 5 networks</>
+    <>New: stocks and ETFs, 24/7</>
   );
 }
 

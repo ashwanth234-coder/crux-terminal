@@ -27,7 +27,7 @@ export function Hero() {
           </h1>
           <p className="mt-5 max-w-xl text-[16px] leading-relaxed text-muted md:text-[18px]">
             {/* Mainnet trades Base, Solana, BNB Chain, Robinhood Chain and Elysium today; Ethereum and Arbitrum follow. */}
-            Crux is the trading account for onchain markets. Hold one balance in dollars, trade across every major network, and put an{" "}
+            Crux is the trading account for onchain markets. Hold one balance in dollars, trade coins, stocks and ETFs across every major network, and put an{" "}
             <span className="text-chrome">AI trading desk</span> to work. Every order is checked first and approved by you.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-3">
