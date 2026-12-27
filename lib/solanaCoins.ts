@@ -2,6 +2,7 @@
  * Solana coins for the terminal (plan: docs/one-account-everywhere.md, phase D): search and coin facts from Jupiter's
  * free token API, candles from GeckoTerminal's free API. Read straight from the browser; both allow it.
  */
+import { geckoGet } from "./geckoAllowance.ts";
 import { RELAY_URL } from "./readCache.ts";
 import { bySearchRank, searchWorthy } from "./searchRank.ts";
 
@@ -399,7 +400,7 @@ export async function coinCandles(network: ChartNetwork, token: string, tf: Time
   if (!pool) return [];
   const f = FRAMES[tf];
   const q = new URLSearchParams({ aggregate: String(f.aggregate), limit: "300", currency: "usd", token });
-  const r = await fetch(`https://api.geckoterminal.com/api/v2/networks/${network}/pools/${pool}/ohlcv/${f.unit}?${q}`, { headers: { accept: "application/json" } });
+  const r = await geckoGet(`https://api.geckoterminal.com/api/v2/networks/${network}/pools/${pool}/ohlcv/${f.unit}?${q}`, "chart");
   if (!r.ok) return [];
   const rows = ((await r.json()) as { data?: { attributes?: { ohlcv_list?: number[][] } } }).data?.attributes?.ohlcv_list ?? [];
   return rows

@@ -72,7 +72,8 @@ export function Legend({
       c: fmt(c.close * k),
       chg: `${delta >= 0 ? "+" : "−"}${fmt(Math.abs(delta * k))} (${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%)`,
       vol: `$${volume.toLocaleString("en-US", { maximumFractionDigits: 2 })}`,
-      trades: ` · ${c.trades} trade${c.trades === 1 ? "" : "s"}`,
+      // The market data site's candles carry no count: nothing said, never "0 trades".
+      trades: c.trades > 0 ? ` · ${c.trades} trade${c.trades === 1 ? "" : "s"}` : "",
     };
     for (const s of studies) for (const l of s.lines) values[`line:${s.id}:${l.key}`] = String(value(l.values[at], s.priced));
     return { values, down: delta < 0 };

@@ -19,6 +19,8 @@ import { chainOf, eventMarks, savedMarks } from "@/lib/savedWallets";
 import { buildHolders } from "@/lib/holders";
 import { CRUX_SOLVERS, PREVIOUS_SETTLERS, SETTLER } from "@/lib/intents";
 import { EMPTY_CONTEXT, computeInstance, flowByCandle, holdersByCandle, paramsOf, poolByCandle, top10ByCandle, type StudyContext, type StudyId } from "@/lib/indicators";
+import { useQuery } from "@tanstack/react-query";
+import { topPool } from "@/lib/solanaCoins";
 import { INTERVALS, toCandles, type Candle, type Fill } from "@/lib/candles";
 import { chartPrice, openingInterval, withLatestTrades } from "@/lib/chartView";
 import { useThrottled } from "@/hooks/useThrottled";
@@ -304,11 +306,13 @@ export function ProChart({
   const [autoPickState, setAutoPick] = useState<number | null>(() => (auction.settledAt > 0 ? pickNow() : external ? null : 1));
   if (autoPickState === null && auction.settledAt > 0) setAutoPick(pickNow());
   // A coin whose market isn't listed anywhere yet never learns its age: after a few seconds it's taken as new (1s).
+  // One with a listed market but no date (CASHCAT, six months old, 2026-12-28) opens on 15m, not a 1s chart of its last minutes.
+  const undated = useQuery({ queryKey: ["coin-pool-addr", remote?.network, remote?.token], queryFn: () => topPool(remote!.network, remote!.token), enabled: !!remote, staleTime: 60_000 }).data;
   useEffect(() => {
     if (autoPickState !== null) return;
-    const t = setTimeout(() => setAutoPick((p) => p ?? 1), 5_000);
+    const t = setTimeout(() => setAutoPick((p) => p ?? (undated ? 900 : 1)), undated ? 2_500 : 5_000);
     return () => clearTimeout(t);
-  }, [autoPickState]);
+  }, [autoPickState, undated]);
   const autoPick = autoPickState ?? 60;
   // A trade never changes the timeframe. (On "Auto" every Buy or Sell used to switch the chart to 1-second candles
   // for a minute, then back: each switch re-subscribed the feed and refitted the axis, and the chart jumped twice.)
@@ -336,6 +340,10 @@ export function ProChart({
   // The order being set up in its ticket (buy the dip, take profit, stop loss): where it would trade, as you slide it.
   const draftLines = useChartDrafts(remote?.network ?? null, remote?.token ?? null);
   const kolTrades = kols.trades;
+  const loadOlder = useRef(() => {});
+  useEffect(() => {
+    loadOlder.current = rc.loadOlder;
+  }, [rc.loadOlder]);
   const rcGraduatedAt = remote ? rc.graduatedAt : null;
   const swapData = useThrottled(remote ? rc.swapData : swaps.data, redrawMs);
   const tradesPending = remote ? rc.isPending : swaps.isPending;
@@ -607,8 +615,10 @@ export function ProChart({
         if (s?.opts.crosshair && p.sourceEvent !== undefined) s.bus.publish({ kind: "crosshair", from: slotRef.current, time });
         else if (s?.opts.crosshair && time === null && p.point === undefined) s.bus.publish({ kind: "crosshair", from: slotRef.current, time: null });
       });
-      created.onRange(() => {
+      created.onRange((bars) => {
         viewMoved.set(viewMoved.get() + 1);
+        // Scrolled near the oldest candle: read the ones before it.
+        if (bars && bars.from < 60) loadOlder.current();
         // Only what's pinned to a bar (the locked time line, a selected drawing's bar, a note being typed) needs this
         // component to follow the view; panning an empty chart re-rendered all of it on every frame.
         if (followsView.current) setRangeTick((n) => n + 1);
@@ -1716,6 +1726,7 @@ export function ProChart({
           </p>
         )}
         {tradesPending && <p className="absolute inset-x-0 top-1/2 text-center text-[12px] text-dim">{remote ? "Loading the chart…" : `Reading trades from ${NETWORK_NAME}…`}</p>}
+        {remote && rc.historyLoading && allCandles.length > 0 && <p role="status" className="pointer-events-none absolute left-1/2 top-16 z-10 -translate-x-1/2 rounded-full bg-raise px-3 py-1 text-[12px] text-chrome">{allCandles.length < 20 ? "Getting this coin’s history…" : "Loading older candles…"}</p>}
         {remote && rc.isError && !tradesLoaded && <p className="absolute inset-x-0 top-1/2 text-center text-[12px] text-dim">The chart is busy. Trying again…</p>}
         {tradesLoaded && candles.length === 0 && (
           <p className="absolute inset-x-0 top-1/2 px-6 text-center text-[12px] text-dim">

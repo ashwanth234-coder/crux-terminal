@@ -1,40 +1,56 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { watchCoinTrades, type FeedStatus } from "@/lib/coinFeed";
 import { relay } from "@/hooks/useSolanaTrading";
 import { newestFirst, poolTrades, type CoinTrade } from "@/lib/coinMarket";
 import { anchoredTrades, saneCandles, saneTrades } from "@/lib/saneTrades";
 import type { Address, Hex } from "viem";
-import { toCandles, type Candle } from "@/lib/candles";
+import { toCandles } from "@/lib/candles";
 import { topPool, type ChartNetwork } from "@/lib/solanaCoins";
 import type { PoolTrade } from "@/hooks/usePoolSwaps";
+import { directPage, withNewestPage, withOlderPage, type History } from "@/lib/marketHistory";
 import { curveCandles, joinLaunch, launchCandles, type LaunchHistory } from "@/lib/launchHistory";
 
 /** A Solana or BNB Chain coin the Crux pro chart draws (its busiest market; history and live trades from Crux's server). */
 export type RemoteCoin = { network: ChartNetwork; token: string };
 
 /**
- * USD candles at `interval` seconds: the largest size GeckoTerminal has that divides it, merged up when needed. On
- * Base the pool may be left out (null): Crux's server finds it, so the chart's first candles don't wait for the page's
- * own market lookup (one round trip instead of two, 2026-12-03).
+ * One page of USD candles at `interval` seconds, the newest or the ones before `before`. Crux's server first (it keeps
+ * every candle it ever read: crux-solver candlestore.ts); when the market data site refuses the server, or it hasn't
+ * answered in 1.5 s, this browser reads the page itself. On Base the pool may be left out (null): the server finds it,
+ * so the chart's first candles don't wait for the page's own market lookup.
  */
-async function remoteCandles(network: ChartNetwork, pool: string | null, token: string, interval: number): Promise<Candle[]> {
-  // Crux's server reads them once for every page and caches them (crux-solver coinfeed.ts): a page never calls the
-  // free chart-data API itself, so no viewer's own limit with it can blank the chart.
-  const r = await relay<{ candles: number[][]; partial?: boolean }>("/v1/coin-candles", { chain: network, coin: token, ...(pool ? { pool } : {}), interval });
-  const out = r.candles.map(([time, open, high, low, close, volume]) => ({ time, open, high, low, close, volume, trades: 0 }));
-  if (r.partial) partialCandles.add(out);
-  return out;
+async function historyPage(network: ChartNetwork, pool: string | null, token: string, interval: number, before?: number): Promise<History> {
+  const server = relay<{ candles: number[][]; more?: boolean; partial?: boolean; pool?: string | null }>("/v1/coin-candles", { chain: network, coin: token, ...(pool ? { pool } : {}), interval, ...(before !== undefined ? { before } : {}) }).then(
+    (r): History => ({ candles: r.candles.map(([time, open, high, low, close, volume]) => ({ time, open, high, low, close, volume, trades: 0 })), more: r.more === true, pool: r.pool ?? pool, ...(r.partial ? { partial: true } : {}) }),
+  );
+  const slow = pool ? new Promise<null>((done) => setTimeout(() => done(null), 1_500)) : new Promise<null>(() => undefined);
+  const first = await Promise.race([server.catch(() => null), slow]);
+  if (first && !first.partial) return first;
+  const at = first?.pool ?? pool;
+  const own = at ? directPage(network, at, token, interval, before) : Promise.reject(new Error("no market"));
+  if (!first) {
+    // Whichever reads it first; the server's partial answer only when nothing better comes.
+    const best = await Promise.any([own, server.then((r) => (r.partial ? Promise.reject(new Error("partial")) : r))]).catch(() => null);
+    return best ?? (await server);
+  }
+  return own.then(
+    // The server's older candles stay in front of the fresh page, where they meet.
+    (page) => (before === undefined ? withNewestPage(first, page) : page),
+    () => first,
+  );
 }
 
-/**
- * Candles the server sent without the market's history (the market data site refused it just then): asked again in
- * 5 s instead of 30, so the chart doesn't sit as a launch curve and a few trades (founder 2026-12-04).
- */
-const partialCandles = new WeakSet<Candle[]>();
-const candlesEvery = (every: number) => (q: { state: { data?: Candle[] } }) => (q.state.data && partialCandles.has(q.state.data) ? 5_000 : every);
+/** History that couldn't be read just now is asked for again in 5 s instead of a minute (founder 2026-12-04). */
+const historyEvery = (q: { state: { data?: History } }) => (q.state.data?.partial ? 5_000 : 60_000);
+/** The most candles the chart draws (ProChart's MAX_CANDLES): no reason to read further back. */
+const MOST = 5_000;
+/** Older pages read without being asked, so a chart starts at its coin's launch; past that, as the trader scrolls back. */
+const AUTO_PAGES = 3;
+const readingOlder = new Set<string>();
+const autoPages = new Map<string, number>();
 
 /**
  * What the pro chart draws for a coin on another chain: its latest trades (newest first, as the chart's own swaps
@@ -129,7 +145,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
   }, [coin, addr, qc, pool.isPending]);
 
   // Base: Crux's server streams each trade from the chain; only while that feed hasn't answered (or can't follow the
-  // market) are the market's latest trades read from GeckoTerminal every 15 s.
+  // market) are the market's latest trades read from GeckoTerminal every 30 s.
   useEffect(() => {
     if (!coin || coin.network !== "base" || !addr || liveFeed) return;
     const key = ["coin-trades", coin.network, addr];
@@ -146,33 +162,87 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
           });
         })
         .catch(() => undefined);
-    void read();
-    const t = setInterval(read, 15_000);
+    // The feed answers within a few seconds: only when it hasn't, so this never takes the chart's own reads.
+    const soon = setTimeout(read, 5_000);
+    const t = setInterval(read, 30_000);
     return () => {
       stop = true;
+      clearTimeout(soon);
       clearInterval(t);
     };
   }, [coin, addr, qc, liveFeed]);
   const fine = interval < 60;
   // Base: asked at once, the pool found by the server when the page hasn't found it yet (the same busiest market).
   const serverPool = coin?.network === "base";
-  const candles = useQuery({
-    queryKey: serverPool ? ["coin-ohlcv", coin?.network, coin?.token, interval] : ["coin-ohlcv", coin?.network, addr, interval],
-    queryFn: () => remoteCandles(coin!.network, (serverPool ? qc.getQueryData<string | null>(["coin-pool-addr", coin!.network, coin!.token]) : addr) ?? null, coin!.token, interval),
+  const historyKey = (size: number) => (serverPool ? ["coin-ohlcv", coin?.network, coin?.token, size] : ["coin-ohlcv", coin?.network, addr, size]);
+  const poolNow = () => (serverPool ? qc.getQueryData<string | null>(["coin-pool-addr", coin!.network, coin!.token]) : addr) ?? null;
+  /** The newest candles, joined to those already on the chart (the older pages read by scrolling back). */
+  const readHistory = async (size: number): Promise<History> => {
+    const page = await historyPage(coin!.network, poolNow(), coin!.token, size);
+    return withNewestPage(qc.getQueryData<History>(historyKey(size)), page);
+  };
+  const history = useQuery({
+    queryKey: historyKey(interval),
+    queryFn: () => readHistory(interval),
     enabled: coin !== null && intervalKnown && (serverPool || addr !== null) && !fine,
-    refetchInterval: candlesEvery(30_000),
-    staleTime: 15_000,
+    refetchInterval: historyEvery,
+    staleTime: 30_000,
   });
   // Under a minute the candles come from trades, and only the latest few hundred are loaded: the stretch between the
   // launch phase and them is drawn from the market's one-minute candles, so the chart runs unbroken from the first
   // trade (founder 2026-12-03: "the chart looks starting in the middle"). The same query the 1m chart uses.
-  const bridge = useQuery({
-    queryKey: serverPool ? ["coin-ohlcv", coin?.network, coin?.token, 60] : ["coin-ohlcv", coin?.network, addr, 60],
-    queryFn: () => remoteCandles(coin!.network, (serverPool ? qc.getQueryData<string | null>(["coin-pool-addr", coin!.network, coin!.token]) : addr) ?? null, coin!.token, 60),
+  const minutes = useQuery({
+    queryKey: historyKey(60),
+    queryFn: () => readHistory(60),
     enabled: coin !== null && fine && (serverPool || addr !== null),
-    refetchInterval: candlesEvery(60_000),
+    refetchInterval: historyEvery,
     staleTime: 30_000,
   });
+  const candles = { data: history.data?.candles, isError: history.isError };
+  const bridge = { data: minutes.data?.candles };
+
+  // The history the chart is drawing, and reading further back in it.
+  const held = fine ? minutes.data : history.data;
+  const heldSize = fine ? 60 : interval;
+  const heldKey = JSON.stringify(historyKey(heldSize));
+  const canGoBack = !!held?.more && held.candles.length > 0 && held.candles.length < MOST;
+  const loadOlder = useCallback(() => {
+    const key = JSON.parse(heldKey) as unknown[];
+    const now = qc.getQueryData<History>(key);
+    if (!coin || !now?.more || !now.candles.length || now.candles.length >= MOST || readingOlder.has(heldKey)) return;
+    readingOlder.add(heldKey);
+    const pool = now.pool ?? (key[0] && coin.network !== "base" ? (key[2] as string) : null);
+    void historyPage(coin.network, pool, coin.token, key[3] as number, now.candles[0].time)
+      .then((page) => {
+        if (page.partial) throw new Error("refused");
+        qc.setQueryData<History>(key, (cur) => cur && withOlderPage(cur, page), { updatedAt: qc.getQueryState(key)?.dataUpdatedAt });
+        readingOlder.delete(heldKey);
+      })
+      // Refused: not asked again for a few seconds, then by the next scroll or refresh.
+      .catch(() => setTimeout(() => readingOlder.delete(heldKey), 6_000));
+  }, [coin, heldKey, qc]);
+  useEffect(() => {
+    if (!canGoBack) return;
+    const done = autoPages.get(heldKey) ?? 0;
+    if (done >= AUTO_PAGES) return;
+    // One at a time, each when the last has landed; one that was refused is tried again.
+    const read = () => {
+      if (!readingOlder.has(heldKey)) loadOlder();
+    };
+    const before = held!.candles[0].time;
+    read();
+    const t = setInterval(read, 7_000);
+    return () => {
+      clearInterval(t);
+      const first = qc.getQueryData<History>(JSON.parse(heldKey) as unknown[])?.candles[0]?.time;
+      if (first !== undefined && first < before) autoPages.set(heldKey, done + 1);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one read per page landed
+  }, [canGoBack, heldKey, held?.candles[0]?.time, loadOlder]);
+  /** The history starts at the market's first candle: only then does the launch phase join it, with nothing missing between. */
+  // The site keeps six months: a history that starts at that wall isn't the market's start.
+  const [wall] = useState(() => Date.now() / 1000 - 170 * 86_400);
+  const fromStart = !!held && !held.more && !held.partial && (held.candles.length === 0 || held.candles[0].time > wall);
 
   const swapData = useMemo(() => {
     if (!trades.data && !launchTrades) return undefined;
@@ -203,11 +273,23 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     return { trades: list, truncated: false };
   }, [trades.data, launchTrades, launchCurve, bridge.data, candles.data]);
 
+  /** The settled past: the launch phase and the market's candles, cleaned once per read rather than on every trade. */
+  const past = useMemo(() => {
+    if (fine || !candles.data?.length) return null;
+    const first = candles.data[0].time;
+    const lead = fromStart ? [...curveCandles(launchCurve, first, interval), ...launchCandles(launchTrades, first, interval)] : [];
+    // A pool-opening minute can carry an absurd wick: pulled in so it never flattens the chart.
+    return saneCandles([...lead, ...candles.data].sort((a, b) => a.time - b.time));
+  }, [fine, candles.data, interval, launchTrades, launchCurve, fromStart]);
+
   const base = useMemo(() => {
     // Under a minute, or a market with no stored candles (some markets aren't charted anywhere): from the trades.
     if (fine || (candles.data && candles.data.length === 0)) {
       if (!swapData) return undefined;
-      const fills = [...swapData.trades].reverse().map((t) => ({ time: t.time, price: t.price, usdc: t.usdc }));
+      // Launch trades wait until the minutes between them and now are read: never the launch, then a jump to today.
+      const oldest = trades.data?.length ? Math.floor(trades.data[trades.data.length - 1].time / 1000) : -Infinity;
+      const lead = fine && !fromStart ? (bridge.data?.length ? bridge.data[0].time : oldest) : -Infinity;
+      const fills = swapData.trades.filter((t) => t.time >= lead).reverse().map((t) => ({ time: t.time, price: t.price, usdc: t.usdc }));
       const fromTrades = toCandles(fills, interval);
       // The gap: minutes after the launch phase's last trade and before the oldest market trade loaded.
       const market = trades.data ?? [];
@@ -217,32 +299,37 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       const gap = fine && bridge.data ? bridge.data.filter((c) => c.time > launchEnd && c.time + 60 <= firstMarket) : [];
       // The curve's minutes, before the market's first candle or trade.
       const firstShown = Math.min(firstMarket, ...(fromTrades.length ? [fromTrades[0].time] : []), ...(gap.length ? [gap[0].time] : []));
-      const curve = curveCandles(launchCurve, firstShown, interval);
+      const curve = fromStart || !fine ? curveCandles(launchCurve, firstShown, interval) : [];
       const extra = [...gap.map((c) => ({ ...c })), ...curve];
       return saneCandles(extra.length ? [...fromTrades, ...extra].sort((a, b) => a.time - b.time) : fromTrades);
     }
-    if (!candles.data) return undefined;
-    // Trades that landed after GeckoTerminal last counted its candles move the newest one, and open the next ones.
-    // The launch phase's candles go in front of the market's (GeckoTerminal never saw that phase).
-    const first = candles.data[0]?.time ?? Infinity;
-    const out = [...curveCandles(launchCurve, first, interval), ...launchCandles(launchTrades, first, interval), ...candles.data.map((c) => ({ ...c }))].sort((a, b) => a.time - b.time);
-    if (out.length && swapData) {
-      for (const t of [...swapData.trades].reverse()) {
-        const last = out[out.length - 1];
-        if (t.time < last.time) continue;
-        const usd = Number(t.usdc) / 1e6;
-        const b = Math.floor(t.time / interval) * interval;
-        if (b === last.time) {
-          last.close = t.price;
-          last.high = Math.max(last.high, t.price);
-          last.low = Math.min(last.low, t.price);
+    if (!past) return undefined;
+    // Trades that landed after the market data site last counted its candles move the newest one, and open the next ones.
+    const out = [...past];
+    const counted = out[out.length - 1];
+    const news = (swapData?.trades ?? []).filter((t) => t.time >= counted.time).reverse();
+    if (news.length) out[out.length - 1] = { ...counted };
+    let since = 0;
+    for (const t of news) {
+      const last = out[out.length - 1];
+      if (t.time < last.time) continue;
+      const usd = Number(t.usdc) / 1e6;
+      const b = Math.floor(t.time / interval) * interval;
+      // Never a bar before the newest one: the chart throws on bars out of order (a history answered in another size).
+      if (b <= last.time) {
+        last.close = t.price;
+        last.high = Math.max(last.high, t.price);
+        last.low = Math.min(last.low, t.price);
+        // The candle as read already counts some of these trades: the larger of the two, never both added up.
+        if (last.time === counted.time) last.volume = Math.max(counted.volume, (since += usd));
+        else {
           last.volume += usd;
-        } else out.push({ time: b, open: last.close, high: Math.max(last.close, t.price), low: Math.min(last.close, t.price), close: t.price, volume: usd, trades: 1 });
-      }
+          last.trades += 1;
+        }
+      } else out.push({ time: b, open: last.close, high: Math.max(last.close, t.price), low: Math.min(last.close, t.price), close: t.price, volume: usd, trades: 1 });
     }
-    // A pool-opening minute can carry an absurd wick: pulled in so it never flattens the chart.
-    return saneCandles(out);
-  }, [fine, swapData, candles.data, interval, launchTrades, launchCurve, trades.data, bridge.data]);
+    return out;
+  }, [fine, swapData, candles.data, past, interval, launchTrades, launchCurve, trades.data, bridge.data, fromStart]);
 
   // Only trades draw candles: a quoted price (Jupiter, DexScreener) trails the coin's own trades and isn't a trade.
   const busy = trades.isError || (!fine && candles.isError);
@@ -260,6 +347,10 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     noMarket: pool.data === null,
     /** When the coin left its launch curve (unix s), for a "Graduated" line; null when unknown or still on it. */
     graduatedAt: (launch.data && !launch.data.loading && launch.data.complete ? (launch.data.graduatedAt ?? null) : null) ?? jupGraduated.data ?? null,
+    /** Reads the candles before the oldest on the chart (the trader scrolled back to it). */
+    loadOlder,
+    /** Older candles are on their way, or the history was refused and is being asked for again. */
+    historyLoading: coin !== null && (held?.partial === true || (canGoBack && (autoPages.get(heldKey) ?? 0) < AUTO_PAGES)),
     /** The launch phase is still being read (the chart says so). */
     launchLoading: launch.data?.loading === true,
   };

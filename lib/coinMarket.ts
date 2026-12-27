@@ -2,12 +2,13 @@
  * Live market facts for a Solana or BNB Chain coin's terminal (its deepest pool on GeckoTerminal's free API, read in the
  * browser): the stats bar, the trades tape, and BNB Chain's fresh coins for the Trenches tab.
  */
+import { geckoGet } from "./geckoAllowance.ts";
 import { deepestPair, isStable, type ChartNetwork, type DexPair } from "./solanaCoins.ts";
 import { COINBASE_STOCKS, coinbaseStock, isFakeStock, STOCK_MIN_LIQUIDITY, type CoinbaseStock } from "./coinbaseStocks.ts";
 
 const GT = "https://api.geckoterminal.com/api/v2/networks";
 const get = async <T,>(url: string): Promise<T | null> => {
-  const r = await fetch(url, { headers: { accept: "application/json" } });
+  const r = url.startsWith(GT) && typeof window !== "undefined" ? await geckoGet(url) : await fetch(url, { headers: { accept: "application/json" } });
   return r.ok ? ((await r.json()) as T) : null;
 };
 const num = (s: string | number | null | undefined) => (s === null || s === undefined || s === "" ? undefined : Number(s));
