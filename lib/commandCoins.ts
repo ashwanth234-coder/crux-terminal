@@ -3,9 +3,10 @@ import type { CommandChain } from "@/lib/commandIntent";
 import { bnbCoin, chainOf0x, searchBaseCoins, searchBnbCoins, searchElysiumCoins, searchRobinhoodCoins } from "@/lib/bnbCoins";
 import { isSolanaAddress, searchSolanaCoins, solanaCoin } from "@/lib/solanaCoins";
 import { evmAddressKind, solanaAddressKind } from "@/lib/addressKind";
+import { isFakeStock, samePriceAsStock, STOCK_MIN_LIQUIDITY, stockForWord } from "@/lib/coinbaseStocks";
 
 /** A coin a command names, found on one chain. `crux`: a Crux launch (it trades through Crux's own router on Base). */
-export type FoundCoin = { chain: CommandChain; address: string; symbol: string; name: string; price?: number; liquidity?: number; crux?: boolean };
+export type FoundCoin = { chain: CommandChain; address: string; symbol: string; name: string; price?: number; liquidity?: number; crux?: boolean; verified?: boolean };
 
 /** What the command bar needs from the launch feed (the header search's list). */
 export type LaunchLite = { token: string; symbol: string; name: string };
@@ -43,28 +44,36 @@ export async function findCoins(query: string, chain: CommandChain | undefined, 
     return [{ chain: "solana" as const, address: q, symbol: c?.symbol ?? "COIN", name: c?.name ?? "", price: c?.price, liquidity: c?.liquidity }].filter(keep);
   }
 
-  const [sol, base, bnb, rh, ely] = await Promise.all([
+  // A Coinbase stock by its ticker ("NVDA", "NVDAc", "IVV"): the real token on Base, when its market is deep enough.
+  // Read even when another chain is asked for: its price tells that chain's real NVDA from junk wearing the ticker.
+  const stock = stockForWord(q);
+  const [sol, base, bnb, rh, ely, stockMarket] = await Promise.all([
     !chain || chain === "solana" ? searchSolanaCoins(q, 8).catch(() => []) : [],
     !chain || chain === "base" ? searchBaseCoins(q, 6).catch(() => []) : [],
     !chain || chain === "bnb" ? searchBnbCoins(q, 6).catch(() => []) : [],
     !chain || chain === "robinhood" ? searchRobinhoodCoins(q, 6).catch(() => []) : [],
     !chain || chain === "elysium" ? searchElysiumCoins(q, 6).catch(() => []) : [],
+    stock ? bnbCoin(stock.address, "base").catch(() => null) : null,
   ]);
   const cruxSet = new Set(launches.map((l) => l.token.toLowerCase()));
   const found: FoundCoin[] = [
     ...launches.filter((l) => same(l.symbol, q)).map((l) => ({ chain: "base" as const, address: l.token, symbol: l.symbol, name: l.name, crux: true })),
     ...sol.filter((c) => same(c.symbol, q)).map((c) => ({ chain: "solana" as const, address: c.mint, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity })),
-    ...base.filter((c) => same(c.symbol, q) && !cruxSet.has(c.address.toLowerCase())).map((c) => ({ chain: "base" as const, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity })),
+    ...(stock && stockMarket && (stockMarket.liquidity ?? 0) >= STOCK_MIN_LIQUIDITY
+      ? [{ chain: "base" as const, address: stock.address, symbol: stock.symbol, name: stock.name, price: stockMarket.price, liquidity: stockMarket.liquidity, verified: true }]
+      : []),
+    // Copies of a Coinbase stock ("NVDAC" at another address) never match; the real one is added above.
+    ...base.filter((c) => same(c.symbol, q) && !cruxSet.has(c.address.toLowerCase()) && !isFakeStock(c.symbol, c.address) && c.address.toLowerCase() !== stock?.address.toLowerCase()).map((c) => ({ chain: "base" as const, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity })),
     ...bnb.filter((c) => same(c.symbol, q)).map((c) => ({ chain: "bnb" as const, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity })),
     ...rh.filter((c) => same(c.symbol, q)).map((c) => ({ chain: "robinhood" as const, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity })),
     ...ely.filter((c) => same(c.symbol, q)).map((c) => ({ chain: "elysium" as const, address: c.address, symbol: c.symbol, name: c.name, price: c.price, liquidity: c.liquidity })),
   ];
-  return rankCoins(found.filter(keep));
+  return rankCoins(samePriceAsStock(found).filter(keep));
 }
 
-/** Crux launches first, then the deepest market. Pure, for tests. */
+/** Crux launches first, then a verified stock token, then the deepest market. Pure, for tests. */
 export function rankCoins(list: FoundCoin[]): FoundCoin[] {
-  return [...list].sort((a, b) => Number(!!b.crux) - Number(!!a.crux) || (b.liquidity ?? 0) - (a.liquidity ?? 0));
+  return [...list].sort((a, b) => Number(!!b.crux) - Number(!!a.crux) || Number(!!b.verified) - Number(!!a.verified) || (b.liquidity ?? 0) - (a.liquidity ?? 0));
 }
 
 export const CHAIN_NAME: Record<CommandChain, string> = { base: "Base", solana: "Solana", bnb: "BNB Chain", robinhood: "Robinhood Chain", elysium: "Elysium" };

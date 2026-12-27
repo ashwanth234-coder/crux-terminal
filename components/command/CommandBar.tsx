@@ -70,6 +70,8 @@ const STARTERS: ChatOption[] = [
   { label: "buy $5 of BONK", command: "buy $5 of BONK" },
   { label: "tell me if BONK drops 20%", command: "tell me if BONK drops 20%" },
   { label: "scan Solana for 1 hour, buy $5, sell at 2x", command: "scan solana for 1 hour, buy $5 of a coin with 50k volume, sell at 2x" },
+  { label: "buy $10 of NVDA (stock)", command: "buy $10 of NVDA" },
+  { label: "buy $20 of NVDA if it dips 5%", command: "buy $20 of NVDA if it drops 5%" },
   { label: "stop loss 20% on BONK", command: "stop loss 20% on BONK" },
   { label: "copy a wallet's trades", command: "copy a wallet" },
 ];

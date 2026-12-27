@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CoinIcon } from "@/components/ui/CoinIcon";
 import { useAfterChart } from "@/hooks/useAfterChart";
-import { BASE_MAJORS, BNB_MAJORS, bnbMajors, evmMajors, freshBnbCoins, freshEvmCoins, trendingBnbCoins, trendingEvmCoins, type MajorCoin } from "@/lib/coinMarket";
+import { BASE_MAJORS, baseStocks, BNB_MAJORS, bnbMajors, evmMajors, freshBnbCoins, freshEvmCoins, trendingBnbCoins, trendingEvmCoins, type MajorCoin } from "@/lib/coinMarket";
 import { fmtCompact, freshSolanaCoins, solanaCoins, SOLANA_MAJORS_LISTED, solanaStocks, trendingSolanaCoins, type CurveCoin } from "@/lib/solanaCoins";
 
 type Chain = "all" | "sol" | "bnb" | "base" | "rh" | "ely";
@@ -127,6 +127,8 @@ export function CoinRail({ current }: { current: string }) {
     staleTime: 5_000,
     enabled: after && curve && wantSol,
   });
+  // Base: Coinbase's real tokenized stocks and ETFs with a tradable market, not whatever trends with a company's name.
+  const baseStockList = useQuery({ queryKey: ["base-stocks"], queryFn: baseStocks, refetchInterval: 120_000, staleTime: 60_000, enabled: after && cat === "stocks" && wantBase });
   const solStocks = useQuery({ queryKey: ["solana-stocks"], queryFn: solanaStocks, refetchInterval: 60_000, staleTime: 30_000, enabled: after && cat === "stocks" && wantSol });
 
   const sol = (c: { mint: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `sol:${c.mint}`, href: `/sol/${c.mint}`, chain: "sol", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
@@ -184,11 +186,11 @@ export function CoinRail({ current }: { current: string }) {
     // Tokenized stocks on every chain, most traded this hour first.
     const s = wantSol ? (solStocks.data ?? []).map((c) => sol(c, { change: c.change1h, volume1h: c.volume1h })) : [];
     const b = wantBnb ? (bnbHot.data ?? []).filter((c) => c.stock).map((c) => bnb(c, { change: c.change1h, volume1h: c.volume1h })) : [];
-    const ba = wantBase ? (baseHot.data ?? []).filter((c) => c.stock).map((c) => baseCoin(c, { change: c.change1h, volume1h: c.volume1h })) : [];
+    const ba = wantBase ? (baseStockList.data ?? []).map((c) => baseCoin(c, { change: c.change1h, volume1h: c.volume1h })) : [];
     const r = wantRh ? (rhHot.data ?? []).filter((c) => c.stock).map((c) => rh(c, { change: c.change1h, volume1h: c.volume1h })) : [];
     const e = wantEly ? (elyHot.data ?? []).filter((c) => c.stock).map((c) => ely(c, { change: c.change1h, volume1h: c.volume1h })) : [];
     items = [...s, ...b, ...ba, ...r, ...e].sort((x, y) => (y.volume1h ?? 0) - (x.volume1h ?? 0));
-    loading = (wantSol && solStocks.isLoading) || (wantBnb && bnbHot.isLoading) || (wantBase && baseHot.isLoading) || (wantRh && rhHot.isLoading) || (wantEly && elyHot.isLoading);
+    loading = (wantSol && solStocks.isLoading) || (wantBnb && bnbHot.isLoading) || (wantBase && baseStockList.isLoading) || (wantRh && rhHot.isLoading) || (wantEly && elyHot.isLoading);
   } else {
     // Every chain ranked together on the last hour's trading (founder 2026-12-04: "the way you categorize trending is
     // wrong"): no more taking turns per chain, and Crux's own Base launches show under Bonding, Graduated and New

@@ -3,6 +3,7 @@
  * browser): the stats bar, the trades tape, and BNB Chain's fresh coins for the Trenches tab.
  */
 import { deepestPair, isStable, type ChartNetwork, type DexPair } from "@/lib/solanaCoins";
+import { COINBASE_STOCKS, coinbaseStock, isFakeStock, STOCK_MIN_LIQUIDITY, type CoinbaseStock } from "@/lib/coinbaseStocks";
 
 const GT = "https://api.geckoterminal.com/api/v2/networks";
 const get = async <T,>(url: string): Promise<T | null> => {
@@ -83,6 +84,8 @@ export async function trendingEvmCoins(network: EvmNetwork): Promise<(MajorCoin 
     const tok = tokens.get(d.relationships?.base_token?.data?.id ?? "");
     const symbol = (tok?.symbol ?? "").replace(/^\$/, "");
     if (!tok || seen.has(tok.address.toLowerCase()) || isStable(symbol) || NOT_A_COIN[network].test(symbol) || BRIDGED_MAJOR.test(symbol) || STABLE_NAME.test(tok.name ?? "")) continue;
+    // A copy of a Coinbase stock ("NVDAC" at another address) is listed nowhere: not as the stock, not as a coin.
+    if (network === "base" && isFakeStock(symbol, tok.address)) continue;
     seen.add(tok.address.toLowerCase());
     const a = d.attributes;
     out.push({
@@ -96,7 +99,7 @@ export async function trendingEvmCoins(network: EvmNetwork): Promise<(MajorCoin 
       mcap: num(a.market_cap_usd) ?? num(a.fdv_usd),
       liquidity: num(a.reserve_in_usd),
       volume1h: num(a.volume_usd?.h1),
-      stock: isStockName(tok.name ?? ""),
+      stock: isStockName(tok.name ?? "") || (network === "base" && !!coinbaseStock(tok.address)),
     });
   }
   return out;
@@ -129,6 +132,38 @@ export async function evmMajors(network: EvmNetwork): Promise<MajorCoin[]> {
       liquidity: best?.liquidity?.usd,
     };
   });
+}
+
+/**
+ * Coinbase's real tokenized stocks and ETFs on Base with a market deep enough to trade (STOCK_MIN_LIQUIDITY), from
+ * DexScreener (30 addresses a read). Every pool of a token counts toward its depth; the deepest one gives its price.
+ */
+export async function baseStocks(): Promise<(MajorCoin & { change1h?: number; volume1h?: number; etf: boolean })[]> {
+  type Pair = { baseToken: { address: string }; priceUsd?: string; priceChange?: { h1?: number; h24?: number }; volume?: { h1?: number }; marketCap?: number; fdv?: number; liquidity?: { usd?: number }; info?: { imageUrl?: string } };
+  const chunks: CoinbaseStock[][] = [];
+  for (let i = 0; i < COINBASE_STOCKS.length; i += 30) chunks.push(COINBASE_STOCKS.slice(i, i + 30));
+  const pairs = (await Promise.all(chunks.map((c) => get<Pair[]>(`https://api.dexscreener.com/tokens/v1/base/${c.map((s) => s.address).join(",")}`)))).flatMap((p) => p ?? []);
+  const out: (MajorCoin & { change1h?: number; volume1h?: number; etf: boolean })[] = [];
+  for (const s of COINBASE_STOCKS) {
+    const mine = pairs.filter((p) => p.baseToken.address.toLowerCase() === s.address.toLowerCase()).sort((a, b) => (b.liquidity?.usd ?? 0) - (a.liquidity?.usd ?? 0));
+    const depth = mine.reduce((t, p) => t + (p.liquidity?.usd ?? 0), 0);
+    if (depth < STOCK_MIN_LIQUIDITY) continue;
+    const best = mine[0];
+    out.push({
+      address: s.address,
+      symbol: s.symbol,
+      name: s.name,
+      icon: best.info?.imageUrl ?? `https://api.coinbase.com/v1/tokenized-stocks/images/${s.symbol}.png`,
+      price: best.priceUsd ? Number(best.priceUsd) : undefined,
+      change1h: best.priceChange?.h1,
+      change24h: best.priceChange?.h24,
+      mcap: best.marketCap ?? best.fdv,
+      liquidity: depth,
+      volume1h: mine.reduce((t, p) => t + (p.volume?.h1 ?? 0), 0),
+      etf: s.etf,
+    });
+  }
+  return out;
 }
 
 type Txns = { buys?: number; sells?: number; buyers?: number; sellers?: number };

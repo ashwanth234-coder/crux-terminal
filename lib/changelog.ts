@@ -6,6 +6,16 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-27",
+    title: "Stocks and ETFs on Base, the real ones only",
+    items: [
+      "The Stocks list on Base now shows Coinbase's tokenized stocks and ETFs, including the new iShares S&P 500 and semiconductor ETF tokens, traded around the clock from your one balance.",
+      "Only Coinbase's real tokens are listed, and only once their market is deep enough to trade. Copies wearing a stock's name are left out, and a copy's page now says so and links to the real one.",
+      "A stock token's page explains in one line what you're buying: a Coinbase token that follows the share price, not the share itself.",
+      "Crux Desk understands stock tickers: try \"buy $10 of NVDA\" or \"buy $20 of NVDA if it drops 5%\". When a ticker is a stock, the Desk skips look-alike tokens priced nothing like it.",
+    ],
+  },
+  {
     date: "2026-12-23",
     title: "Happy holidays from Crux",
     items: [
