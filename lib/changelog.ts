@@ -9,6 +9,8 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-27",
     title: "A new home page, and a cleaner terminal",
     items: [
+      "The home page now opens with Crux's three products side by side: the Terminal, the Launchpad and Crux Desk.",
+      "Fixed: the safety check before buying a Solana coin could take over 20 seconds and skip the linked-wallets check. It now answers in a few seconds, and says so if any part of it couldn't be read.",
       "The home page now shows live stock prices, the real terminal, what a trade costs and what Crux checks before you buy.",
       "On computers, the coin list and the Buy and Sell panel now run the full height of the terminal, with the coin's facts right above its chart.",
       "The coin list is easier to read: Trending, New and Stocks first, with the chain and the other lists in two small menus.",

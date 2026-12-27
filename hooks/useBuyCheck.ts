@@ -1,7 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { classify, type BuyCheck } from "@/lib/buySafety";
+import { classify, NO_HOLDERS, type BuyCheck } from "@/lib/buySafety";
 import { bundleWarning, findBundle, type MapHolder } from "@/lib/holderMap";
 import { relay } from "@/hooks/useSolanaTrading";
 import { solanaFacts, solanaWarnings } from "@/lib/coinScan";
@@ -96,10 +96,11 @@ export function useHolders(chain: CheckChain, coin: string | null) {
   return useQuery({ queryKey: ["holders", chain, coin], enabled: !!coin, staleTime: 60_000, queryFn: () => holdersOf(chain, coin!) });
 }
 
-/** One buyer split across many wallets, as a warning sign (or none). */
-async function bundleSign(chain: CheckChain, coin: string): Promise<string[]> {
+/** One buyer split across many wallets, as a warning sign (or none); null when the holders couldn't be read. */
+async function bundleSign(chain: CheckChain, coin: string): Promise<string[] | null> {
   const h = await holdersOf(chain, coin);
-  const b = h ? findBundle(h) : null;
+  if (!h) return null;
+  const b = findBundle(h);
   return b ? [bundleWarning(b)] : [];
 }
 
@@ -127,7 +128,7 @@ export async function buyCheckOf(chain: CheckChain, coin: string): Promise<BuyCh
     const rug = rugSigns({ creatorSold: sold, organicPct: f.organicPct, volume1h: f.volume1h, createdAt: f.createdAt, graduatedAt: f.graduatedAt });
     // The bots sign says it more plainly than the general one.
     const rest = solanaWarnings(f).filter((w) => !(w === "Its trading looks like bots" && rug.some((r) => r.includes("bots"))));
-    return { ...classify([...rug, ...rest, ...bundle], f.liquidity), rug };
+    return { ...classify([...rug, ...rest, ...(bundle ?? [])], f.liquidity), rug, ...(bundle ? {} : { missed: NO_HOLDERS }) };
   }
   // Crux's own V4 coins: nothing for an outside scanner to find (and it may not have looked yet: the first minutes).
   if (chain === "base" && (await isCruxV4Coin(coin))) return { blocks: [], warnings: [], checked: true };
@@ -162,6 +163,8 @@ export function useBuyCheck(chain: CheckChain, coin: string | null): BuyCheck | 
     queryKey: ["buy-check", chain, coin],
     enabled: !!coin,
     staleTime: 5 * 60_000,
+    // A source that was busy: ask again by itself instead of keeping "couldn't check" for 5 minutes (no scanner covers Elysium).
+    refetchInterval: (q) => (chain !== "elysium" && q.state.data && (!q.state.data.checked || q.state.data.missed) ? 15_000 : false),
     queryFn: () => buyCheckOf(chain, coin!),
   });
   return q.data ?? null;

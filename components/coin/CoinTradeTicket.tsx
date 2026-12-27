@@ -464,7 +464,12 @@ function SafetyPanel({ check, symbol, asking, note, oneClick = false, onAccept, 
       </div>
     );
   }
-  if (check.warnings.length === 0) return <p className="mt-2 text-[12px] text-up">✓ No warning signs found. No check can rule out a rug, so size your buy.</p>;
+  if (check.warnings.length === 0)
+    return check.missed ? (
+      <p className="mt-2 text-[12px] text-gold">{`No warning signs in what could be read. ${check.missed}.`}</p>
+    ) : (
+      <p className="mt-2 text-[12px] text-up">✓ No warning signs found. No check can rule out a rug, so size your buy.</p>
+    );
   const rug = check.rug ?? [];
   if (!asking && rug.length > 0) {
     return <p className="mt-2 text-[12px] text-down">{`⚠ Rug signs: ${rug[0]}${rug.length > 1 ? `, and ${rug.length - 1} more` : ""}. ${ask}`}</p>;
@@ -486,6 +491,7 @@ function SafetyPanel({ check, symbol, asking, note, oneClick = false, onAccept, 
           </li>
         ))}
       </ul>
+      {check.missed && <p className="mt-1.5 text-[12px] text-muted">{check.missed}.</p>}
       <div className="mt-2 flex gap-2">
         <button type="button" onClick={onAccept} className={buttonClass("outline", "sm", "flex-1 !border-gold/60")}>
           Buy anyway

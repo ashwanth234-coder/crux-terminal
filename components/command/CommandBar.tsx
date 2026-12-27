@@ -1072,6 +1072,7 @@ function PlanCard({
   });
   const [ackWarnings, setAckWarnings] = useState(false);
   const blocked = (checks.data ?? []).flatMap((x) => x.check.blocks.map((b) => `Crux won't buy ${x.coin.symbol}: ${b.charAt(0).toLowerCase()}${b.slice(1)}.`));
+  const missed = (checks.data ?? []).flatMap((x) => (x.check.missed ? [`${x.coin.symbol}: ${x.check.missed}.`] : []));
   const warned = (checks.data ?? []).flatMap((x) => x.check.warnings.map((w) => `${x.coin.symbol}: ${w}`));
   const checking = buying.length > 0 && !auto && checks.isLoading;
 
@@ -1349,7 +1350,11 @@ function PlanCard({
       )}
       {!auto && !checking && buying.length > 0 && warned.length === 0 && blocked.length === 0 && active === null && !done && (
         <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted">
-          <span className="rounded-md border border-up/40 bg-up/10 px-2 py-1 font-medium text-up">✓ Safety check: no warning signs</span>
+          {missed.length > 0 ? (
+            <span className="text-gold">No warning signs in what could be read. {missed.join(" ")}</span>
+          ) : (
+            <span className="rounded-md border border-up/40 bg-up/10 px-2 py-1 font-medium text-up">✓ Safety check: no warning signs</span>
+          )}
           No check can rule out a rug, so size your buy.
         </p>
       )}

@@ -11,9 +11,14 @@ export type BuyCheck = {
   warnings: string[];
   /** False when the coin couldn't be checked (then the trader is told, and must accept that too). */
   checked: boolean;
+  /** A part of the check that couldn't be read, in plain words: said beside the result, never left out silently. */
+  missed?: string;
   /** The warnings that are rug signs (lib/rugSigns): shown first, in red. */
   rug?: string[];
 };
+
+/** The holder list couldn't be read, so one buyer split across many wallets can't be ruled out. */
+export const NO_HOLDERS = "Crux couldn't read who holds it just now, so linked wallets weren't checked";
 
 export const NOT_CHECKED = "Crux couldn't check this coin's safety yet";
 

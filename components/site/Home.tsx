@@ -45,6 +45,34 @@ export function HomeHero() {
   );
 }
 
+const PRODUCTS = [
+  { name: "Terminal", line: "Trade coins, stocks and ETFs with live charts, holder checks and automatic sells.", go: "Open the terminal", href: "/terminal" },
+  { name: "Launchpad", line: "Launch your own coin for free, with its liquidity locked forever.", go: "Launch a coin", href: LAUNCH_HREF },
+  { name: "Crux Desk", line: "Say what you want to trade in plain words. Approve the plan and it runs.", go: "Talk to the Desk", href: "/desk" },
+];
+
+/** What Crux is: three products on one balance. */
+export function HomeProducts() {
+  return (
+    <section aria-labelledby="products-h" className={`${WRAP} pt-28 md:pt-40`}>
+      <h2 id="products-h" className={`${H2} text-center text-[clamp(2.25rem,5.5vw,4rem)]`}>
+        Trade. Launch. Ask. <span className="text-dim">All from one account.</span>
+      </h2>
+      <ul className="mt-12 grid gap-2 md:grid-cols-3">
+        {PRODUCTS.map((p) => (
+          <li key={p.name}>
+            <Link href={p.href} className="group flex h-full flex-col rounded-[28px] bg-panel p-6 transition-colors hover:bg-panel-2 md:min-h-[300px] md:p-8">
+              <h3 className="text-[28px] font-medium leading-tight tracking-[-0.03em] text-chrome md:text-[34px]">{p.name}</h3>
+              <p className="mt-3 text-pretty text-[16px] leading-normal text-muted md:text-[17px]">{p.line}</p>
+              <span className="mt-8 inline-flex h-11 w-fit items-center rounded-full bg-raise px-5 text-[15px] font-medium text-chrome transition-colors group-hover:bg-chrome group-hover:text-void md:mt-auto">{p.go}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The real terminal, as it looks today. */
 export function HomeTerminal() {
   return (
