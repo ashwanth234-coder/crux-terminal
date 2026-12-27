@@ -31,11 +31,11 @@ type Launch = { token: Address; curve: Address; pair: Address; creator: Address 
  */
 export function TokenList() {
   // The "barbell": Crux's own launches, the newest coins everywhere (fast, small, risky), and majors (deep, for size).
-  const [tab, setTab] = useState<"new" | "trenches" | "majors">("new");
+  const [tab, setTab] = useState<"new" | "trenches" | "majors">("majors");
   const blurb = {
     new: `Every token launched on Crux, newest first. ${NETWORK_LONG}.`,
     trenches: "Seconds-old coins. High risk.",
-    majors: "The biggest coins on Solana and BNB Chain.",
+    majors: "The biggest coins on Solana and BNB Chain, live.",
   }[tab];
   return (
     <>
@@ -44,18 +44,18 @@ export function TokenList() {
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <div>
             <h1 className="page-title">Markets</h1>
-            <p className="mt-1 text-[13px] text-muted">{blurb}</p>
+            <p className="mt-2 text-[15px] text-muted">{blurb}</p>
           </div>
-          <Link href={LAUNCH_HREF} className={buttonClass("primary", "sm", "rounded-lg")}>
+          <Link href={LAUNCH_HREF} className={buttonClass("primary", "sm")}>
             Launch a token
           </Link>
         </div>
-        <div role="tablist" aria-label="What to show" className="mt-5 flex gap-1 border-b border-line">
+        <div role="tablist" aria-label="What to show" className="mt-6 flex gap-1 overflow-x-auto [scrollbar-width:none]">
           {(
             [
-              ["new", "Crux launches"],
-              ["trenches", "Trenches"],
               ["majors", "Majors"],
+              ["trenches", "Trenches"],
+              ["new", "Crux launches"],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -64,11 +64,14 @@ export function TokenList() {
               role="tab"
               aria-selected={tab === key}
               onClick={() => setTab(key)}
-              className={`-mb-px border-b-2 px-3 py-2 text-[13px] ${tab === key ? "border-signal text-chrome" : "border-transparent text-dim hover:text-chrome"}`}
+              className={`h-10 shrink-0 rounded-full px-4 text-[14px] font-medium transition-colors ${tab === key ? "bg-panel-2 text-chrome" : "text-muted hover:text-chrome"}`}
             >
               {label}
             </button>
           ))}
+          <Link href="/stocks" className="inline-flex h-10 shrink-0 items-center rounded-full px-4 text-[14px] font-medium text-muted transition-colors hover:text-chrome">
+            Stocks
+          </Link>
         </div>
         {tab === "new" ? <TokenTable /> : tab === "trenches" ? <TrenchesTable /> : <MajorsTable />}
       </main>
@@ -102,7 +105,7 @@ export function TokenTable({ limit = 100 }: { limit?: number }) {
         ) : n === 0 && v4Rows.length === 0 ? (
           <p className="mt-6 text-muted">No launches yet. Be the first.</p>
         ) : (
-          <div className="mt-6 overflow-x-auto rounded-xl border border-line">
+          <div className="mt-6 overflow-x-auto rounded-2xl bg-panel">
             <table className="w-full min-w-[640px] border-collapse">
               <thead>
                 <tr className="border-b border-line text-left text-[12px] text-dim">

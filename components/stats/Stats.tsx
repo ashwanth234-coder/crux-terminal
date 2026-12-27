@@ -97,14 +97,14 @@ export function Stats() {
               ["Active this week", s.users.week],
               ["Active this month", s.users.month],
             ].map(([k, v]) => (
-              <div key={k} className="rounded-2xl border border-line bg-panel p-4">
+              <div key={k} className="rounded-2xl bg-panel p-4">
                 <dt className="text-[13px] text-muted">{k}</dt>
                 <dd className="mt-1 font-display text-[28px] text-bright">{v}</dd>
               </div>
             ))}
           </dl>
 
-          <section className="mt-8 rounded-2xl border border-line bg-panel p-5">
+          <section className="mt-8 rounded-2xl bg-panel p-5">
             <h2 className="text-[15px] text-bright">People active each day</h2>
             <div className="mt-4 flex h-36 items-end gap-[3px]" aria-label="People active each day">
               {s.daily.map((d) => (
@@ -120,7 +120,7 @@ export function Stats() {
           </section>
 
           <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-            <section className="rounded-2xl border border-line bg-panel p-5">
+            <section className="rounded-2xl bg-panel p-5">
               <h2 className="text-[15px] text-bright">What people used</h2>
               {s.features.length === 0 ? (
                 <p className="mt-3 text-[14px] text-muted">Nothing used yet in this period.</p>
@@ -146,7 +146,7 @@ export function Stats() {
               )}
             </section>
 
-            <section className="rounded-2xl border border-line bg-panel p-5">
+            <section className="rounded-2xl bg-panel p-5">
               <h2 className="text-[15px] text-bright">Who</h2>
               {s.people.length === 0 ? (
                 <p className="mt-3 text-[14px] text-muted">No one logged in during this period yet.</p>
@@ -217,7 +217,7 @@ function ReferralPayouts() {
     }
   };
   return (
-    <section className="mt-12 rounded-2xl border border-line-2 bg-panel p-5">
+    <section className="mt-12 rounded-2xl bg-panel p-5">
       <h2 className="text-[17px] font-semibold text-chrome">Invite payouts owed</h2>
       <p className="mt-1 text-[13px] text-muted">
         Every Monday: send each person their amount in USDC on Base to the wallet shown (their Crux balance), then paste the transaction and mark it paid.

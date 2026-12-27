@@ -394,7 +394,7 @@ export function CoinOrderList({ coin, decimals, cashDecimals }: { coin: string; 
           ? `${o.trailPct}% under the high${o.peak ? ` (${atPrice(o.peak * (1 - (o.trailPct ?? 0) / 100), supply)} now)` : ""}`
           : `at ${atPrice(o.trigger ?? 0, supply)}`;
   return (
-    <section className="mt-3 rounded-xl border border-line bg-panel p-4">
+    <section className="mt-3 rounded-xl bg-panel p-4">
       <div className="flex items-center justify-between gap-2">
         <p className="text-[13px] font-medium text-chrome">
           Your orders{open.length > 0 && <span className="ml-1.5 font-mono text-[12px] text-up">{open.length} open</span>}

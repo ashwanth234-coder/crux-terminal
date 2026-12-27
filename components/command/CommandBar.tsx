@@ -361,7 +361,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
             <CoachCards onCommand={send} />
             {/* What was said before (this browser keeps it): text only, so nothing from before can run again. */}
             {earlier.length > 0 && (
-              <details className="rounded-xl border border-line px-3 py-2 text-[13px] text-muted">
+              <details className="rounded-2xl bg-panel px-3 py-2 text-[13px] text-muted">
                 <summary className="cursor-pointer select-none text-dim">{`Earlier in this chat (${earlier.filter((l) => l.from === "you").length} messages)`}</summary>
                 <ul className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
                   {earlier.map((l, i) => (
@@ -388,7 +388,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
                   {m.text}
                 </p>
               ) : (
-                <div key={m.id} className="max-w-[95%] rounded-xl border border-line-2 px-3 py-2.5 text-[14px] text-chrome">
+                <div key={m.id} className="max-w-[95%] text-[15px] text-chrome">
                   {m.reply ? (
                     <CruxReply
                       reply={m.reply}
@@ -442,7 +442,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
           onChange={(e) => setInput(e.target.value)}
           placeholder={voice.listening ? "Listening… say your trade, then pause to send" : template ? "Type your answer…" : "Type a trade or paste a coin's address"}
           aria-label="Message to Crux"
-          className="h-11 min-w-0 flex-1 rounded-lg border border-line-2 bg-transparent px-3 text-[14px] text-chrome placeholder:text-dim focus:border-signal focus:outline-none"
+          className="h-11 min-w-0 flex-1 rounded-full border border-transparent bg-panel-2 px-4 text-[15px] text-chrome placeholder:text-dim focus:border-chrome/40 focus:outline-none"
         />
         {voice.supported && (
           <button
@@ -451,7 +451,7 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
             aria-label={voice.listening ? "Stop listening" : "Talk to Crux"}
             title={voice.listening ? "Stop listening" : "Talk to Crux"}
             aria-pressed={voice.listening}
-            className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition-colors ${voice.listening ? "border-signal text-signal" : "border-line-2 text-muted hover:border-chrome/40 hover:text-chrome"}`}
+            className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full border transition-colors ${voice.listening ? "border-signal text-signal" : "border-transparent bg-panel-2 text-muted hover:bg-raise hover:text-chrome"}`}
           >
             {voice.listening && <span className="absolute inset-0 animate-ping rounded-lg border border-signal/60" aria-hidden="true" />}
             <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -510,11 +510,11 @@ function Choices({ options, onCommand }: { options: ChatOption[]; onCommand: OnC
     <div className="mt-2 flex flex-wrap gap-2">
       {options.map((o) =>
         o.href ? (
-          <a key={o.href} href={o.href} {...(o.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
+          <a key={o.href} href={o.href} {...(o.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="rounded-full bg-panel-2 px-3.5 py-1.5 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
             {o.label}
           </a>
         ) : (
-        <button key={o.command} type="button" onClick={() => onCommand(o.command, o.say ?? o.label)} className="rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
+        <button key={o.command} type="button" onClick={() => onCommand(o.command, o.say ?? o.label)} className="rounded-full bg-panel-2 px-3.5 py-1.5 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
           {o.label}
         </button>
         ),

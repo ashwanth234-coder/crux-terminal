@@ -77,7 +77,7 @@ function MirrorPanel({ c }: { c: ShowcaseCoin }) {
         <Pill dot="bg-[#f0b90b]" label="BNB Chain · copy" address={c.bnbToken} trade={c.bnbToken ? { name: "PancakeSwap", href: `https://pancakeswap.finance/swap?chain=bsc&outputCurrency=${c.bnbToken}` } : undefined} explorer={c.bnbToken ? `https://bscscan.com/token/${c.bnbToken}` : undefined} />
       </div>
 
-      <div className="rounded-xl border border-line p-3 text-[12px]">
+      <div className="rounded-2xl bg-panel p-3 text-[12px]">
         <p className="text-[12px] text-dim">Backing</p>
         {s ? (
           <>

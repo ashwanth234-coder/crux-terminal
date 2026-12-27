@@ -197,14 +197,14 @@ export function V4Create() {
     }
   };
 
-  const field = "launch-field mt-1 w-full rounded-lg border border-line-2 bg-transparent px-3 py-2 text-[14px] text-chrome outline-none focus:border-chrome/50";
+  const field = "launch-field mt-1 w-full rounded-xl border border-transparent bg-panel-2 px-3 py-2 text-[14px] text-chrome outline-none focus:border-chrome/50";
   // A picked option glows gold, like a chip placed on the table.
-  const chip = (on: boolean) => `chip-3d ${on ? "chip-3d-on" : ""} h-9 rounded-lg border px-3 text-[13px] transition-colors ${on ? "border-gold/70 bg-gold/10 text-bright shadow-[0_0_14px_-6px_var(--gold)]" : "border-line-2 text-muted hover:border-gold/40"}`;
+  const chip = (on: boolean) => `h-10 rounded-full border px-4 text-[14px] transition-colors ${on ? "border-transparent bg-chrome text-void" : "border-transparent bg-panel-2 text-muted hover:border-gold/40"}`;
   // The form's three parts, each a panel with a numbered heading.
-  const panel = "launch-panel relative space-y-4 overflow-hidden rounded-xl border border-line-2 p-4 md:p-5";
+  const panel = "launch-panel relative space-y-4 overflow-hidden rounded-2xl p-4 md:p-5";
   const part = (n: string, title: string) => (
-    <p className="relative flex items-center gap-2 font-mono text-[12px] text-gold">
-      <span className="grid h-5 w-5 place-items-center rounded-full border border-gold/50 text-[12px]">{n}</span>
+    <p className="relative flex items-center gap-2.5 text-[17px] font-medium text-chrome">
+      <span className="grid h-6 w-6 place-items-center rounded-full bg-raise text-[13px] text-muted">{n}</span>
       {title}
     </p>
   );
@@ -257,7 +257,7 @@ export function V4Create() {
                     "None"
                   )}
                 </span>
-                <label className="inline-flex h-9 cursor-pointer items-center rounded-lg border border-line-2 px-3 text-[13px] text-chrome transition-colors hover:border-chrome/50 has-[:disabled]:opacity-50">
+                <label className="inline-flex h-9 cursor-pointer items-center rounded-full bg-panel-2 px-4 text-[13px] text-chrome transition-colors hover:bg-raise has-[:disabled]:opacity-50">
                   {uploading ? "Uploading…" : image ? "Change picture" : "Upload picture"}
                   <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" disabled={uploading} onChange={(e) => (void upload(e.target.files?.[0]), (e.target.value = ""))} className="sr-only" />
                 </label>
@@ -356,11 +356,11 @@ export function V4Create() {
           </div>
 
           <aside aria-label="Your coin and launch" className="mt-6 lg:sticky lg:top-24 lg:mt-0">
-            <div className="launch-panel relative space-y-4 overflow-hidden rounded-xl border border-line-2 p-5 text-[13px]">
+            <div className="launch-panel relative space-y-4 overflow-hidden rounded-2xl p-5 text-[13px]">
               <div className="flex justify-center pt-2">
                 <CoinPreview name={name} symbol={symbol} image={image} />
               </div>
-              <div className="rounded-lg border border-line bg-void/40 p-3 text-muted">
+              <div className="rounded-2xl bg-panel-2 p-4 text-muted">
                 <p className="text-chrome">Your coin&apos;s rules</p>
                 {rules.length === 0 ? <p className="mt-1">Loading…</p> : rules.map((line) => <p key={line} className="mt-1">{line}</p>)}
                 <p className="mt-1">No creator holds more than 2% unlocked at launch.</p>

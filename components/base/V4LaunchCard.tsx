@@ -48,7 +48,7 @@ export function V4LaunchCard({ address }: { address: string }) {
   const floorPending = l.toLiquidityBps > 0 && l.floorEth > BigInt(0);
   if (!live && !holdersPending && !floorPending) return null;
   return (
-    <section aria-label="Launch rules" className="mb-3 rounded-xl border border-line p-4">
+    <section aria-label="Launch rules" className="mb-3 rounded-2xl bg-panel p-4">
       <p className="text-[12px] text-dim">Launch rules{quoteOf(l) === "USDC" ? " · dollar coin" : ""}</p>
       <p className="mt-1.5 text-[13px] text-chrome">{rules.join(" ")}</p>
       <div className="mt-2 space-y-1 font-mono text-[12px]">

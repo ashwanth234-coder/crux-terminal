@@ -20,7 +20,7 @@ export function TradeViaIntent({ token, pair, symbol }: { token: Address; pair: 
   const listed = market.listedForBuys || market.listedForSells;
 
   return (
-    <section aria-label="Trade on Crux" className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+    <section aria-label="Trade on Crux" className="rounded-2xl bg-panel p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h2 className="text-[15px] font-medium text-chrome">Trade on Crux</h2>

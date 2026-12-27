@@ -85,33 +85,33 @@ export function ClosedTrades() {
         </div>
       </div>
       {/* The score: net result, win rate, best trade (gold at +50% or more), how many. Losses read as plainly as wins. */}
-      <dl className="mb-3 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
-        <div className="bg-panel px-4 py-3">
+      <dl className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="rounded-2xl bg-panel px-4 py-3">
           <dt className="text-[12px] text-dim">Net result</dt>
           <dd className={`mt-1 font-mono text-[18px] font-medium ${totals.count === 0 ? "text-dim" : totals.pnl.usd >= 0 ? "text-up" : "text-down"}`}>
             {totals.count === 0 ? "—" : `${totals.pnl.usd >= 0 ? "+" : "−"}${money(Math.abs(totals.pnl.usd))}`}
           </dd>
           {totals.count > 0 && <dd className="mt-0.5 text-[12px] text-dim">paid {money(totals.paid)}, got back {money(totals.got)}</dd>}
         </div>
-        <div className="bg-panel px-4 py-3">
+        <div className="rounded-2xl bg-panel px-4 py-3">
           <dt className="text-[12px] text-dim">Win rate</dt>
           <dd className="mt-1 font-mono text-[18px] font-medium text-chrome">{winRate === null ? "—" : `${Math.round(winRate * 100)}%`}</dd>
           {totals.count > 0 && <dd className="mt-0.5 text-[12px] text-dim">{totals.won} of {totals.count} in profit</dd>}
         </div>
-        <div className="bg-panel px-4 py-3">
+        <div className="rounded-2xl bg-panel px-4 py-3">
           <dt className="text-[12px] text-dim">Best trade</dt>
           <dd className={`mt-1 font-mono text-[18px] font-medium ${best ? (big(best.pnl.pct) ? "text-gold" : "text-up") : "text-dim"}`}>
             {best ? `+${money(best.pnl.usd)}` : "—"}
           </dd>
           {best && <dd className="mt-0.5 text-[12px] text-dim">${nameOf(best)} · +{best.pnl.pct.toFixed(0)}%</dd>}
         </div>
-        <div className="bg-panel px-4 py-3">
+        <div className="rounded-2xl bg-panel px-4 py-3">
           <dt className="text-[12px] text-dim">Closed trades</dt>
           <dd className="mt-1 font-mono text-[18px] font-medium text-chrome">{totals.count}</dd>
           <dd className="mt-0.5 text-[12px] text-dim">{tf === "all" ? "all time" : `last ${tf === "24h" ? "24 hours" : "7 days"}`}</dd>
         </div>
       </dl>
-      <div className="overflow-x-auto rounded-xl border border-line">
+      <div className="overflow-x-auto rounded-2xl bg-panel">
         <table className="w-full min-w-[600px] text-[13px]">
           <thead>
             <tr className="border-b border-line text-left text-[12px] text-dim">

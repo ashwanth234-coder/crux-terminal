@@ -91,7 +91,7 @@ export function OpenOrders() {
         </h2>
         <p className="text-[12px] text-dim">They run on Crux&rsquo;s server, even with this page closed.</p>
       </div>
-      <ul className="overflow-hidden rounded-xl border border-line">
+      <ul className="overflow-hidden rounded-2xl bg-panel">
         {coins.map((c) => {
           const f = factsOf(c);
           const all = open.filter((o) => o.chain === c.chain && o.coin.toLowerCase() === c.coin.toLowerCase());

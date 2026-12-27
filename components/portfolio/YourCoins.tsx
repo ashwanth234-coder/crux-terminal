@@ -164,18 +164,18 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
         Your coins
       </h2>
       {/* The totals first, large (founder 2026-12-16: the page looked plain). */}
-      <dl className="mb-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line">
-        <div className="bg-panel px-4 py-4 sm:px-5">
+      <dl className="mb-4 grid grid-cols-3 gap-2">
+        <div className="rounded-2xl bg-panel px-4 py-4 sm:px-5">
           <dt className="text-[12px] text-dim">Worth now</dt>
           <dd className="mt-1.5 font-mono text-[20px] text-bright sm:text-[26px]">{reading && rows.length === 0 ? "…" : usd(value)}</dd>
         </div>
-        <div className="bg-panel px-4 py-4 sm:px-5">
+        <div className="rounded-2xl bg-panel px-4 py-4 sm:px-5">
           <dt className="text-[12px] text-dim">Profit / loss</dt>
           <dd className={`mt-1.5 font-mono text-[20px] sm:text-[26px] ${withEntry.length === 0 ? "text-dim" : pnl >= 0 ? "text-up" : "text-down"}`}>
             {withEntry.length === 0 ? "—" : `${pnl >= 0 ? "+" : "−"}${usd(Math.abs(pnl))}`}
           </dd>
         </div>
-        <div className="bg-panel px-4 py-4 sm:px-5">
+        <div className="rounded-2xl bg-panel px-4 py-4 sm:px-5">
           <dt className="text-[12px] text-dim">Coins held</dt>
           <dd className="mt-1.5 font-mono text-[20px] text-bright sm:text-[26px]">{reading && rows.length === 0 ? "…" : rows.length}</dd>
         </div>
@@ -183,9 +183,9 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
       {evm.map((p) => (
         <EvmBag key={`${p.chain}:${p.coin}`} p={p} onRow={report} />
       ))}
-      <div className="overflow-x-auto rounded-xl border border-line">
-        <table className="w-full min-w-[640px] border-collapse">
-          <thead>
+      <div className="overflow-x-auto rounded-2xl bg-panel">
+        <table className={`w-full border-collapse ${rows.length ? "min-w-[640px]" : ""}`}>
+          <thead className={rows.length ? undefined : "hidden"}>
             <tr className="border-b border-line text-left text-[12px] text-dim">
               <th className="px-4 py-2 font-normal">Coin</th>
               <th className="px-4 py-2 text-right font-normal">Holding</th>
@@ -237,10 +237,10 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
                       <span className="block text-[14px] text-chrome">No coins yet</span>
                       <span className="mt-1 block text-[13px] text-muted">Buy one from any coin&apos;s page, or tell Crux Desk what to buy.</span>
                       <span className="mt-5 flex justify-center gap-2">
-                        <Link href="/discover" className="inline-flex h-9 items-center rounded-lg bg-signal px-4 text-[13px] font-semibold text-[#160b00] hover:brightness-110">
+                        <Link href="/discover" className="inline-flex h-9 items-center rounded-full bg-signal px-4 text-[13px] font-medium text-[#160b00] hover:brightness-110">
                           Find a coin
                         </Link>
-                        <Link href="/desk" className="inline-flex h-9 items-center rounded-lg border border-line-2 px-4 text-[13px] text-chrome hover:border-chrome/50">
+                        <Link href="/desk" className="inline-flex h-9 items-center rounded-full bg-panel-2 px-4 text-[13px] text-chrome hover:bg-raise">
                           Ask Crux Desk
                         </Link>
                       </span>

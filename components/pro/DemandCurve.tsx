@@ -192,7 +192,7 @@ export function DemandCurve({
 
         {hover && (
           <div
-            className="pointer-events-none absolute top-8 z-10 rounded-md border border-line-2 bg-panel-2 px-2.5 py-1.5 text-[12px] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.9)]"
+            className="pointer-events-none absolute top-8 z-10 rounded-md bg-panel-2 px-2.5 py-1.5 text-[12px] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.9)]"
             style={hoverX! > w / 2 ? { right: w - hoverX! + 10 } : { left: hoverX! + 10 }}
           >
             <p className="text-muted">

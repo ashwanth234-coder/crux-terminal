@@ -193,7 +193,7 @@ function ViewV2({ model, auction, id }: { model: LaunchV2Model; auction: Auction
       </div>
 
       {/* The anti-rug promise, stated once and plainly */}
-      <p className="mt-6 flex items-center gap-2.5 rounded-xl border border-line bg-panel px-4 py-3 text-[14px] text-chrome">
+      <p className="mt-6 flex items-center gap-2.5 rounded-xl bg-panel px-4 py-3 text-[14px] text-chrome">
         <LockIcon />
         <span>
           Liquidity is automatically paired and locked forever to 0x…dEaD upon graduation.{" "}
@@ -207,7 +207,7 @@ function ViewV2({ model, auction, id }: { model: LaunchV2Model; auction: Auction
       </p>
 
       <div className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-        <section aria-label="Auction" className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+        <section aria-label="Auction" className="rounded-2xl bg-panel p-5 sm:p-6">
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-[12px] text-muted">{phase === "scheduled" ? "Opens in" : phase === "open" ? "Window closes in" : "Window"}</p>
@@ -526,7 +526,7 @@ function ActionPanelV2({ model, auction, phase, symbol, vestDays = null }: { mod
   }
 
   return (
-    <section aria-label="Your position" className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+    <section aria-label="Your position" className="rounded-2xl bg-panel p-5 sm:p-6">
       <h2 className="text-[15px] font-medium text-chrome">{phase === "open" || phase === "scheduled" ? `Buy ${symbol}` : phase === "closed" ? "Going live" : "Your tokens"}</h2>
       <p className="mt-1 text-[12px] text-muted">{NETWORK_LONG} · {USDC_WORD} only</p>
       <div className="mt-5">{body}</div>

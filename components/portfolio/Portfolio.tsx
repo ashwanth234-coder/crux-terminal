@@ -190,7 +190,7 @@ export function Portfolio() {
         <SavedWalletsList />
 
         {!isConnected ? (
-          <div className="rounded-xl border border-line px-6 py-12 text-center">
+          <div className="rounded-2xl bg-panel px-6 py-12 text-center">
             <p className="text-[14px] text-muted">
               {crux.loggedIn ? "Connect a wallet to see its coins, profit or loss, and anything waiting to be claimed." : "Log in to see your coins and trades, or connect a wallet to see its coins, profit or loss, and claims."}
             </p>
@@ -211,7 +211,7 @@ export function Portfolio() {
                 most people see just their coins above instead of an empty second table. */}
             {(reading || holdings.length > 0) && (
             <>
-            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <Stat label="Holdings value" value={holdings.length === 0 ? usd(0) : live.length < holdings.length ? "…" : usd(totalValue)} />
               <Stat
                 label="Profit / loss now"
@@ -227,7 +227,7 @@ export function Portfolio() {
               <h2 id="holdings-h" className="mb-3 text-[12px] font-medium text-dim">
                 Older Crux launch coins
               </h2>
-              <div className="overflow-x-auto rounded-xl border border-line">
+              <div className="overflow-x-auto rounded-2xl bg-panel">
                 <table className="w-full min-w-[860px] border-collapse">
                   <thead>
                     <tr className="border-b border-line text-left text-[12px] text-dim">
@@ -268,7 +268,7 @@ export function Portfolio() {
                 <h2 id="v9-h" className="mb-3 text-[12px] font-medium text-dim">
                   Launch tokens
                 </h2>
-                <ul className="divide-y divide-line rounded-xl border border-line">
+                <ul className="divide-y divide-line rounded-2xl bg-panel">
                   {v9.holdings.map((h) => (
                     <li key={h.token} className="flex items-center justify-between gap-3 px-4 py-3">
                       <Link href={`/launch/v9/${h.id}`} className="text-[13px] text-chrome hover:text-signal">
@@ -290,7 +290,7 @@ export function Portfolio() {
                 <h2 id="claims-h" className="mb-3 text-[12px] font-medium text-dim">
                   Waiting to be claimed
                 </h2>
-                <ul className="divide-y divide-line rounded-xl border border-line">
+                <ul className="divide-y divide-line rounded-2xl bg-panel">
                   {claims.map((c) => (
                     <li key={`v${c.launch.version}#${c.launch.id}`} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                       <span className="text-[13px] text-chrome">
@@ -328,7 +328,7 @@ export function Portfolio() {
 
 function Stat({ label, value, tone, hint }: { label: string; value: string; tone?: "up" | "down"; hint?: string }) {
   return (
-    <div className="bg-void px-4 py-4" title={hint}>
+    <div className="rounded-2xl bg-panel px-4 py-4" title={hint}>
       <dt className="text-[12px] text-dim">{label}</dt>
       <dd className={`mt-1 font-mono text-[18px] ${tone === "up" ? "text-up" : tone === "down" ? "text-down" : "text-chrome"}`}>{value}</dd>
     </div>

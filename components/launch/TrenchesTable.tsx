@@ -204,7 +204,7 @@ export function TrenchesTable() {
         </button>
       ))}
     </div>
-    <div className="mt-3 overflow-x-auto rounded-xl border border-line">
+    <div className="mt-3 overflow-x-auto rounded-2xl bg-panel">
       <table className="w-full min-w-[760px] border-collapse text-[13px]">
         <thead>
           <tr className="border-b border-line text-left text-[12px] text-dim">

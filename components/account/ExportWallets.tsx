@@ -32,7 +32,7 @@ export function ExportWallets() {
     void f().catch((e: Error) => setError(e.message.includes("not have") ? "This login has no wallet there yet." : "The export window couldn't open. Reload and try again."));
   };
   return (
-    <details className="group rounded-2xl border border-line bg-panel px-5 py-4 text-[13px] sm:px-6">
+    <details className="group rounded-2xl bg-panel px-5 py-4 text-[13px] sm:px-6">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className="block text-[14px] text-chrome">Export your wallet keys</span>

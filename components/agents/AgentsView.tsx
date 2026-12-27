@@ -102,7 +102,7 @@ export function AgentsView() {
         </div>
 
         {/* The one prompt. */}
-        <section className="rounded-xl border border-line bg-panel p-5">
+        <section className="rounded-xl bg-panel p-5">
           <p className="text-[12px] text-dim">Paste this into your agent</p>
           <div className="mt-2 flex items-center gap-3 rounded-lg border border-line-2 bg-black/30 px-3 py-2.5">
             <span className="select-none font-mono text-[13px] text-dim">$</span>
@@ -122,7 +122,7 @@ export function AgentsView() {
 
         <section className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
           {/* Make a key. */}
-          <div className="rounded-xl border border-line p-5">
+          <div className="rounded-2xl bg-panel p-5">
             <h2 className="text-[16px] font-semibold text-chrome">Make a Crux key</h2>
             <p className="mt-1 text-[13px] text-muted">Your agent asks for it on its first run. You see it once.</p>
             {!crux.loggedIn ? (
@@ -173,7 +173,7 @@ export function AgentsView() {
           </div>
 
           {/* What a key can and can't do. */}
-          <div className="rounded-xl border border-line p-5 text-[13px] leading-relaxed">
+          <div className="rounded-2xl bg-panel p-5 text-[13px] leading-relaxed">
             <h2 className="text-[16px] font-semibold text-chrome">What the key allows</h2>
             <ul className="mt-3 grid gap-1.5 text-muted">
               <li>
@@ -213,7 +213,7 @@ export function AgentsView() {
             {live.length === 0 ? (
               <p className="mt-3 text-[13px] text-dim">{list.isLoading ? "Loading…" : "No keys yet."}</p>
             ) : (
-              <div className="mt-3 divide-y divide-line rounded-xl border border-line">
+              <div className="mt-3 divide-y divide-line rounded-2xl bg-panel">
                 {live.map((k) => (
                   <div key={k.id} className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-[13px]">
                     <div className="min-w-[10rem] flex-1">

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
+import { CoinIcon } from "@/components/ui/CoinIcon";
 import { bnbMajors } from "@/lib/coinMarket";
 import { fmtCompact, fmtPrice, SOLANA_MAJORS_LISTED, solanaCoins } from "@/lib/solanaCoins";
 
@@ -17,15 +18,15 @@ export function MajorsTable() {
   ].sort((a, b) => (b.mcap ?? 0) - (a.mcap ?? 0));
   const loading = sol.isLoading && bnb.isLoading;
   return (
-    <div className="mt-6 overflow-x-auto rounded-xl border border-line">
-      <table className="w-full min-w-[560px] border-collapse text-[13px]">
+    <div className="mt-6 overflow-x-auto rounded-2xl bg-panel">
+      <table className="w-full sm:min-w-[560px] border-collapse text-[13px]">
         <thead>
           <tr className="border-b border-line text-left text-[12px] text-dim">
             <th className="px-4 py-3 font-normal">Coin</th>
             <th className="px-4 py-3 text-right font-normal">Price</th>
             <th className="px-4 py-3 text-right font-normal">24h</th>
-            <th className="px-4 py-3 text-right font-normal">Market cap</th>
-            <th className="px-4 py-3 text-right font-normal">Liquidity</th>
+            <th className="px-4 py-3 text-right font-normal max-sm:hidden">Market cap</th>
+            <th className="px-4 py-3 text-right font-normal max-sm:hidden">Liquidity</th>
           </tr>
         </thead>
         <tbody>
@@ -47,20 +48,22 @@ export function MajorsTable() {
             <tr key={c.key} className="border-b border-line/60 last:border-0 hover:bg-tint/[0.03]">
               <td className="px-4 py-3">
                 <Link href={c.href} className="flex items-center gap-3">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- token icons come from any host */}
-                  {c.icon ? <img src={c.icon} alt="" className="h-7 w-7 rounded-full" /> : <span className="h-7 w-7 rounded-full bg-line" aria-hidden="true" />}
-                  <span>
-                    <span className="text-chrome">${c.symbol}</span> <span className="text-dim">{c.name}</span>
+                  <CoinIcon src={c.icon} symbol={c.symbol} seed={c.key} className="h-9 w-9" />
+                  <span className="min-w-0">
+                    <span className="block text-[14px] font-medium text-chrome">{c.symbol}</span>
+                    <span className="block text-[13px] text-muted">
+                      <span className="max-sm:hidden">{c.name} · </span>
+                      {c.chain}
+                    </span>
                   </span>
-                  <span className="rounded border border-line px-1.5 py-px text-[12px] text-muted">{c.chain}</span>
                 </Link>
               </td>
               <td className="px-4 py-3 text-right font-mono text-chrome">{c.price !== undefined ? fmtPrice(c.price) : "…"}</td>
               <td className={`px-4 py-3 text-right font-mono ${(c.change24h ?? 0) >= 0 ? "text-up" : "text-down"}`}>
                 {c.change24h !== undefined ? `${c.change24h >= 0 ? "+" : ""}${c.change24h.toFixed(2)}%` : "…"}
               </td>
-              <td className="px-4 py-3 text-right font-mono text-muted">{c.mcap !== undefined ? fmtCompact(c.mcap) : "…"}</td>
-              <td className="px-4 py-3 text-right font-mono text-muted">{c.liquidity !== undefined ? fmtCompact(c.liquidity) : "…"}</td>
+              <td className="px-4 py-3 text-right font-mono text-muted max-sm:hidden">{c.mcap !== undefined ? fmtCompact(c.mcap) : "…"}</td>
+              <td className="px-4 py-3 text-right font-mono text-muted max-sm:hidden">{c.liquidity !== undefined ? fmtCompact(c.liquidity) : "…"}</td>
             </tr>
           ))}
         </tbody>

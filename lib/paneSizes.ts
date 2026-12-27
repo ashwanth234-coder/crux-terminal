@@ -14,7 +14,7 @@ export type PaneSizes = {
   bottomHidden: boolean;
 };
 
-export const PANE_DEFAULTS: PaneSizes = { rail: 230, side: 360, bottom: 260, bottomHidden: false };
+export const PANE_DEFAULTS: PaneSizes = { rail: 256, side: 360, bottom: 260, bottomHidden: false };
 
 export const PANE_LIMITS = {
   rail: { min: 180, max: 380 },

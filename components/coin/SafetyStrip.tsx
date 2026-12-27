@@ -116,7 +116,7 @@ export function SafetyStrip({ network, token, trades, startedAt, supply, card = 
         risky={!!s.bundle?.wallets}
       />
       <Item
-        label="Pool money"
+        label="Pool lock"
         title={liq?.kind === "locked" ? liq.why : liq ? "Share of the pool's money that can't be pulled out" : "Not known for this coin's pool"}
         value={!liq ? "—" : liq.kind === "locked" ? "Locked" : liq.pct >= 99.5 ? "Locked" : liq.pct < 0.5 ? "Not locked" : `${p(liq.pct)} locked`}
         risky={liq?.kind === "pct" && liq.pct < RISKY.liquidityPct}

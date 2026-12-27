@@ -7,6 +7,17 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-27",
+    title: "A new home page, and a cleaner terminal",
+    items: [
+      "The home page now shows live stock prices, the real terminal, what a trade costs and what Crux checks before you buy.",
+      "On computers, the coin list and the Buy and Sell panel now run the full height of the terminal, with the coin's facts right above its chart.",
+      "The coin list is easier to read: Trending, New and Stocks first, with the chain and the other lists in two small menus.",
+      "Markets opens on the big coins, with new coins, Crux launches and stocks one tap away. It fits a phone screen without sideways scrolling.",
+      "Launch, Desk, Portfolio, Rewards and Stocks share the same calm look, without outlines around everything.",
+    ],
+  },
+  {
+    date: "2026-12-27",
     title: "A calmer Crux, built for your thumb",
     items: [
       "New look everywhere: one typeface, larger numbers, plain sentences instead of capitals, and panels told apart by tone instead of outlines and glows.",

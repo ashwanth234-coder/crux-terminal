@@ -78,7 +78,7 @@ function AddMoneySheet({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-labelledby="add-money-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-[420px] rounded-t-2xl border border-line-2 bg-panel p-5 sm:rounded-2xl"
+        className="w-full max-w-[420px] rounded-t-2xl bg-panel p-5 sm:rounded-2xl"
       >
         <div className="flex items-center justify-between">
           <h2 id="add-money-title" className="text-[17px] text-chrome">

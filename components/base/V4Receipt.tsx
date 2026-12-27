@@ -125,7 +125,7 @@ export function V4Receipt({ address, launch, client }: { address: string; launch
   };
 
   return (
-    <section aria-label="Holders' receipt" className="mb-3 rounded-xl border border-line p-4">
+    <section aria-label="Holders' receipt" className="mb-3 rounded-2xl bg-panel p-4">
       <p className="text-[12px] text-dim">Paid to holders: check your wallet</p>
       <input
         value={typed}

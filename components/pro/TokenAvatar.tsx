@@ -34,14 +34,14 @@ export function TokenAvatar({ token, image, symbol, size = 44 }: { token: Addres
         referrerPolicy="no-referrer"
         loading="lazy"
         onError={() => setBroken(true)}
-        className="shrink-0 rounded-lg border border-line-2 bg-panel object-cover"
+        className="shrink-0 rounded-lg bg-panel object-cover"
       />
     );
   }
   const grid = cells(token);
   return (
     // Padding in px: a percentage would resolve against the parent's width, not the avatar's.
-    <span style={{ ...box, padding: Math.round(size * 0.18) }} className="grid shrink-0 grid-cols-5 gap-px rounded-lg border border-line-2 bg-panel" role="img" aria-label={`${symbol} mark`}>
+    <span style={{ ...box, padding: Math.round(size * 0.18) }} className="grid shrink-0 grid-cols-5 gap-px rounded-lg bg-panel" role="img" aria-label={`${symbol} mark`}>
       {grid.map((on, i) => (
         <span key={i} className={on ? "bg-chrome/80" : "bg-transparent"} />
       ))}

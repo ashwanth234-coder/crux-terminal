@@ -120,7 +120,7 @@ export function ProfileDialog({ mode, onClose }: { mode: "welcome" | "edit"; onC
         aria-modal="true"
         aria-labelledby={`${inputId}-title`}
         onClick={(e) => e.stopPropagation()}
-        className="max-h-[92svh] w-full max-w-[440px] overflow-y-auto rounded-t-2xl border border-line-2 bg-panel px-5 pb-5 pt-6 sm:rounded-2xl sm:px-7"
+        className="max-h-[92svh] w-full max-w-[440px] overflow-y-auto rounded-t-2xl bg-panel px-5 pb-5 pt-6 sm:rounded-2xl sm:px-7"
       >
         {step === 1 ? (
           <>

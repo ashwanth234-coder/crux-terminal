@@ -92,7 +92,7 @@ export function Rewards() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-line-2 bg-panel px-4 py-3">
+    <div className="rounded-xl bg-panel px-4 py-3">
       <dt className="font-mono text-[12px] text-dim">{label}</dt>
       <dd className="mt-1 font-display text-[28px] text-bright">{value}</dd>
     </div>
@@ -101,7 +101,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 function Empty({ text }: { text: string }) {
   return (
-    <div className="mt-10 rounded-2xl border border-line-2 bg-panel p-6">
+    <div className="mt-10 rounded-2xl bg-panel p-6">
       <p className="max-w-xl text-[15px] leading-relaxed text-muted">{text}</p>
       <Link href={LAUNCH_HREF} className={`mt-4 inline-flex ${buttonClass("primary", "sm")}`}>
         Launch a coin
@@ -121,7 +121,7 @@ function RewardCard({ r, wallet }: { r: RewardRow; wallet: string }) {
     }
   };
   return (
-    <li className="flex flex-col rounded-2xl border border-line-2 bg-panel p-5">
+    <li className="flex flex-col rounded-2xl bg-panel p-5">
       <div className="flex items-center justify-between gap-3">
         <Link href={`/base/${r.token}`} className="text-[17px] font-semibold text-chrome hover:text-signal">
           {r.coin}

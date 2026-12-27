@@ -40,7 +40,7 @@ export function SolanaTradePanel({ mint }: { mint: string }) {
 
   if (!crux.loggedIn) {
     return (
-      <section className="flex flex-col gap-3 rounded-xl border border-line p-4">
+      <section className="flex flex-col gap-3 rounded-2xl bg-panel p-4">
         <p className="text-[13px] text-muted">Trade this coin from your one Crux account. No SOL, no bridging.</p>
         <button type="button" onClick={crux.login} className={buttonClass("primary", "md", "font-semibold")}>
           Log in to trade
@@ -51,7 +51,7 @@ export function SolanaTradePanel({ mint }: { mint: string }) {
 
   const done = t.result.kind === "done" ? t.result : null;
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-line p-4">
+    <section className="flex flex-col gap-4 rounded-2xl bg-panel p-4">
       <div className="flex items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- token icons come from any host */}
         {icon ? <img src={icon} alt="" className="h-9 w-9 rounded-full" /> : <span className="h-9 w-9 rounded-full bg-line" aria-hidden="true" />}

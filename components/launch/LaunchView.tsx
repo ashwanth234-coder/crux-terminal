@@ -198,7 +198,7 @@ function LaunchView({ model, auction, id }: { model: LaunchModel; auction: Aucti
 
       <div className="mt-8 grid gap-5 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
         {/* Instrument: clock, raise, price */}
-        <section aria-label="Auction" className="panel-sheen rounded-2xl border border-line p-5 sm:p-6">
+        <section aria-label="Auction" className="panel-sheen rounded-2xl bg-panel p-5 sm:p-6">
           <div className="flex items-end justify-between gap-4">
             <div>
               <p className="text-[12px] text-muted">{phase === "open" ? "Window closes in" : "Window"}</p>
@@ -492,7 +492,7 @@ function ActionPanel({ model, auction, phase, symbol }: { model: LaunchModel; au
   };
 
   return (
-    <section aria-label="Your position" className="panel-sheen rounded-2xl border border-line p-5 sm:p-6">
+    <section aria-label="Your position" className="panel-sheen rounded-2xl bg-panel p-5 sm:p-6">
       <h2 className="font-display-md text-[22px] text-chrome">{heading[phase]}</h2>
       <p className="mb-5 mt-1 text-[12px] text-dim">{simulated ? "Simulated · no wallet needed" : `${NETWORK_LONG} · ${USDC_WORD} only`}</p>
       {body}

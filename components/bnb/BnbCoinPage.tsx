@@ -49,7 +49,7 @@ export function BnbTradePanel({ address, symbol = "coin", price }: { address: st
 
   if (!crux.loggedIn) {
     return (
-      <section className="flex flex-col gap-3 rounded-xl border border-line p-4">
+      <section className="flex flex-col gap-3 rounded-2xl bg-panel p-4">
         <p className="text-[13px] text-muted">Trade this coin from your one Crux account. No BNB needed, no bridging.</p>
         <button type="button" onClick={crux.login} className={buttonClass("primary", "md", "font-semibold")}>
           Log in to trade
@@ -59,7 +59,7 @@ export function BnbTradePanel({ address, symbol = "coin", price }: { address: st
   }
   const done = t.result.kind === "done" ? t.result : null;
   return (
-    <section className="flex flex-col gap-4 rounded-xl border border-line p-4">
+    <section className="flex flex-col gap-4 rounded-2xl bg-panel p-4">
       <div className="flex items-center justify-between text-[12px]">
         <span className="text-dim">
           Cash ready: <span className="font-mono text-chrome">{h ? `$${(Number(h.usdt) / 1e18).toFixed(2)}` : "…"}</span>

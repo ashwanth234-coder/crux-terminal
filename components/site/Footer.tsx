@@ -31,7 +31,7 @@ const LINKS = [
 
 export function Footer() {
   return (
-    <footer id="developers" className="border-t border-line">
+    <footer id="developers">
       <div id="docs" className="mx-auto flex max-w-[1440px] flex-col gap-8 px-4 py-12 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-8">
           <Link href="/" aria-label="Crux home">
@@ -80,13 +80,13 @@ export function Footer() {
       {/* The sign-off (founder 2026-12-03): CRU in real, unstretched letters and the Crux mark itself as the X, in its
           orange with a soft glow; the whole line fades into the dark at the bottom edge. As it scrolls in it rises and the
           mark turns once into place (CSS scroll timeline; still with "reduce motion" or where unsupported). */}
-      <div className="relative isolate overflow-hidden border-t border-line bg-void" aria-hidden="true">
+      <div className="relative isolate overflow-hidden bg-void" aria-hidden="true">
         <div className="wordmark-rise mx-auto max-w-[1440px] px-4 pt-4 sm:px-8 lg:px-12">
           <div
             className="flex items-baseline pb-[0.06em] gap-[0.05em] pt-[0.22em] font-display font-bold leading-[0.78] tracking-[-0.05em] text-chrome"
             style={{ fontSize: "clamp(5rem, 30vw, 29rem)" }}
           >
-            <span className="bg-[linear-gradient(to_bottom,var(--color-chrome)_30%,transparent_96%)] bg-clip-text text-transparent">CRU</span>
+            <span>CRU</span>
             <span className="relative shrink-0" style={{ width: "0.74em", height: "0.74em" }}>
             <svg viewBox="0 0 24 24" className="wordmark-turn relative h-full w-full">
               <path d={CRUX_MARK_PATH} fillRule="evenodd" fill="#ff5a0a" />

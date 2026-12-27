@@ -100,7 +100,7 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
     });
 
   return (
-    <section className="rounded-2xl border border-line bg-panel p-5 sm:p-6">
+    <section className="rounded-2xl bg-panel p-5 sm:p-6">
       {asAccount && (
         <div className="mb-5 border-b border-line pb-5">
           <div className="flex flex-wrap items-start justify-between gap-3">

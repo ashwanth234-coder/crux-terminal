@@ -49,7 +49,7 @@ const maskEmail = (e: string) => e.replace(/^([^@])[^@]*@/, "$1•••@");
 
 function Card({ title, sub, children, aside, id }: { title: string; sub?: string; children: ReactNode; aside?: ReactNode; id?: string }) {
   return (
-    <section id={id} className="scroll-mt-24 rounded-2xl border border-line bg-panel p-5 sm:p-6">
+    <section id={id} className="scroll-mt-24 rounded-2xl bg-panel p-5 sm:p-6">
       <div className="mb-4 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-[15px] font-medium text-chrome">{title}</h2>
@@ -65,7 +65,7 @@ function Card({ title, sub, children, aside, id }: { title: string; sub?: string
 /** A card that opens on a click: for the things most visits never need. */
 function Fold({ title, hint, open, children, danger }: { title: string; hint?: string; open?: boolean; children: ReactNode; danger?: boolean }) {
   return (
-    <details open={open} className="group rounded-2xl border border-line bg-panel px-5 py-4 sm:px-6">
+    <details open={open} className="group rounded-2xl bg-panel px-5 py-4 sm:px-6">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
           <span className={`block text-[14px] ${danger ? "text-down" : "text-chrome"}`}>{title}</span>
@@ -160,7 +160,7 @@ export function AccountPanel() {
   if (!a.loggedIn) {
     return (
       <Frame>
-        <div className="rounded-xl border border-line px-6 py-12 text-center">
+        <div className="rounded-2xl bg-panel px-6 py-12 text-center">
           <p className="mx-auto max-w-[520px] text-[14px] leading-relaxed text-muted">
             Log in with email or Google to get a Crux account: a deposit address for {USDC_WORD} that trades in one click, with no wallet
             pop-ups and no gas. Its funds can only trade through Crux or go back to a wallet you choose.
@@ -191,7 +191,7 @@ export function AccountPanel() {
         {/* Mainnet: the one balance does everything (trade, launch, Desk, withdraw), so a login without a Savings Vault isn't
             offered one: "Create my account" read as if their account didn't exist yet (founder, 2026-12-08). */}
         {IS_TESTNET && (
-        <section className="mx-auto max-w-[560px] rounded-xl border border-line p-6">
+        <section className="mx-auto max-w-[560px] rounded-2xl bg-panel p-6">
           <h2 className="text-[17px] font-medium text-chrome">{IS_TESTNET ? "Create your Crux account" : "Savings Vault (optional)"}</h2>
           {/* Which login key was checked for an earlier account, so "I had one" can be told apart from a different key. */}
           {a.owner && <p className="mt-1 font-mono text-[12px] text-dim">No earlier Crux account for login key {a.owner.slice(0, 6)}…{a.owner.slice(-4)}</p>}

@@ -38,7 +38,7 @@ export function LaunchGuide({ variant }: { variant: "aside" | "fold" | "strip" }
     return (
       <ol id="how-it-works" aria-label="How a launch works" className="mt-8 hidden gap-4 lg:grid lg:grid-cols-3">
         {STEPS.map((s, i) => (
-          <li key={s.name} className="rounded-xl border border-line bg-panel/60 p-4">
+          <li key={s.name} className="rounded-xl bg-panel/60 p-4">
             <span className="flex items-center justify-between">
               <span className="text-[14px] font-medium text-chrome">{s.name}</span>
               <span className="font-mono text-[12px] text-signal">{String(i + 1).padStart(2, "0")}</span>
@@ -64,7 +64,7 @@ export function LaunchGuide({ variant }: { variant: "aside" | "fold" | "strip" }
   }
   return (
     <aside id="how-it-works" aria-label="How a launch works" className="hidden scroll-mt-24 lg:block">
-      <div className="sticky top-24 rounded-xl border border-line bg-panel p-5">
+      <div className="sticky top-24 rounded-xl bg-panel p-5">
         <p className="mb-4 text-[12px] text-dim">How a launch works</p>
         <Steps />
       </div>

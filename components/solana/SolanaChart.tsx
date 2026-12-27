@@ -47,7 +47,7 @@ export function SolanaChart({ mint, network = "solana", fill = false }: { mint: 
   }, [candles.data]);
 
   return (
-    <section className={fill ? "flex h-full min-h-0 flex-col p-2" : "rounded-xl border border-line p-3"}>
+    <section className={fill ? "flex h-full min-h-0 flex-col p-2" : "rounded-2xl bg-panel p-3"}>
       <div className="mb-2 flex gap-1">
         {FRAMES.map((f) => (
           <button

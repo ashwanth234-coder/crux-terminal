@@ -44,15 +44,15 @@ export function InviteFriends() {
       <h2 className="mt-2 font-display text-[clamp(1.5rem,4vw,2.1rem)] leading-tight text-bright">Earn {trader}% of your friends&apos; trading fees, for life</h2>
 
       <ul className="mt-4 grid gap-2 text-[14px] leading-relaxed text-muted sm:grid-cols-3 sm:gap-4">
-        <li className="rounded-xl border border-line-2 bg-void/40 p-3">
+        <li className="rounded-xl bg-panel-2 p-3">
           <span className="block font-semibold text-chrome">{trader}% of every trade</span>
           Each friend who signs up with your link earns you {trader}% of the Crux fee on every trade they make, as long as they trade.
         </li>
-        <li className="rounded-xl border border-line-2 bg-void/40 p-3">
+        <li className="rounded-xl bg-panel-2 p-3">
           <span className="block font-semibold text-chrome">{creator}% from their coins</span>
           If a friend launches coins on Crux, you also earn {creator}% of the Crux fee on every trade of those coins, whoever trades them.
         </li>
-        <li className="rounded-xl border border-line-2 bg-void/40 p-3">
+        <li className="rounded-xl bg-panel-2 p-3">
           <span className="block font-semibold text-chrome">Paid every Monday</span>
           Your earnings go into your Crux balance each week once they reach $1. Trade with them or withdraw them.
         </li>
@@ -72,7 +72,7 @@ export function InviteFriends() {
       ) : (
         <>
           <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <div className="flex h-11 min-w-0 flex-1 items-center rounded-lg border border-line-2 bg-void/40 px-3">
+            <div className="flex h-11 min-w-0 flex-1 items-center rounded-lg bg-panel-2 px-3">
               <span className="truncate font-mono text-[13px] text-chrome" aria-label="Your invite link">
                 {link}
               </span>
@@ -107,7 +107,7 @@ export function InviteFriends() {
 
 function Tile({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-xl border border-line-2 bg-void/40 px-4 py-3">
+    <div className="rounded-xl bg-panel-2 px-4 py-3">
       <dt className="font-mono text-[12px] text-dim">{label}</dt>
       <dd className="mt-1 font-display text-[24px] leading-tight text-bright sm:text-[26px]">{value}</dd>
       {hint && <dd className="mt-0.5 text-[12px] text-dim">{hint}</dd>}

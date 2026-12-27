@@ -29,7 +29,7 @@ export function StocksPage() {
     .sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0));
 
   const chip = (on: boolean) =>
-    `rounded-md px-3.5 py-2 text-[13px] transition-colors ${on ? "bg-panel-2 text-chrome ring-1 ring-inset ring-signal/60" : "text-muted hover:text-chrome"}`;
+    `h-10 rounded-full px-4 text-[14px] font-medium transition-colors ${on ? "bg-panel-2 text-chrome" : "text-muted hover:text-chrome"}`;
 
   return (
     <main className="mx-auto max-w-[960px] px-4 pb-20 pt-24 sm:px-8 md:pt-28">
@@ -52,7 +52,7 @@ export function StocksPage() {
           onChange={(e) => setQ(e.target.value)}
           placeholder="Find a stock: NVDA, Apple, S&P…"
           aria-label="Find a stock"
-          className="h-10 min-w-0 flex-1 basis-56 rounded-lg border border-line-2 bg-transparent px-3 text-[14px] text-chrome placeholder:text-dim focus:border-signal focus:outline-none"
+          className="h-10 min-w-0 flex-1 basis-56 rounded-full border border-transparent bg-panel-2 px-4 text-[14px] text-chrome placeholder:text-dim focus:border-chrome/40 focus:outline-none"
         />
       </div>
 
@@ -63,7 +63,7 @@ export function StocksPage() {
       ) : rows.length === 0 ? (
         <p className="mt-10 text-muted">{needle ? "No stock or ETF matches that yet." : "Nothing here right now."}</p>
       ) : (
-        <ul className="mt-6 divide-y divide-line overflow-hidden rounded-xl border border-line bg-panel">
+        <ul className="mt-6 divide-y divide-line overflow-hidden rounded-2xl bg-panel">
           <li className="hidden grid-cols-[minmax(0,1fr)_110px_90px_110px] gap-4 px-4 py-2.5 font-mono text-[12px] text-dim sm:grid">
             <span>Name</span>
             <span className="text-right">Price</span>

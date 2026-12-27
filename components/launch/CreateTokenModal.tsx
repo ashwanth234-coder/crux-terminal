@@ -704,7 +704,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
               {SIM_STEPS.map((s, i) => {
                 const state = i < phase.step ? "done" : i === phase.step ? "active" : "todo";
                 return (
-                  <li key={s} className="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
+                  <li key={s} className="flex items-center gap-3 rounded-2xl bg-panel px-4 py-3">
                     <span className="grid h-6 w-6 shrink-0 place-items-center">
                       {state === "done" ? (
                         <svg viewBox="0 0 16 16" className="h-4 w-4 text-signal" aria-hidden="true">
@@ -869,7 +869,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
           )}
 
           {LAUNCH_FACTORY && (
-            <fieldset className="rounded-xl border border-line p-4">
+            <fieldset className="rounded-2xl bg-panel p-4">
               <legend className="px-1 text-[13px] text-chrome">Who&apos;s buying?</legend>
               <p className="text-[12px] leading-snug text-dim">
                 {IS_TESTNET ? "On testnet every launch is Small" : "Every launch here is Small"}: a 30-second opening, and it always goes live (Crux tops up the opening). Bigger
@@ -1033,7 +1033,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
 
           {/* Custom only: how long the opening stays open (the launch sizes set it otherwise). */}
           {LAUNCH_FACTORY && custom && (
-            <fieldset className="rounded-xl border border-line p-4">
+            <fieldset className="rounded-2xl bg-panel p-4">
               <legend className="px-1 text-[13px] text-chrome">Fair-launch protection</legend>
               <div role="radiogroup" aria-label="Fair-launch protection" className="mt-1 grid gap-2 sm:grid-cols-2">
                 {FAIR_LAUNCH_CHOICES.map((c) => {
@@ -1072,7 +1072,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
           )}
 
           {LAUNCH_FACTORY && custom && protectionAdvanced && (
-            <fieldset className="rounded-xl border border-line p-4">
+            <fieldset className="rounded-2xl bg-panel p-4">
               <legend className="px-1 text-[13px] text-chrome">Opening length</legend>
               <div role="radiogroup" aria-label="Opening length" className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {V2_WINDOWS.map((w) => {
@@ -1150,7 +1150,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
           )}
 
           {LAUNCH_FACTORY && LAUNCH_FACTORY.version >= 6 && protectionAdvanced && (
-            <fieldset className="rounded-xl border border-line p-4">
+            <fieldset className="rounded-2xl bg-panel p-4">
               <legend className="px-1 text-[13px] text-chrome">Protected first trading minutes</legend>
               <div role="radiogroup" aria-label="Protected first trading minutes" className="mt-1 grid gap-2 sm:grid-cols-2">
                 {[
@@ -1186,7 +1186,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
 
           {/* Batch auction toggle with an explanatory tooltip (also exposed as its description) */}
           {!LAUNCH_FACTORY && (
-          <div className="flex items-start justify-between gap-4 rounded-xl border border-line p-4">
+          <div className="flex items-start justify-between gap-4 rounded-2xl bg-panel p-4">
             <div className="min-w-0">
               <p className="flex items-center gap-2 text-[13px] text-chrome">
                 <span id={id("ba-label")}>{BATCH_WINDOW_SECONDS}-second uniform batch auction</span>
@@ -1233,7 +1233,7 @@ export function CreateTokenModal({ open, onClose }: { open: boolean; onClose: ()
           )}
 
           {LAUNCH_FACTORY && (
-            <ul className="space-y-2 rounded-xl border border-line p-4 text-[13px] leading-snug text-muted">
+            <ul className="space-y-2 rounded-2xl bg-panel p-4 text-[13px] leading-snug text-muted">
               <li className="flex items-start gap-2">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-signal" aria-hidden="true" />
                 <span>

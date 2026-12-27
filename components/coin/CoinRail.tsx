@@ -26,12 +26,15 @@ type Item = {
 };
 
 const CATEGORIES: [Category, string][] = [
-  ["trending", "🔥 Trending"],
+  ["trending", "Trending"],
   ["new", "New"],
+  ["stocks", "Stocks"],
+];
+/** The other lists, one tap further in. */
+const MORE: [Category, string][] = [
+  ["gainers", "Gainers"],
   ["bonding", "Bonding"],
   ["graduated", "Graduated"],
-  ["gainers", "Gainers"],
-  ["stocks", "Stocks"],
   ["top", "Top"],
 ];
 
@@ -50,16 +53,15 @@ const CURVE_NOTE: Partial<Record<Chain, string>> = {
 /** Trending is for coins people trade as coins: anything bigger belongs under Top. */
 const TRENDING_MAX_MCAP = 100_000_000;
 
-/** The chips' full names on hover (the rail is narrow: "RH", "ELY"). */
-const CHAIN_TITLE: Partial<Record<Chain, string>> = { rh: "Robinhood Chain", ely: "Elysium" };
 const CHAINS: [Chain, string][] = [
-  ["all", "All"],
+  ["all", "All chains"],
   ["sol", "Solana"],
-  ["bnb", "BNB"],
+  ["bnb", "BNB Chain"],
   ["base", "Base"],
-  ["rh", "RH"],
-  ["ely", "ELY"],
+  ["rh", "Robinhood"],
+  ["ely", "Elysium"],
 ];
+const CHAIN_NAME = Object.fromEntries(CHAINS) as Record<Chain, string>;
 
 /** A Crux launch on Base, as /api/launches lists it (lib/launchFeed.ts). */
 type FeedRow = { version: number; auctionId: number; token: string; symbol: string; phase: string; startTime: number; raised: string; graduationTarget: string; graduatedAt: number | null; totalSupply: string; priceUsd?: number; metadata: { image: string | null } };
@@ -211,22 +213,35 @@ export function CoinRail({ current, initialCat = "trending" }: { current: string
   }
   const note = cat === "bonding" || cat === "graduated" ? CURVE_NOTE[chain] : undefined;
 
-  const chip = (on: boolean) => `rounded-full px-2.5 py-1 text-[12px] max-xl:px-2.5 max-xl:py-1.5 max-xl:text-[13px] transition-colors ${on ? "bg-panel-2 text-chrome" : "text-muted hover:text-chrome"}`;
+  const more = MORE.some(([c]) => c === cat);
+  const pick = "h-9 min-w-0 flex-1 cursor-pointer rounded-full bg-transparent px-2.5 text-[13px] transition-colors hover:text-chrome focus-visible:outline-2 focus-visible:outline-chrome";
   return (
     <nav aria-label="Coins" className="flex min-h-0 flex-1 flex-col bg-panel">
-      <div className="flex flex-wrap gap-1 px-2 pt-2">
-        {CHAINS.map(([c, label]) => (
-          <button key={c} type="button" aria-pressed={chain === c} title={CHAIN_TITLE[c]} onClick={() => setChain(c)} className={`flex-1 ${chip(chain === c)}`}>
+      <div role="tablist" aria-label="Category" className="mx-3 mt-3 flex rounded-full bg-panel-2 p-1">
+        {CATEGORIES.map(([c, label]) => (
+          <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setCat(c)} className={`h-8 flex-auto rounded-full px-2 text-[13px] font-medium transition-colors max-xl:h-10 max-xl:text-[14px] ${cat === c ? "bg-raise text-chrome" : "text-muted hover:text-chrome"}`}>
             {label}
           </button>
         ))}
       </div>
-      <div role="tablist" aria-label="Category" className="flex flex-wrap gap-1 px-2 pt-2">
-        {CATEGORIES.map(([c, label]) => (
-          <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setCat(c)} className={chip(cat === c)}>
-            {label}
-          </button>
-        ))}
+      <div className="flex gap-1 px-2 pb-1 pt-1.5">
+        <select aria-label="Chain" value={chain} onChange={(e) => setChain(e.target.value as Chain)} className={`${pick} ${chain === "all" ? "text-muted" : "text-chrome"}`}>
+          {CHAINS.map(([c, label]) => (
+            <option key={c} value={c} className="bg-panel-2 text-chrome">
+              {label}
+            </option>
+          ))}
+        </select>
+        <select aria-label="More lists" value={more ? cat : ""} onChange={(e) => e.target.value && setCat(e.target.value as Category)} className={`${pick} ${more ? "text-chrome" : "text-muted"}`}>
+          <option value="" disabled hidden>
+            More lists
+          </option>
+          {MORE.map(([c, label]) => (
+            <option key={c} value={c} className="bg-panel-2 text-chrome">
+              {label}
+            </option>
+          ))}
+        </select>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">
         {note && <p className="border-b border-line px-3 py-2 text-[12px] leading-snug text-dim">{note}</p>}
@@ -247,12 +262,14 @@ function List({ items, current, empty }: { items: Item[]; current: string; empty
             <Link
               href={c.href}
               aria-current={on ? "page" : undefined}
-              className={`flex items-center gap-2 px-3 py-1.5 text-[12px] max-xl:py-2.5 max-xl:text-[13px] ${on ? "bg-panel-2 text-chrome" : "text-muted hover:bg-tint/[0.04] hover:text-chrome"}`}
+              className={`mx-1.5 flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors ${on ? "bg-panel-2" : "hover:bg-tint/[0.05]"}`}
             >
-              <CoinIcon src={c.icon} symbol={c.symbol} seed={c.key} />
-              <span className="min-w-0 flex-1 truncate">${c.symbol}</span>
-              <span className="font-mono text-[12px] text-dim">{c.chain === "sol" ? "SOL" : c.chain === "bnb" ? "BNB" : c.chain === "rh" ? "RH" : c.chain === "ely" ? "ELY" : "BASE"}</span>
-              <span className="w-12 text-right font-mono text-[12px]">
+              <CoinIcon src={c.icon} symbol={c.symbol} seed={c.key} className="h-8 w-8" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[14px] font-medium leading-tight text-chrome">{c.symbol}</span>
+                <span className="block truncate text-[12px] leading-tight text-muted">{CHAIN_NAME[c.chain]}</span>
+              </span>
+              <span className="min-w-12 text-right text-[13px]">
                 {c.progress !== undefined ? (
                   <span className="flex flex-col items-end gap-0.5" title={`${c.progress.toFixed(1)}% of the way to graduating`}>
                     <span className="text-chrome">{Math.floor(c.progress)}%</span>

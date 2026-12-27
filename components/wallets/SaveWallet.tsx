@@ -65,7 +65,7 @@ export function WalletEditor({ chain, address, saved, onClose, className = "" }:
   };
 
   return (
-    <div ref={box} role="dialog" aria-label="Saved wallet" className={`w-[250px] rounded-lg border border-line-2 bg-panel p-3 font-sans text-[12px] shadow-lg ${className}`}>
+    <div ref={box} role="dialog" aria-label="Saved wallet" className={`w-[250px] rounded-lg bg-panel p-3 font-sans text-[12px] shadow-lg ${className}`}>
       <div className="mb-2 flex items-center justify-between">
         <span className="text-chrome">{saved ? "Saved wallet" : "Save wallet"}</span>
         <span className="font-mono text-[12px] text-dim">{shortWallet(address)}</span>

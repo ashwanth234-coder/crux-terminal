@@ -195,12 +195,6 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
   return (
     <TerminalShell>
       <PhoneHead network={network} coin={coin} price={price} change={s?.change.h24 ?? coin?.change24h} onCoins={() => setRailOpen(true)} />
-      {phone !== true && (
-        <div className="mx-2 mb-2 overflow-hidden rounded-2xl bg-panel max-lg:hidden">
-          <CoinBar network={network} token={token} coin={coin} price={price} mcap={liveMcap} stats={s ?? undefined} />
-          <SafetyStripOnce network={network} token={token} trades={tradeList} startedAt={startedAt} supply={supply} />
-        </div>
-      )}
       <div className="hidden items-center gap-2 px-3 pb-2 lg:flex xl:hidden">
         <button
           type="button"
@@ -226,9 +220,15 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
       </div>
       <div
         ref={area}
-        className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-2 max-lg:content-start max-lg:pb-28 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_var(--side-w)] lg:grid-rows-[minmax(0,1fr)_var(--bottom-h)]"
+        className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-2 max-lg:content-start max-lg:pb-28 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_var(--side-w)] lg:grid-rows-[auto_minmax(0,1fr)_var(--bottom-h)]"
       >
-        <section aria-label="Chart" className={`relative overflow-hidden rounded-2xl bg-panel lg:col-start-1 lg:row-start-1 lg:min-h-0 ${proChart ? "max-lg:h-[72svh] max-lg:min-h-[460px]" : "max-lg:h-[360px]"}`}>
+        {phone !== true && (
+          <div className="overflow-hidden rounded-2xl bg-panel max-lg:hidden lg:col-start-1 lg:row-start-1">
+            <CoinBar network={network} token={token} coin={coin} price={price} mcap={liveMcap} stats={s ?? undefined} />
+            <SafetyStripOnce network={network} token={token} trades={tradeList} startedAt={startedAt} supply={supply} />
+          </div>
+        )}
+        <section aria-label="Chart" className={`relative overflow-hidden rounded-2xl bg-panel lg:col-start-1 lg:row-start-2 lg:min-h-0 ${proChart ? "max-lg:h-[72svh] max-lg:min-h-[460px]" : "max-lg:h-[360px]"}`}>
           <ChartGrid simple={phone === true && !proChart} auction={auction} symbol={`$${coin?.symbol || "Coin"}`} name={coin?.name ?? null} factory={zeroAddress} id="0" external remote={remote} />
         </section>
         {phone !== false && (
@@ -247,7 +247,7 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
           tabIndex={-1}
           aria-label="Buy and sell"
           {...(sheetOn ? { role: "dialog", "aria-modal": true } : {})}
-          className={`relative rounded-2xl bg-panel p-3 outline-none max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[92svh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-b-none max-lg:rounded-t-[28px] max-lg:px-5 max-lg:pb-[calc(20px+env(safe-area-inset-bottom))] max-lg:transition-[transform,visibility] max-lg:duration-300 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:overflow-y-auto ${sheet ? "" : "max-lg:invisible max-lg:translate-y-full"}`}
+          className={`relative rounded-2xl bg-panel p-3 outline-none max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-50 max-lg:max-h-[92svh] max-lg:overflow-y-auto max-lg:overscroll-contain max-lg:rounded-b-none max-lg:rounded-t-[28px] max-lg:px-5 max-lg:pb-[calc(20px+env(safe-area-inset-bottom))] max-lg:transition-[transform,visibility] max-lg:duration-300 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:overflow-y-auto ${sheet ? "" : "max-lg:invisible max-lg:translate-y-full"}`}
         >
           <div className="flex items-center justify-between pb-2 lg:hidden">
             <span className="text-[17px] font-medium text-chrome">{coin?.name || `$${symbol}`}</span>
@@ -267,12 +267,12 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
             </div>
           )}
         </aside>
-        <section aria-label="Trades and details" className="relative min-h-[260px] rounded-2xl bg-panel p-3 lg:col-start-1 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto">
+        <section aria-label="Trades and details" className="relative min-h-[260px] rounded-2xl bg-panel p-3 lg:col-start-1 lg:row-start-3 lg:min-h-0 lg:overflow-y-auto">
           {!panes.bottomHidden && <PaneHandle edge="top" label="Resize the trades area" {...drag("bottom")} />}
           <button
             type="button"
             onClick={toggleBottom}
-            className="absolute left-1/2 top-2.5 z-20 hidden -translate-x-1/2 rounded-full border border-line-2 bg-panel-2 px-2.5 py-0.5 text-[12px] leading-none text-dim hover:text-chrome lg:block"
+            className="absolute left-1/2 top-2.5 z-20 hidden -translate-x-1/2 rounded-full bg-panel-2 px-2.5 py-0.5 text-[12px] leading-none text-dim hover:text-chrome lg:block"
             title={panes.bottomHidden ? "Show trades and holders" : "Hide trades and holders (bigger chart)"}
           >
             {panes.bottomHidden ? "▴ Show trades" : "▾ Hide"}
@@ -396,7 +396,7 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
     ["24h", stats?.change.h24 ?? coin?.change24h],
   ];
   return (
-    <section aria-label="Coin" className="relative flex flex-wrap items-center gap-x-7 gap-y-2 overflow-hidden px-4 py-3 sm:px-5">
+    <section aria-label="Coin" className="relative flex flex-wrap items-center gap-x-6 gap-y-2.5 overflow-hidden px-4 pb-1 pt-3 sm:px-5">
       <div className="flex min-w-0 items-center gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- token icons come from any host */}
         {coin?.icon ? <img src={coin.icon} alt="" className="h-10 w-10 shrink-0 rounded-full ring-1 ring-line-2" /> : <span className="h-9 w-9 shrink-0 rounded-full bg-line" aria-hidden="true" />}
@@ -789,7 +789,7 @@ function MinTradeFilter({ value, onChange }: { value: number; onChange: (n: numb
         <span aria-hidden="true">▾</span>
       </button>
       {open && (
-        <div role="dialog" aria-label="Smallest trade shown" className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg border border-line-2 bg-panel p-3 shadow-[0_16px_30px_-12px_rgba(0,0,0,0.9)]">
+        <div role="dialog" aria-label="Smallest trade shown" className="absolute right-0 top-full z-30 mt-1 w-56 rounded-lg bg-panel p-3 shadow-[0_16px_30px_-12px_rgba(0,0,0,0.9)]">
           <p className="text-[12px] text-muted">Show buys and sells of at least:</p>
           <div className="mt-2 grid grid-cols-3 gap-1.5">
             {MIN_TRADE_PICKS.map((n) => (

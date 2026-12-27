@@ -77,11 +77,11 @@ export function SavedWalletsList() {
       {typed && !kind && <p className="mb-3 text-[12px] text-dim">That doesn&apos;t look like a wallet address.</p>}
       {note && <p className="mb-3 text-[12px] text-muted">{note}</p>}
       {s.wallets.length === 0 ? (
-        <p className="rounded-xl border border-line px-4 py-3 text-[13px] text-muted">
+        <p className="rounded-2xl bg-panel px-4 py-3 text-[13px] text-muted">
           {s.loading ? "Reading…" : "None yet. Tap ☆ next to a trader on any coin's trades or holder map to save them, give them a nickname, and see their trades on charts or get a notification when they trade."}
         </p>
       ) : (
-        <ul className="divide-y divide-line rounded-xl border border-line">
+        <ul className="divide-y divide-line rounded-2xl bg-panel">
           {s.wallets.map((w) => {
             const k = walletKey(w.chain, w.address);
             return (

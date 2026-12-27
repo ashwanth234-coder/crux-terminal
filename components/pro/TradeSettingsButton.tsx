@@ -83,7 +83,7 @@ export function TradeSettingsButton({ side: ticketSide = "buy", look = "plain" }
         <div
           role="dialog"
           aria-label="Trade settings"
-          className="absolute right-0 top-full z-40 mt-1.5 w-[284px] rounded-lg border border-line-2 bg-panel-2 p-3 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
+          className="absolute right-0 top-full z-40 mt-1.5 w-[284px] rounded-lg bg-panel-2 p-3 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.9)]"
         >
           <div role="tablist" aria-label="Settings for" className="grid grid-cols-2 gap-1 rounded-lg bg-void/60 p-0.5">
             {(["buy", "sell"] as const).map((s) => (

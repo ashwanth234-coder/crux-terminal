@@ -1561,7 +1561,7 @@ function OpensIn({
     forSure && "Goes live for sure: Crux tops up the opening",
   ].filter((x): x is string => Boolean(x));
   return (
-    <section aria-label="Opens in" className="rounded-xl border border-line px-4 py-3">
+    <section aria-label="Opens in" className="rounded-2xl bg-panel px-4 py-3">
       {done.length > 0 && (
         <ul className="mb-2.5 flex flex-col gap-1">
           {done.map((d) => (

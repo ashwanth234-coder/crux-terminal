@@ -1145,7 +1145,7 @@ function TradePanel({
   const fmtOut = (v: bigint) => (side === "buy" ? `${Number(formatUnits(v, 18)).toLocaleString("en-US", { maximumFractionDigits: 0 })} $${symbol}` : `$${usd(v)}`);
 
   return (
-    <section className="rounded-xl border border-line bg-panel p-4">
+    <section className="rounded-xl bg-panel p-4">
       {opening ? (
         <>
           <h2 className="text-[15px] font-medium text-chrome">Fair opening</h2>
