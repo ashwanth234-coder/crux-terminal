@@ -17,6 +17,7 @@ import { BASE_RPCS, NETWORK } from "@/lib/network";
 import { RELAY_URL, postRelay } from "@/lib/session";
 import { BASE_USDC, dollarCoins } from "@/lib/dollarCoins";
 import { rulesText } from "@/lib/v4launch";
+import { LaunchRules } from "@/components/launch/LaunchRules";
 import { LaunchGuide, LaunchPromises } from "@/components/launch/LaunchGuide";
 import { CoinPreview } from "@/components/launch/CoinPreview";
 import { DEFAULT_MIX, DEFAULT_WINDOW, DESCRIPTION_MAX_CHARS, ETH_USD_FEED, ethUsdFeedAbi, firstBuyFunds, MAX_FIRST_BUY_USD, NAME_MAX_BYTES, TICKER_MAX_BYTES, V4_FACTORY, V4_WINDOWS, fitBytes, makeSaltKeeper, mixBps, mixProblem, previewLaunch, v4FactoryAbi, type Mix } from "@/lib/v4create";
@@ -390,6 +391,12 @@ export function V4Create() {
             </div>
           </aside>
         </div>
+        <section aria-labelledby="rules-h" className="mt-20">
+          <h2 id="rules-h" className="mb-6 text-[28px] font-medium tracking-[-0.03em] text-chrome md:text-[36px]">
+            You set the rules. <span className="text-dim">Then they lock.</span>
+          </h2>
+          <LaunchRules />
+        </section>
       </main>
     </>
   );

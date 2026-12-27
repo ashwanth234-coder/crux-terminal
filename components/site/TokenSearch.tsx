@@ -156,7 +156,7 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
             key: `stock:${st.address}`,
             href: `/base/${st.address}`,
             symbol: st.symbol,
-            name: `${st.name} · ${st.etf ? "ETF" : "Stock"}`,
+            name: `${st.name} · ${st.etf ? "ETF token" : "Stock token"}`,
             chain: "Base" as const,
             right: c?.price !== undefined ? fmtPrice(c.price) : "",
           };

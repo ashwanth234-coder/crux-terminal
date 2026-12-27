@@ -7,6 +7,7 @@ import { useQuery } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { usePrivy } from "@privy-io/react-auth";
 import { relay } from "@/hooks/useSolanaTrading";
+import { coinbaseStock } from "@/lib/coinbaseStocks";
 import { serverHealth } from "@/lib/serverHealth";
 import { AI_HISTORY, assistantTurn, cardsToReplies, goesToAi, pageCoin, type AiAnswer, type AiTurn } from "@/lib/askAi";
 import { Modal } from "@/components/ui/Modal";
@@ -1031,6 +1032,7 @@ function PlanCard({
   // The summary grid on top of a one-coin buy plan.
   const summary = planSummary(steps);
   const summaryCoin = summary ? chosen(steps.findIndex((s) => s.kind === "buy" || s.kind === "dip")) : undefined;
+  const summaryStock = summaryCoin?.chain === "base" ? coinbaseStock(summaryCoin.address) : undefined;
   // An exit after a dip buy in this plan (same coin) waits on that dip's order and counts from its fill.
   const dipBefore = (i: number): number => {
     const s = steps[i];
@@ -1208,6 +1210,11 @@ function PlanCard({
             </span>
             {summaryCoin.price !== undefined && <span className="shrink-0 font-mono text-[13px] text-chrome">{fmtPrice(summaryCoin.price)}</span>}
           </div>
+          {summaryStock && (
+            <p className="border-b border-line px-3 py-2 text-[13px] text-muted">
+              {summaryStock.etf ? "ETF token" : "Stock token"}: it follows {summaryStock.name}&rsquo;s price. It isn&rsquo;t the {summaryStock.etf ? "fund" : "share"} itself.
+            </p>
+          )}
           <dl className="grid grid-cols-3 gap-px bg-line">
             <div className="bg-void-2 px-3 py-2">
               <dt className="text-[12px] text-dim">Buy</dt>

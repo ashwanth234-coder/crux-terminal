@@ -1,7 +1,8 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { classify, NO_HOLDERS, type BuyCheck } from "@/lib/buySafety";
+import { classify, NO_HOLDERS, UNLOCKED_POOL, UNLOCKED_STOCK_POOL, type BuyCheck } from "@/lib/buySafety";
+import { coinbaseStock } from "@/lib/coinbaseStocks";
 import { bundleWarning, findBundle, type MapHolder } from "@/lib/holderMap";
 import { relay } from "@/hooks/useSolanaTrading";
 import { solanaFacts, solanaWarnings } from "@/lib/coinScan";
@@ -150,7 +151,7 @@ export async function buyCheckOf(chain: CheckChain, coin: string): Promise<BuyCh
   // can pull, and a coin too new for its holders and pool lock to be read.
   const rug = s
     ? [
-        ...(s.lpLockedPct !== undefined && s.lpLockedPct < 50 ? ["Most of the money in its pool isn't locked: its creator can pull it out (a rug)"] : []),
+        ...(s.lpLockedPct !== undefined && s.lpLockedPct < 50 ? [chain === "base" && coinbaseStock(coin) ? UNLOCKED_STOCK_POOL : UNLOCKED_POOL] : []),
         ...(s.holders === undefined || s.lpLockedPct === undefined ? ["Too new to check fully: its holders and whether its pool money is locked can't be read yet"] : []),
       ]
     : [];

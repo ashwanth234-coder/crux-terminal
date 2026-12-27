@@ -1,10 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LaunchRules } from "@/components/launch/LaunchRules";
+import { DeskDemo } from "@/components/site/DeskDemo";
 import { HolidayNote } from "@/components/site/Holiday";
 import { HeroMarket, MarketRow } from "@/components/site/HomeMarkets";
 import { CRUX_MARK_PATH } from "@/components/site/Logo";
 import { buttonClass } from "@/components/ui/Button";
+import { UNLOCKED_STOCK_POOL } from "@/lib/buySafety";
+import { describeStep, parseCommand } from "@/lib/commandIntent";
 import { LAUNCH_HREF } from "@/lib/site";
 
 const WRAP = "mx-auto w-full max-w-[1240px] px-4 sm:px-6";
@@ -88,10 +92,10 @@ export function HomeTerminal() {
   );
 }
 
-function Panel({ lead, rest, children, wide = false }: { lead: string; rest: string; children: ReactNode; wide?: boolean }) {
+function Panel({ lead, rest, children }: { lead: string; rest: string; children: ReactNode }) {
   return (
-    <li className={`flex flex-col gap-8 rounded-[28px] bg-panel p-6 md:p-9 ${wide ? "md:col-span-2 md:flex-row md:justify-between" : "justify-between"}`}>
-      <h3 className={`text-balance font-medium leading-[1.12] tracking-[-0.03em] text-chrome ${wide ? "text-[28px] md:max-w-[520px] md:text-[40px]" : "text-[24px] md:text-[28px]"}`}>
+    <li className="flex flex-col justify-between gap-8 rounded-[28px] bg-panel p-6 md:p-9">
+      <h3 className="text-balance text-[24px] font-medium leading-[1.12] tracking-[-0.03em] text-chrome md:text-[28px]">
         {lead} <span className="text-dim">{rest}</span>
       </h3>
       {children}
@@ -106,23 +110,36 @@ const Row = ({ k, v }: { k: string; v: string }) => (
   </div>
 );
 
-/** What Crux does for the trader: the Desk, the cost, the checks. Examples are marked as examples. */
+/** The example the Desk walks through; its plan is written by the Desk's own parser, so it can't drift from the real thing. */
+export const DESK_EXAMPLE = "Buy $20 of NVDA, sell when it's up 10%, stop loss 5%";
+
+export function deskExamplePlan(): string[] {
+  const parsed = parseCommand(DESK_EXAMPLE);
+  return parsed.ok ? parsed.steps.map((s) => describeStep(s, "NVDA", s.kind === "buy" ? undefined : "buy")) : [];
+}
+
+/** Crux Desk, shown working. */
+export function HomeDesk() {
+  return (
+    <section aria-labelledby="desk-h" className={`${WRAP} pt-28 md:pt-40`}>
+      <h2 id="desk-h" className={`${H2} mb-12 text-center text-[clamp(2.25rem,5.5vw,4rem)]`}>
+        Say the trade. <span className="text-dim">Approve the plan.</span>
+      </h2>
+      <DeskDemo ask={DESK_EXAMPLE} plan={deskExamplePlan()} warning={UNLOCKED_STOCK_POOL} />
+      <p className="mt-8 text-center">
+        <Link href="/desk" className={buttonClass("outline", "md", "!text-[16px]")}>
+          Talk to the Desk
+        </Link>
+      </p>
+    </section>
+  );
+}
+
+/** What Crux does for the trader: the cost, the checks. Examples are marked as examples. */
 export function HomeWhy() {
   return (
     <section id="safety" className={`${WRAP} pt-28 md:pt-40`}>
       <ul className="grid gap-2 md:grid-cols-2">
-        <Panel wide lead="Say the trade, approve the plan." rest="Crux Desk finds the market and prepares the order. Nothing happens until you say yes.">
-          <div className="w-full shrink-0 md:w-[400px]">
-            <p className="ml-auto w-fit max-w-[90%] rounded-[20px] rounded-br-md bg-raise px-4 py-3 text-[15px] text-chrome">Buy $20 of NVDA if it drops 5%, then sell when it&apos;s up 10%</p>
-            <dl className="mt-2 rounded-[20px] bg-panel-2 p-5 text-[15px]">
-              <Row k="Buys" v="$20 of NVDA, when it's down 5%" />
-              <Row k="Sells" v="When it's up 10%" />
-              <Row k="Pays from" v="Your Crux balance" />
-              <Row k="Runs" v="Only after you approve" />
-            </dl>
-            <p className="mt-3 text-[13px] text-dim">Example. Not a suggestion to trade.</p>
-          </div>
-        </Panel>
         <Panel lead="Know the cost first." rest="The fee and what you get, before you confirm.">
           <div>
             <dl className="rounded-[20px] bg-panel-2 p-5 text-[15px]">
@@ -190,6 +207,12 @@ export function HomeLaunch() {
             Launch a coin
           </Link>
         </div>
+      </div>
+      <div className={`${WRAP} pt-20 md:pt-28`}>
+        <h2 className={`${H2} mb-10 text-center text-[clamp(2.25rem,5.5vw,4rem)]`}>
+          You set the rules. <span className="text-dim">Then they lock.</span>
+        </h2>
+        <LaunchRules />
       </div>
       <div className="pt-10">
         <HolidayNote />

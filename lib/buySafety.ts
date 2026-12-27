@@ -20,6 +20,10 @@ export type BuyCheck = {
 /** The holder list couldn't be read, so one buyer split across many wallets can't be ruled out. */
 export const NO_HOLDERS = "Crux couldn't read who holds it just now, so linked wallets weren't checked";
 
+/** Pool money nobody locked: a coin's creator can pull it; a verified stock token has no such creator, but its market can thin out. */
+export const UNLOCKED_POOL = "Most of the money in its pool isn't locked: its creator can pull it out (a rug)";
+export const UNLOCKED_STOCK_POOL = "The money in its pool isn't locked, so it could get harder to sell if that money leaves";
+
 export const NOT_CHECKED = "Crux couldn't check this coin's safety yet";
 
 /** Which warnings make a buy a trap: it can't be sold, a sell is mostly taxed, or balances can be changed. Pure. */

@@ -81,7 +81,7 @@ export function StocksPage() {
                   <span className="min-w-0">
                     <span className="flex items-center gap-2">
                       <span className="text-[14px] font-semibold text-chrome">{s.symbol.replace(/c$/, "")}</span>
-                      <span className="rounded border border-line-2 px-1.5 py-px font-mono text-[12px] text-dim">{s.etf ? "ETF" : "Stock"}</span>
+                      <span className="rounded border border-line-2 px-1.5 py-px font-mono text-[12px] text-dim">{s.etf ? "ETF token" : "Stock token"}</span>
                     </span>
                     <span className="block truncate text-[13px] text-muted">{s.name}</span>
                   </span>

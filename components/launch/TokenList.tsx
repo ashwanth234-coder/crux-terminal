@@ -35,7 +35,7 @@ export function TokenList() {
   const blurb = {
     new: `Every token launched on Crux, newest first. ${NETWORK_LONG}.`,
     trenches: "Seconds-old coins. High risk.",
-    majors: "The biggest coins on Solana and BNB Chain, live.",
+    majors: "Big coins on Solana, Base and BNB Chain, live.",
   }[tab];
   return (
     <>

@@ -9,6 +9,11 @@ export const CHANGELOG: ChangelogEntry[] = [
     date: "2026-12-27",
     title: "A new home page, and a cleaner terminal",
     items: [
+      "The home page now shows Crux Desk working step by step: you ask, it reads and checks, you approve, it's done.",
+      "Markets now lists Base's big coins next to Solana's and BNB Chain's.",
+      "Stock and ETF tokens are labelled as tokens on the home page, in search, on the Stocks page and in Crux Desk's plan.",
+      "The Launch page and the home page show what a creator chooses and what locks for good once a coin launches.",
+      "Corrected a warning on Coinbase stock tokens: it said a creator could pull the pool's money out. It now says the money isn't locked, so selling could get harder if it leaves.",
       "The home page now opens with Crux's three products side by side: the Terminal, the Launchpad and Crux Desk.",
       "Fixed: the safety check before buying a Solana coin could take over 20 seconds and skip the linked-wallets check. It now answers in a few seconds, and says so if any part of it couldn't be read.",
       "The home page now shows live stock prices, the real terminal, what a trade costs and what Crux checks before you buy.",

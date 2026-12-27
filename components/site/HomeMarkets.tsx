@@ -69,6 +69,7 @@ export function MarketRow() {
             <Icon src={s.icon} className="h-10 w-10" />
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-medium text-chrome">{s.ticker}</span>
+              <span className="block text-[13px] text-dim">Stock token</span>
               <span className="block text-[14px] text-muted">{s.price !== undefined ? fmtPrice(s.price) : "—"}</span>
             </span>
             <Change v={s.change} className="text-[14px]" />
