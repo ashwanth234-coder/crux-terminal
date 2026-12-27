@@ -2,6 +2,7 @@
  * Solana coins for the terminal (plan: docs/one-account-everywhere.md, phase D): search and coin facts from Jupiter's
  * free token API, candles from GeckoTerminal's free API. Read straight from the browser; both allow it.
  */
+import { sideMarketTest } from "./mainMarket.ts";
 import { geckoGet } from "./geckoAllowance.ts";
 import { RELAY_URL } from "./readCache.ts";
 import { bySearchRank, searchWorthy } from "./searchRank.ts";
@@ -343,7 +344,9 @@ export function deepestPair(network: ChartNetwork, token: string): Promise<DexPa
     // graduated, though the curve's last minutes still rank first (live 2026-12-06: a flap.sh coin's chart froze).
     const curve = (p: DexPair) => p.dexId === "pumpfun" || p.dexId === "fourmeme" || p.dexId === "flapsh";
     const graduated = pairs.some((p) => !curve(p) && (p.liquidity?.usd ?? 0) > 0);
-    const last = (p: DexPair) => (graduated && curve(p) ? 1 : 0);
+    // Nor does a side market far smaller than the main one (lib/mainMarket.ts).
+    const side = sideMarketTest(pairs, curve);
+    const last = (p: DexPair) => (graduated && curve(p) ? 2 : side(p) ? 1 : 0);
     return pairs.sort((x, y) => {
       const a = v(x);
       const b = v(y);

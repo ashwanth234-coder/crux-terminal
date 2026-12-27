@@ -10,6 +10,7 @@ export const CHANGELOG: ChangelogEntry[] = [
     title: "Fuller charts",
     items: [
       "Charts reach further back: to a coin's launch where the market data has it (up to about six months). Scroll back and older candles load as you go.",
+      "A coin with many markets is charted from its main one, so a small new market can't cut its history short.",
       "Charts open faster on popular coins, and one that has to wait for its history says so and keeps trying.",
       "The launch part of a chart is only drawn once everything after it is there, so it never jumps from launch day to today.",
       "Fixed: launch charts on BNB Chain that never finished loading, and \"trading since\" dates that were weeks late on older coins.",

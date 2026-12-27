@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { watchCoinTrades, type FeedStatus } from "@/lib/coinFeed";
 import { relay } from "@/hooks/useSolanaTrading";
@@ -47,10 +47,7 @@ async function historyPage(network: ChartNetwork, pool: string | null, token: st
 const historyEvery = (q: { state: { data?: History } }) => (q.state.data?.partial ? 5_000 : 60_000);
 /** The most candles the chart draws (ProChart's MAX_CANDLES): no reason to read further back. */
 const MOST = 5_000;
-/** Older pages read without being asked, so a chart starts at its coin's launch; past that, as the trader scrolls back. */
-const AUTO_PAGES = 3;
 const readingOlder = new Set<string>();
-const autoPages = new Map<string, number>();
 
 /**
  * What the pro chart draws for a coin on another chain: its latest trades (newest first, as the chart's own swaps
@@ -205,40 +202,37 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
   const held = fine ? minutes.data : history.data;
   const heldSize = fine ? 60 : interval;
   const heldKey = JSON.stringify(historyKey(heldSize));
-  const canGoBack = !!held?.more && held.candles.length > 0 && held.candles.length < MOST;
+  /** The history whose older page the trader is waiting for. */
+  const [waiting, setWaiting] = useState<string | null>(null);
+  const again = useRef({ key: "", load: () => {} });
   const loadOlder = useCallback(() => {
     const key = JSON.parse(heldKey) as unknown[];
     const now = qc.getQueryData<History>(key);
     if (!coin || !now?.more || !now.candles.length || now.candles.length >= MOST || readingOlder.has(heldKey)) return;
     readingOlder.add(heldKey);
+    setWaiting(heldKey);
     const pool = now.pool ?? (key[0] && coin.network !== "base" ? (key[2] as string) : null);
     void historyPage(coin.network, pool, coin.token, key[3] as number, now.candles[0].time)
       .then((page) => {
         if (page.partial) throw new Error("refused");
         qc.setQueryData<History>(key, (cur) => cur && withOlderPage(cur, page), { updatedAt: qc.getQueryState(key)?.dataUpdatedAt });
         readingOlder.delete(heldKey);
+        setWaiting((w) => (w === heldKey ? null : w));
       })
-      // Refused: not asked again for a few seconds, then by the next scroll or refresh.
-      .catch(() => setTimeout(() => readingOlder.delete(heldKey), 6_000));
+      // Refused: asked again in a few seconds, while the trader is still on this chart.
+      .catch(() =>
+        setTimeout(() => {
+          readingOlder.delete(heldKey);
+          if (again.current.key === heldKey) again.current.load();
+        }, 6_000),
+      );
   }, [coin, heldKey, qc]);
   useEffect(() => {
-    if (!canGoBack) return;
-    const done = autoPages.get(heldKey) ?? 0;
-    if (done >= AUTO_PAGES) return;
-    // One at a time, each when the last has landed; one that was refused is tried again.
-    const read = () => {
-      if (!readingOlder.has(heldKey)) loadOlder();
-    };
-    const before = held!.candles[0].time;
-    read();
-    const t = setInterval(read, 7_000);
+    again.current = { key: heldKey, load: loadOlder };
     return () => {
-      clearInterval(t);
-      const first = qc.getQueryData<History>(JSON.parse(heldKey) as unknown[])?.candles[0]?.time;
-      if (first !== undefined && first < before) autoPages.set(heldKey, done + 1);
+      again.current = { key: "", load: () => {} };
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- one read per page landed
-  }, [canGoBack, heldKey, held?.candles[0]?.time, loadOlder]);
+  }, [heldKey, loadOlder]);
   /** The history starts at the market's first candle: only then does the launch phase join it, with nothing missing between. */
   // The site keeps six months: a history that starts at that wall isn't the market's start.
   const [wall] = useState(() => Date.now() / 1000 - 170 * 86_400);
@@ -350,7 +344,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     /** Reads the candles before the oldest on the chart (the trader scrolled back to it). */
     loadOlder,
     /** Older candles are on their way, or the history was refused and is being asked for again. */
-    historyLoading: coin !== null && (held?.partial === true || (canGoBack && (autoPages.get(heldKey) ?? 0) < AUTO_PAGES)),
+    historyLoading: coin !== null && (waiting === heldKey || (held?.partial === true && held.candles.length < 20)),
     /** The launch phase is still being read (the chart says so). */
     launchLoading: launch.data?.loading === true,
   };

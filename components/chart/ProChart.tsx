@@ -618,7 +618,7 @@ export function ProChart({
       created.onRange((bars) => {
         viewMoved.set(viewMoved.get() + 1);
         // Scrolled near the oldest candle: read the ones before it.
-        if (bars && bars.from < 60) loadOlder.current();
+        if (bars && bars.from < 250) loadOlder.current();
         // Only what's pinned to a bar (the locked time line, a selected drawing's bar, a note being typed) needs this
         // component to follow the view; panning an empty chart re-rendered all of it on every frame.
         if (followsView.current) setRangeTick((n) => n + 1);
