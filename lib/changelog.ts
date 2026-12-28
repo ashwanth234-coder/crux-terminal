@@ -14,6 +14,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "A \"Your coins\" tab under the chart lists everything you hold on every chain, so you can move between your coins without leaving the terminal.",
       "Crux Desk has a new look: one question, one box, and whole orders to start from. Plans and coin checks are easier to read.",
       "Fixed: coins held on Robinhood Chain and Elysium were missing from Your coins.",
+      "Fixed: false price dips on some Solana charts, from tiny trades on a coin's other markets being priced wrongly.",
     ],
   },
   {
