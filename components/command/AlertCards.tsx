@@ -56,7 +56,7 @@ export function AlertCard({ ask, onCommand }: { ask: AlertAsk; onCommand: OnComm
         <>
           <p className="mt-2 text-up">{state.done}</p>
           {state.note && <p className="mt-1 text-[12px] text-dim">{state.note}</p>}
-          <button type="button" onClick={() => onCommand("my alerts", "My alerts")} className="mt-2 rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
+          <button type="button" onClick={() => onCommand("my alerts", "My alerts")} className="mt-2 inline-flex min-h-9 items-center rounded-full bg-tint/[0.08] px-3.5 text-[13px] text-chrome transition-colors hover:bg-tint/[0.14]">
             My alerts
           </button>
         </>
@@ -130,7 +130,7 @@ export function AlertsCard({ onCommand }: { onCommand: OnCommand }) {
           </ul>
         </>
       )}
-      <button type="button" onClick={() => onCommand("alert me if BONK drops 20%", "Alert me if BONK drops 20%")} className="mt-3 rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
+      <button type="button" onClick={() => onCommand("alert me if BONK drops 20%", "Alert me if BONK drops 20%")} className="mt-3 inline-flex min-h-9 items-center rounded-full bg-tint/[0.08] px-3.5 text-[13px] text-chrome transition-colors hover:bg-tint/[0.14]">
         Alert me if BONK drops 20%
       </button>
     </div>

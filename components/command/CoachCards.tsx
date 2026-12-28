@@ -120,11 +120,11 @@ function Review({ rows, reading, onCommand }: { rows: Row[]; reading: boolean; o
   });
   if (cards.length === 0) return null;
   return (
-    <div className="max-w-[95%] rounded-xl border border-line-2 px-3 py-2.5 text-[14px] text-chrome">
+    <div className="max-w-[95%] rounded-2xl bg-tint/[0.05] px-3 py-2.5 text-[14px] text-chrome">
       <p className="text-[12px] text-dim">Here&apos;s what I&apos;d look at</p>
       <ul className="mt-2 space-y-2">
         {cards.map((c) => (
-          <li key={dismissKey(c)} className="rounded-lg border border-line-2 px-3 py-2">
+          <li key={dismissKey(c)} className="rounded-2xl bg-tint/[0.05] px-3 py-2">
             <p className="flex items-start gap-2 text-[13px]">
               <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${TONE[c.urgency]}`} aria-hidden="true" />
               <span>{c.text}</span>
@@ -135,7 +135,7 @@ function Review({ rows, reading, onCommand }: { rows: Row[]; reading: boolean; o
                   key={a.label}
                   type="button"
                   onClick={() => (a.command ? onCommand(a.command, a.say ?? a.label) : dismiss(c))}
-                  className="rounded-full border border-line-2 px-2.5 py-0.5 text-[12px] text-muted hover:border-chrome/40 hover:text-chrome"
+                  className="inline-flex min-h-9 items-center rounded-full bg-tint/[0.08] px-3.5 text-[13px] text-chrome transition-colors hover:bg-tint/[0.14]"
                 >
                   {a.label}
                 </button>
@@ -169,7 +169,7 @@ export function InitialsCard({ coin, chain, onCommand }: { coin: string; chain?:
             <>
               <p>{paid === undefined ? `I don't know what you paid for $${r.symbol}, so I can't work out your initials.` : `You're not up on $${r.symbol} yet, so there's nothing to take out.`}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" onClick={() => onCommand(`sell half of ${r.coin}${on}`, `Sell half my ${r.symbol}`)} className="rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
+                <button type="button" onClick={() => onCommand(`sell half of ${r.coin}${on}`, `Sell half my ${r.symbol}`)} className="inline-flex min-h-9 items-center rounded-full bg-tint/[0.08] px-3.5 text-[13px] text-chrome transition-colors hover:bg-tint/[0.14]">
                   Sell half
                 </button>
               </div>
@@ -180,7 +180,7 @@ export function InitialsCard({ coin, chain, onCommand }: { coin: string; chain?:
           <>
             <p>{`Taking your initials on $${r.symbol} means selling about ${share}%: that gets your $${paid!.toFixed(2)} back. The rest keeps riding.`}</p>
             <div className="mt-2 flex flex-wrap gap-2">
-              <button type="button" onClick={() => onCommand(`sell ${share}% of ${r.coin}${on}`, `Take my initials on ${r.symbol}`)} className="rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
+              <button type="button" onClick={() => onCommand(`sell ${share}% of ${r.coin}${on}`, `Take my initials on ${r.symbol}`)} className="inline-flex min-h-9 items-center rounded-full bg-tint/[0.08] px-3.5 text-[13px] text-chrome transition-colors hover:bg-tint/[0.14]">
                 {`Sell ${share}%`}
               </button>
             </div>

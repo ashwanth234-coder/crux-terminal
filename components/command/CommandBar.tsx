@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -75,6 +75,19 @@ const STARTERS: ChatOption[] = [
   { label: "scan Solana for 1 hour, buy $5, sell at 2x", command: "scan solana for 1 hour, buy $5 of a coin with 50k volume, sell at 2x" },
   { label: "buy $10 of NVDA (stock)", command: "buy $10 of NVDA" },
   { label: "buy $20 of NVDA if it dips 5%", command: "buy $20 of NVDA if it drops 5%" },
+];
+/** The first screen's orders (the same commands as the menu's), written out as a trader would say them. */
+const OPENERS = [
+  { name: "Buy now", say: "Buy $5 of BONK", command: STARTERS[0].command },
+  { name: "Find a coin for me", say: "Scan Solana for 1 hour, buy $5, sell at 2x", command: STARTERS[1].command },
+  { name: "Buy a stock token", say: "Buy $10 of NVDA", command: STARTERS[2].command },
+  { name: "Wait for a better price", say: "Buy $20 of NVDA if it dips 5%", command: STARTERS[3].command },
+];
+const QUICK: ChatOption[] = [
+  { label: "What do I hold?", command: "what do I hold?" },
+  { label: "What's trending?", command: "what's trending?" },
+  { label: "Copy a wallet", command: "copy a wallet" },
+  { label: "Everything it can do", command: "help" },
 ];
 /** The rest of what it can do, in the menu ("help"). */
 const MORE_STARTERS: ChatOption[] = [
@@ -216,41 +229,111 @@ export function CruxDeskPage() {
   return <CommandPanel page open onClose={leave} onWorking={noop} />;
 }
 
-type FrameProps = { page: boolean; open: boolean; onClose: () => void; title: string; subtitle: string; size: "lg"; titleIcon: ReactNode; children: ReactNode };
+/** Whether the Desk is its own page: its panels sit on the black page there, and on the popup's panel elsewhere. */
+const OnPage = createContext(false);
+/** One step lighter than what it sits on. */
+const useTile = () => (useContext(OnPage) ? "bg-panel" : "bg-panel-2");
+
+type FrameProps = { page: boolean; open: boolean; onClose: () => void; /** Nothing said yet: the page opens on its question. */ fresh: boolean; mark: ReactNode; onRestart?: () => void; children: ReactNode };
 
 /** The desk in a popup (header button, Ctrl/⌘+K) or as the page itself (/desk). */
-function DeskFrame({ page, children, ...modal }: FrameProps) {
-  if (!page) return <Modal {...modal}>{children}</Modal>;
+function DeskFrame({ page, open, onClose, fresh, mark, onRestart, children }: FrameProps) {
+  const holiday = useHolidaySeason();
+  const line = `${holiday ? "Season's greetings. " : ""}Say it in plain words. Crux writes the plan and checks the coin. Nothing trades until you confirm.`;
+  if (!page)
+    return (
+      <Modal open={open} onClose={onClose} title="Crux Desk" subtitle={fresh ? line : undefined} size="lg" titleIcon={mark}>
+        {children}
+      </Modal>
+    );
+  // Before a conversation, a click on the empty page closes it, as a click outside the popup does. Not once there is one
+  // to lose.
+  const away = (e: MouseEvent) => fresh && e.target === e.currentTarget && onClose();
   return (
-    // A click on the empty space around the box closes the page, as a click outside the popup does.
-    <div className="min-h-[calc(100svh-80px)]" onClick={(e) => e.target === e.currentTarget && modal.onClose()}>
-    <section aria-label={modal.title} onClick={(e) => e.target === e.currentTarget && modal.onClose()} className="mx-auto w-full max-w-3xl px-4 pb-16 pt-24 sm:px-8 md:pt-28">
-      <h1 className="page-title flex items-center gap-3">
-        {modal.titleIcon}
-        {modal.title}
-      </h1>
-      <p className="mt-2 text-[15px] text-muted">{modal.subtitle}</p>
-      <div className="relative mt-6">
-        <div className="relative rounded-3xl bg-panel p-4 md:p-6">
-          <button
-            type="button"
-            onClick={modal.onClose}
-            aria-label="Close Crux Desk"
-            className="absolute -top-[104px] right-0 grid h-10 w-10 place-items-center rounded-full bg-panel-2 text-muted transition-colors hover:bg-raise hover:text-chrome"
-          >
-            <Glyph name="close" className="h-4 w-4" />
-          </button>
-          {children}
+    <div onClick={away} className="min-h-[calc(100svh-72px)] md:min-h-svh">
+      <section aria-label="Crux Desk" onClick={away} className="mx-auto flex min-h-[calc(100svh-72px)] w-full max-w-3xl flex-col px-4 pt-20 sm:px-8 md:min-h-svh md:pt-24">
+        <div className="flex h-10 items-center justify-between gap-3">
+          <p className="flex items-center gap-2.5 text-[15px] font-medium text-chrome">
+            {mark}
+            Crux Desk
+          </p>
+          <span className="flex items-center gap-2">
+            {onRestart && (
+              <button type="button" onClick={onRestart} className="h-10 rounded-full bg-panel px-4 text-[14px] text-muted transition-colors hover:bg-panel-2 hover:text-chrome">
+                Start over
+              </button>
+            )}
+            <button type="button" onClick={onClose} aria-label="Close Crux Desk" className="grid h-10 w-10 place-items-center rounded-full bg-panel text-muted transition-colors hover:bg-panel-2 hover:text-chrome">
+              <Glyph name="close" className="h-4 w-4" />
+            </button>
+          </span>
         </div>
-      </div>
-    </section>
+        {fresh && (
+          <div className="pb-8 pt-[7svh] md:pb-10 md:pt-[11svh]">
+            <h1 className="text-balance text-[44px] font-medium leading-[1.02] tracking-[-0.045em] text-bright md:text-[68px]">What do you want to trade?</h1>
+            <p className="mt-4 max-w-[34em] text-pretty text-[16px] leading-relaxed text-muted md:text-[18px]">{line}</p>
+          </div>
+        )}
+        {children}
+      </section>
     </div>
   );
 }
 
+/** The first screen: whole orders to start from, each named for what it does, then the quick questions. */
+function Openers({ onCommand }: { onCommand: OnCommand }) {
+  const tile = useTile();
+  return (
+    <div>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {OPENERS.map((o) => (
+          <li key={o.command}>
+            <button type="button" onClick={() => onCommand(o.command, o.say)} className={`group flex h-full w-full items-start justify-between gap-4 rounded-2xl px-5 py-4 text-left transition-[background-color,scale] duration-150 hover:bg-raise active:scale-[0.99] ${tile}`}>
+              <span>
+                <span className="block text-[13px] text-muted">{o.name}</span>
+                <span className="mt-1 block text-balance text-[16px] leading-snug text-chrome">{o.say}</span>
+              </span>
+              <Glyph name="arrow" className="mt-1 h-4 w-4 text-dim transition-[translate,color] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:translate-x-1 group-hover:text-chrome" />
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-5 flex flex-wrap gap-x-6 text-[15px]">
+        {QUICK.map((o) => (
+          <button key={o.command} type="button" onClick={() => onCommand(o.command, o.label)} className="min-h-11 text-muted transition-colors hover:text-chrome">
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** What was said before (this browser keeps it): text only, so nothing from before can run again. */
+function Earlier({ lines, onClear }: { lines: TranscriptLine[]; onClear: () => void }) {
+  if (lines.length === 0) return null;
+  const n = lines.filter((l) => l.from === "you").length;
+  return (
+    <details className="text-[13px] text-muted">
+      <summary className="flex min-h-11 cursor-pointer select-none items-center text-dim hover:text-chrome">{`Earlier: ${n} message${n === 1 ? "" : "s"}`}</summary>
+      <ul className="max-h-56 space-y-1.5 overflow-y-auto pr-1">
+        {lines.map((l, i) => (
+          <li key={i} className={l.from === "you" ? "text-chrome" : ""}>
+            <span className="text-dim">{new Date(l.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · {l.from === "you" ? "You" : "Crux"}:</span> {l.text}
+          </li>
+        ))}
+      </ul>
+      <button type="button" onClick={onClear} className="min-h-11 text-dim underline hover:text-chrome">
+        Clear these
+      </button>
+    </details>
+  );
+}
+
 function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolean; onClose: () => void; onWorking: (w: boolean) => void; page?: boolean }) {
-  const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, from: "crux", text: "Hi! Tell me what to trade, or paste a coin's address and I'll check it for you.", options: [...STARTERS, { label: "what else can you do?", command: "help" }] }]);
-  const holiday = useHolidaySeason();
+  const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, from: "crux", text: "" }]);
+  // The first message is only the opening screen's place: a conversation starts with the second.
+  const fresh = msgs.length === 1;
   const [input, setInput] = useState("");
   const [template, setTemplate] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState<Set<number>>(new Set());
@@ -279,9 +362,26 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
   useEffect(() => {
     onWorking(busy.size > 0);
   }, [busy, onWorking]);
+  // The newest message stays in view, also while its card fills in (a plan grows as the coin is found and checked, and its
+  // Confirm must not end up under the message box). Only just after it was sent: never pulling back someone who reads up.
+  const talk = useRef<HTMLDivElement>(null);
+  const sentAt = useRef(0);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" });
-  }, [msgs.length]);
+    if (fresh || !talk.current) return;
+    sentAt.current = Date.now();
+    const toEnd = () => end.current?.scrollIntoView({ block: "end" });
+    toEnd();
+    const grown = new ResizeObserver(() => Date.now() - sentAt.current < 8_000 && toEnd());
+    grown.observe(talk.current);
+    const stop = () => (sentAt.current = 0);
+    window.addEventListener("wheel", stop, { passive: true });
+    window.addEventListener("touchmove", stop, { passive: true });
+    return () => {
+      grown.disconnect();
+      window.removeEventListener("wheel", stop);
+      window.removeEventListener("touchmove", stop);
+    };
+  }, [msgs.length, fresh]);
   useEffect(() => {
     if (open) box.current?.focus();
   }, [open]);
@@ -357,6 +457,18 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
     });
   }, []);
 
+  const forget = useCallback(() => setEarlier([]), []);
+  /** Back to the opening screen. What was said joins the memory; nothing running is ever cut off (hidden while Crux works). */
+  const restart = () => {
+    setEarlier(readTranscript());
+    setMsgs((m) => m.slice(0, 1));
+    setTemplate(undefined);
+    aiTurns.current = [];
+    lastCoin.current = undefined;
+    window.scrollTo({ top: 0 });
+    box.current?.focus();
+  };
+
   // The conversation, kept as is while the trader types: a keystroke redraws the box, not every card above it
   // (Vercel flagged ~220 ms per key with 40 messages, 2026-12-02).
   const chat = useMemo(
@@ -364,36 +476,14 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
       <>
             {/* The coach: what it would look at in your coins (on for allowlisted logins with ASK_CRUX_COACH=on). */}
             <CoachCards onCommand={send} />
-            {/* What was said before (this browser keeps it): text only, so nothing from before can run again. */}
-            {earlier.length > 0 && (
-              <details className="rounded-2xl bg-panel px-3 py-2 text-[13px] text-muted">
-                <summary className="cursor-pointer select-none text-dim">{`Earlier in this chat (${earlier.filter((l) => l.from === "you").length} messages)`}</summary>
-                <ul className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
-                  {earlier.map((l, i) => (
-                    <li key={i} className={l.from === "you" ? "text-chrome" : ""}>
-                      <span className="text-dim">{new Date(l.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · {l.from === "you" ? "You" : "Crux"}:</span> {l.text}
-                    </li>
-                  ))}
-                </ul>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEarlier([]);
-                    setMsgs((m) => m.slice(0, 1));
-                  }}
-                  className="mt-2 text-[12px] text-dim underline hover:text-chrome"
-                >
-                  Clear the chat&apos;s memory
-                </button>
-              </details>
-            )}
-            {msgs.map((m) =>
+            {!fresh && <Earlier lines={earlier} onClear={forget} />}
+            {msgs.slice(1).map((m) =>
               m.from === "you" ? (
-                <p key={m.id} className="ml-auto max-w-[85%] rounded-xl bg-tint/[0.06] px-3 py-2 text-[14px] text-chrome">
+                <p key={m.id} className={`ml-auto w-fit max-w-[85%] rounded-[20px] rounded-br-md px-4 py-2.5 text-[15px] text-chrome ${page ? "bg-panel-2" : "bg-raise"}`}>
                   {m.text}
                 </p>
               ) : (
-                <div key={m.id} className="max-w-[95%] text-[15px] text-chrome">
+                <div key={m.id} className="text-[15px] leading-relaxed text-chrome">
                   {m.reply ? (
                     <CruxReply
                       reply={m.reply}
@@ -405,69 +495,86 @@ function CommandPanel({ open, onClose, onWorking, page = false }: { open: boolea
                       onCoin={(coin) => (lastCoin.current = coin)}
                     />
                   ) : (
-                    <Said text={m.id === 0 && holiday ? "Season's greetings! Tell me what to trade, or paste a coin's address and I'll check it for you." : (m.text ?? "")} options={m.options} onCommand={send} />
+                    <Said text={m.text ?? ""} options={m.options} onCommand={send} />
                   )}
                 </div>
               ),
             )}
       </>
     ),
-    [msgs, earlier, send, markBusy, holiday],
+    [msgs, earlier, send, markBusy, fresh, page, forget],
   );
 
+  const empty = input.trim() === "";
   return (
+    <OnPage.Provider value={page}>
     <DeskFrame
       page={page}
       open={open}
       onClose={onClose}
-      title="Crux Desk"
-      subtitle="Talk to Crux like a trading desk. Nothing happens until you confirm."
-      size="lg"
+      fresh={fresh}
+      onRestart={!fresh && busy.size === 0 ? restart : undefined}
       // The Crux X: turns while Crux works (thinking, scanning, buying); a turn on hover otherwise.
-      titleIcon={
+      mark={
         <span className="group inline-grid place-items-center" aria-hidden="true">
-          <CruxMark className={`${page ? "h-8 w-8 text-signal" : "h-5 w-5 text-signal"} ${busy.size > 0 ? "crux-thinking" : "crux-hover-turn"}`} />
+          <CruxMark className={`h-5 w-5 text-signal ${busy.size > 0 ? "crux-thinking" : "crux-hover-turn"}`} />
         </span>
       }
     >
-      <div className={`flex flex-col gap-3 overflow-y-auto pr-1 ${page ? "max-h-[max(360px,calc(100svh-360px))] min-h-[300px]" : "mt-4 max-h-[min(60svh,560px)]"}`}>
-        {chat}
-        <div ref={end} />
+      <div className={page ? (fresh ? "" : "flex-1 pt-6") : fresh ? "" : "max-h-[min(62svh,600px)] overflow-y-auto pr-1 [scrollbar-color:var(--color-line-2)_transparent]"}>
+        <div ref={talk} className="flex flex-col gap-5 empty:hidden [&:not(:empty)]:pb-5">
+          {chat}
+        </div>
+        <div ref={end} className={page ? "scroll-mb-[176px] md:scroll-mb-28" : ""} />
       </div>
-      <form
-        className="mt-3 flex gap-2"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(input);
-        }}
-      >
-        <input
-          ref={box}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={voice.listening ? "Listening… say your trade, then pause to send" : template ? "Type your answer…" : "Type a trade or address"}
-          aria-label="Message to Crux"
-          className="h-11 min-w-0 flex-1 rounded-full border border-transparent bg-panel-2 px-4 text-[15px] text-chrome placeholder:text-dim focus:border-chrome/40 focus:outline-none"
-        />
-        {voice.supported && (
+      <div className={page && !fresh ? "sticky bottom-0 z-20 bg-void pb-4 pt-2 max-md:bottom-[calc(72px+env(safe-area-inset-bottom))] md:pb-6" : ""}>
+        <form
+          className={`flex items-center gap-2 rounded-full border border-transparent p-2 transition-colors focus-within:border-chrome/30 ${page ? "bg-panel-2" : "bg-raise"}`}
+          onSubmit={(e) => {
+            e.preventDefault();
+            send(input);
+          }}
+        >
+          <input
+            ref={box}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            placeholder={voice.listening ? "Listening… say your trade" : template ? "Type your answer" : "Type a trade or address"}
+            aria-label="Message to Crux"
+            className={`min-w-0 flex-1 bg-transparent pl-4 text-chrome outline-none placeholder:text-dim ${page && fresh ? "h-12 text-[17px]" : "h-11 text-[16px]"}`}
+          />
+          {voice.supported && (
+            <button
+              type="button"
+              onClick={voice.listening ? voice.stop : voice.start}
+              aria-label={voice.listening ? "Stop listening" : "Talk to Crux"}
+              title={voice.listening ? "Stop listening" : "Talk to Crux"}
+              aria-pressed={voice.listening}
+              className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors ${voice.listening ? "text-signal" : "text-muted hover:text-chrome"}`}
+            >
+              {voice.listening && <span className="absolute inset-0 animate-ping rounded-full border border-signal/60" aria-hidden="true" />}
+              <Glyph name="mic" className="h-5 w-5" />
+            </button>
+          )}
           <button
-            type="button"
-            onClick={voice.listening ? voice.stop : voice.start}
-            aria-label={voice.listening ? "Stop listening" : "Talk to Crux"}
-            title={voice.listening ? "Stop listening" : "Talk to Crux"}
-            aria-pressed={voice.listening}
-            className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full border transition-colors ${voice.listening ? "border-signal text-signal" : "border-transparent bg-panel-2 text-muted hover:bg-raise hover:text-chrome"}`}
+            type="submit"
+            disabled={empty}
+            aria-label="Send"
+            className={`grid h-11 w-11 shrink-0 place-items-center rounded-full transition-[background-color,color,scale] duration-150 enabled:active:scale-95 ${empty ? "text-dim" : "bg-signal text-on-signal hover:bg-signal-lift"}`}
           >
-            {voice.listening && <span className="absolute inset-0 animate-ping rounded-lg border border-signal/60" aria-hidden="true" />}
-            <Glyph name="mic" className="h-[18px] w-[18px]" />
+            <Glyph name="launch" className="h-5 w-5" />
           </button>
-        )}
-        <button type="submit" disabled={input.trim() === ""} className={buttonClass("primary", "sm", "h-11")}>
-          Send
-        </button>
-      </form>
-      {voice.error && <p className="mt-1.5 text-[12px] text-down">{voice.error}</p>}
+        </form>
+        {voice.error && <p className="mt-2 px-4 text-[13px] text-down">{voice.error}</p>}
+      </div>
+      {fresh && (
+        <div className="pb-10 pt-4">
+          <Openers onCommand={send} />
+          <Earlier lines={earlier} onClear={forget} />
+        </div>
+      )}
     </DeskFrame>
+    </OnPage.Provider>
   );
 }
 
@@ -509,14 +616,14 @@ function Said({ text, options, onCommand, tone }: { text: string; options?: Chat
 
 function Choices({ options, onCommand }: { options: ChatOption[]; onCommand: OnCommand }) {
   return (
-    <div className="mt-2 flex flex-wrap gap-2">
+    <div className="mt-3 flex flex-wrap gap-2">
       {options.map((o) =>
         o.href ? (
-          <a key={o.href} href={o.href} {...(o.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="rounded-full bg-panel-2 px-3.5 py-1.5 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
+          <a key={o.href} href={o.href} {...(o.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="inline-flex min-h-10 items-center rounded-full bg-tint/[0.08] px-4 text-left text-[14px] text-chrome transition-colors hover:bg-tint/[0.14]">
             {o.label}
           </a>
         ) : (
-        <button key={o.command} type="button" onClick={() => onCommand(o.command, o.say ?? o.label)} className="rounded-full bg-panel-2 px-3.5 py-1.5 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
+        <button key={o.command} type="button" onClick={() => onCommand(o.command, o.say ?? o.label)} className="inline-flex min-h-10 items-center rounded-full bg-tint/[0.08] px-4 text-left text-[14px] text-chrome transition-colors hover:bg-tint/[0.14]">
           {o.label}
         </button>
         ),
@@ -525,7 +632,20 @@ function Choices({ options, onCommand }: { options: ChatOption[]; onCommand: OnC
   );
 }
 
-function CruxReply({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply: Reply; onCommand: OnCommand; onBusy: (on: boolean) => void; onMissingCoin: (word: string) => void; onCoin?: (coin: string) => void }) {
+/** Replies that are only words: said on the page itself. Everything else is something to act on, and gets a panel. */
+const WORDS = new Set<Reply["kind"]>(["ask", "error", "help", "thinking", "ai"]);
+
+function CruxReply(p: Parameters<typeof ReplyBody>[0]) {
+  const tile = useTile();
+  if (WORDS.has(p.reply.kind)) return <ReplyBody {...p} />;
+  return (
+    <div className={`rounded-3xl p-4 md:p-5 ${tile}`}>
+      <ReplyBody {...p} />
+    </div>
+  );
+}
+
+function ReplyBody({ reply, onCommand, onBusy, onMissingCoin, onCoin }: { reply: Reply; onCommand: OnCommand; onBusy: (on: boolean) => void; onMissingCoin: (word: string) => void; onCoin?: (coin: string) => void }) {
   switch (reply.kind) {
     case "ask":
       return <Said text={reply.text} options={reply.options} onCommand={onCommand} />;
@@ -598,7 +718,7 @@ function CoinsCard({ title, chain, coins, onCommand }: { title: string; chain: F
       <p className="text-[12px] text-dim">
         {title} · {CHAIN_NAME[chain]}
       </p>
-      <ul className="mt-1.5 divide-y divide-line-2 rounded-lg border border-line-2">
+      <ul className="mt-1.5 overflow-hidden rounded-2xl bg-tint/[0.05]">
         {coins.map((c) => (
           <li key={c.address} className="flex items-center">
             <button type="button" onClick={() => onCommand(`check ${c.address} on ${chain}`, c.symbol ? `$${c.symbol}` : "Check this coin")} className="flex min-w-0 flex-1 items-center justify-between gap-3 px-3 py-2 text-left hover:bg-tint/[0.04]">
@@ -641,17 +761,17 @@ function TrendingCard({ chain, onCommand }: { chain?: FoundCoin["chain"]; onComm
       <p>{chain ? `Hottest on ${CHAIN_NAME[chain]} in the last hour:` : "Hottest coins in the last hour, across every chain:"}</p>
       <ul className="mt-2 space-y-2">
         {rows.map((r) => (
-          <li key={`${r.chain}:${r.address}`} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line-2 px-3 py-2 text-[13px]">
+          <li key={`${r.chain}:${r.address}`} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-tint/[0.05] px-3 py-2 text-[13px]">
             <span>
               <span className="font-medium">${r.symbol}</span> <span className="text-[12px] text-dim">{CHAIN_NAME[r.chain]}</span>
               {r.change !== undefined && <span className={`ml-2 font-mono ${r.change >= 0 ? "text-up" : "text-down"}`}>{`${r.change >= 0 ? "+" : ""}${r.change.toFixed(1)}% 1h`}</span>}
               {r.mcap ? <span className="ml-2 font-mono text-muted">{fmtCompact(r.mcap)}</span> : null}
             </span>
             <span className="flex gap-1.5">
-              <button type="button" onClick={() => onCommand(`${r.address} on ${r.chain}`, `Check $${r.symbol}`)} className="rounded-full border border-line-2 px-2.5 py-0.5 text-[12px] text-muted hover:text-chrome">
+              <button type="button" onClick={() => onCommand(`${r.address} on ${r.chain}`, `Check $${r.symbol}`)} className="inline-flex min-h-9 items-center rounded-full bg-tint/[0.08] px-3.5 text-[13px] text-chrome transition-colors hover:bg-tint/[0.14]">
                 Check
               </button>
-              <button type="button" onClick={() => onCommand(`buy $5 of ${r.address} on ${r.chain}`, `Buy $5 of $${r.symbol}`)} className="rounded-full border border-line-2 px-2.5 py-0.5 text-[12px] text-muted hover:text-chrome">
+              <button type="button" onClick={() => onCommand(`buy $5 of ${r.address} on ${r.chain}`, `Buy $5 of $${r.symbol}`)} className="inline-flex min-h-9 items-center rounded-full bg-tint/[0.08] px-3.5 text-[13px] text-chrome transition-colors hover:bg-tint/[0.14]">
                 Buy $5
               </button>
             </span>
@@ -696,7 +816,7 @@ function OrdersCard({ cancelAll }: { cancelAll: boolean }) {
       </p>
       <ul className="mt-2 space-y-1.5">
         {open.map((x) => (
-          <li key={x.id} className="flex items-center justify-between gap-2 rounded-lg border border-line-2 px-3 py-1.5 text-[13px]">
+          <li key={x.id} className="flex items-center justify-between gap-2 rounded-2xl bg-tint/[0.05] px-3 py-1.5 text-[13px]">
             <span>
               {ORDER_WORDS[x.kind] ?? x.kind} <span className="font-medium">${x.symbol}</span>
               {x.status === "waiting" && <span className="text-muted"> · starts when the dip buy fills</span>}
@@ -890,16 +1010,19 @@ function CoinCard({ query, chain, onCommand, onMissingCoin }: { query: string; c
   return (
     <div>
       <div className="flex items-start justify-between gap-3">
-        <p>
-          <CoinLink coin={c} />
-          {c.name && <span className="text-muted"> · {c.name}</span>}
-        </p>
-        <span className="shrink-0 rounded-full border border-line-2 px-2 py-0.5 text-[12px] text-muted">{c.crux ? "Crux launch" : CHAIN_NAME[c.chain]}</span>
+        <div className="min-w-0">
+          <p className="truncate text-[26px] font-medium leading-tight tracking-[-0.03em] text-bright">{c.symbol}</p>
+          <p className="text-[14px] text-muted">
+            {c.name && c.name !== c.symbol ? `${c.name} · ` : ""}
+            <CoinLink coin={{ ...c, symbol: undefined }} />
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full bg-tint/[0.08] px-2.5 py-0.5 text-[12px] text-muted">{c.crux ? "Crux launch" : CHAIN_NAME[c.chain]}</span>
       </div>
       {found.data && found.data.length > 1 && (
         <label className="mt-1 flex items-center gap-2 text-[12px] text-muted">
-          Not this one?
-          <select value={pick} onChange={(e) => setPick(Number(e.target.value))} className="rounded border border-line-2 bg-void px-1 py-0.5 text-[12px] text-chrome">
+          <span className="shrink-0">Not this one?</span>
+          <select value={pick} onChange={(e) => setPick(Number(e.target.value))} className="h-9 min-w-0 max-w-full flex-1 truncate rounded-lg bg-tint/[0.08] px-2 text-[13px] text-chrome sm:flex-none">
             {found.data.map((x, j) => (
               <option key={`${x.chain}:${x.address}`} value={j}>
                 {x.symbol} on {CHAIN_NAME[x.chain]}
@@ -912,29 +1035,38 @@ function CoinCard({ query, chain, onCommand, onMissingCoin }: { query: string; c
       {c.crux ? (
         <p className="mt-1 text-[13px] text-muted">A Crux launch. It trades on its launch curve until it graduates.</p>
       ) : (
-        <p className="mt-1 font-mono text-[13px] text-muted">
-          {[price ? `Price ${fmtPrice(price)}` : null, f?.mcap ? `Market cap ${fmtCompact(f.mcap)}` : null, f?.liquidity ? `Pool ${fmtCompact(f.liquidity)}` : null, f?.volume1h ? `Traded last hour ${moneyShort(Math.round(f.volume1h))}` : null]
-            .filter(Boolean)
-            .join(" · ") || "Reading its market…"}
-        </p>
+        <dl className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {(
+            [
+              ["Price", price ? fmtPrice(price) : null],
+              ["Market cap", f?.mcap ? fmtCompact(f.mcap) : null],
+              ["Pool money", f?.liquidity ? fmtCompact(f.liquidity) : null],
+              ["Last hour", f?.volume1h ? moneyShort(Math.round(f.volume1h)) : null],
+            ] as const
+          ).map(([k, v]) => (
+            <div key={k} className="rounded-2xl bg-tint/[0.05] px-3.5 py-3">
+              <dt className="text-[13px] text-muted">{k}</dt>
+              <dd className="mt-0.5 text-[16px] font-medium text-chrome">{v ?? (facts.isLoading ? "…" : "—")}</dd>
+            </div>
+          ))}
+        </dl>
       )}
       {!c.crux &&
         (facts.isLoading ? (
-          <p className="mt-1 text-[13px] text-dim">Checking it for warning signs…</p>
+          <p className="mt-3 text-[13px] text-dim">Checking it for warning signs…</p>
         ) : f?.warnings === null || f === undefined ? (
           <p className="mt-1 text-[13px] text-dim">{"Couldn't check it for warning signs yet. Trade carefully."}</p>
         ) : f.warnings.length > 0 ? (
-          <ul className="mt-1 space-y-0.5">
+          <ul className="mt-3 space-y-1 rounded-2xl bg-gold/10 p-4">
             {f.warnings.map((w) => (
-              <li key={w} className="text-[13px] text-down">
-                ⚠ {w}
+              <li key={w} className="text-[14px] leading-snug text-chrome">
+                {w}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="mt-1 text-[13px] text-up">No warning signs found.</p>
+          <p className="mt-3 text-[14px] text-up">No warning signs found. No check can rule out a rug.</p>
         ))}
-      <p className="mt-2 text-[13px]">What would you like to do?</p>
       <Choices options={options} onCommand={onCommand} />
     </div>
   );
@@ -1192,6 +1324,12 @@ function PlanCard({
     [steps.length],
   );
 
+  // The popup closes first (it keeps this plan): the login window can't be seen over it.
+  const logIn = () => {
+    window.dispatchEvent(new Event(CLOSE_DESK_EVENT));
+    crux.login();
+  };
+
   if (missing) return <NotFound word={missing} onMissingCoin={onMissingCoin} />;
   if (error) return <p className="text-down">{error}</p>;
   if (!coins) return <p className="text-muted">Finding the coins…</p>;
@@ -1203,56 +1341,54 @@ function PlanCard({
       {bought && <BoughtPopup coin={bought} onClose={() => setBought(null)} />}
       {summary && summaryCoin && (
         // One coin's buy plan at a glance: the coin, its chain and price, then size / take profit / stop.
-        <div className="mb-3 overflow-hidden rounded-lg border border-line-2 bg-void-2">
-          <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
-            <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate font-medium text-chrome">${summaryCoin.symbol}</span>
-              <span className="shrink-0 rounded-full border border-line-2 px-2 py-0.5 text-[12px] text-muted">{summaryCoin.crux ? "Crux launch" : CHAIN_NAME[summaryCoin.chain]}</span>
-            </span>
-            {summaryCoin.price !== undefined && <span className="shrink-0 font-mono text-[13px] text-chrome">{fmtPrice(summaryCoin.price)}</span>}
+        <div className="mb-5">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="truncate text-[26px] font-medium leading-tight tracking-[-0.03em] text-bright">{summaryCoin.symbol}</p>
+              <p className="text-[14px] text-muted">{`${summaryStock ? `${summaryStock.name} ${summaryStock.etf ? "ETF token" : "stock token"} on ` : summaryCoin.crux ? "Crux launch on " : "on "}${CHAIN_NAME[summaryCoin.chain]}`}</p>
+            </div>
+            {summaryCoin.price !== undefined && <p className="shrink-0 pt-1.5 text-[16px] text-chrome">{fmtPrice(summaryCoin.price)}</p>}
           </div>
-          {summaryStock && (
-            <p className="border-b border-line px-3 py-2 text-[13px] text-muted">
-              {summaryStock.etf ? "ETF token" : "Stock token"}: it follows {summaryStock.name}&rsquo;s price. It isn&rsquo;t the {summaryStock.etf ? "fund" : "share"} itself.
-            </p>
-          )}
-          <dl className="grid grid-cols-3 gap-px bg-line">
-            <div className="bg-void-2 px-3 py-2">
-              <dt className="text-[12px] text-dim">Buy</dt>
-              <dd className="mt-0.5 font-mono text-[13px] text-chrome">{summary.size}</dd>
-            </div>
-            <div className="bg-void-2 px-3 py-2">
-              <dt className="text-[12px] text-dim">Take profit</dt>
-              <dd className={`mt-0.5 font-mono text-[13px] ${summary.take === "Not set" ? "text-dim" : summary.bigTake ? "text-gold" : "text-up"}`}>{summary.take}</dd>
-            </div>
-            <div className="bg-void-2 px-3 py-2">
-              <dt className="text-[12px] text-dim">Stop loss</dt>
-              <dd className={`mt-0.5 font-mono text-[13px] ${summary.stopSet ? "text-down" : "text-signal"}`}>{summary.stop}</dd>
-            </div>
+          {summaryStock && <p className="mt-2 text-[13px] text-muted">{`It follows ${summaryStock.name}'s price. It isn't the ${summaryStock.etf ? "fund" : "share"} itself.`}</p>}
+          <dl className="mt-4 grid grid-cols-3 gap-2">
+            {(
+              [
+                ["Buy", summary.size, "text-chrome"],
+                ["Take profit", summary.take, summary.take === "Not set" ? "text-dim" : summary.bigTake ? "text-gold" : "text-up"],
+                ["Stop loss", summary.stop, summary.stopSet ? "text-down" : "text-gold"],
+              ] as const
+            ).map(([k, v, tone]) => (
+              <div key={k} className="rounded-2xl bg-tint/[0.05] px-3.5 py-3">
+                <dt className="text-[13px] text-muted">{k}</dt>
+                <dd className={`mt-0.5 text-[16px] font-medium leading-snug ${tone}`}>{v}</dd>
+              </div>
+            ))}
           </dl>
         </div>
       )}
-      <p className="text-[12px] tracking-wide text-dim">{done ? "Done" : active !== null ? "Working…" : "Here's what I'll do"}</p>
+      <p className="text-[13px] text-muted">{done ? "Done" : active !== null ? "Working…" : "Here's what I'll do"}</p>
       <ol className="mt-2 space-y-3">
         {steps.map((s, i) => {
           const c = chosen(i);
           const o = outcomes[i];
+          // The coin and its picker once: later steps on the same coin follow the first.
+          const first = s.kind !== "wait" && steps.findIndex((t) => t.kind !== "wait" && t.coin === s.coin) === i;
           return (
             <li key={i}>
               <div className="flex items-start justify-between gap-3">
                 <span>
                   {i + 1}. {describeStep(s, c?.symbol, entryBefore(i) ?? (s.kind === "takeProfit" && c && holdsWithRecord(c) ? "buy" : undefined))}
                 </span>
-                {c && <span className="shrink-0 rounded-full border border-line-2 px-2 py-0.5 text-[12px] text-muted">{c.crux ? "Crux launch" : CHAIN_NAME[c.chain]}</span>}
+                {c && first && !(summary && summaryCoin) && <span className="shrink-0 rounded-full bg-tint/[0.08] px-2.5 py-0.5 text-[12px] text-muted">{c.crux ? "Crux launch" : CHAIN_NAME[c.chain]}</span>}
               </div>
-              {c && s.kind !== "wait" && !o && (
+              {c && first && !o && (
                 <p className="mt-0.5 text-[12px] text-muted">
                   Coin: <CoinLink coin={c} />
                 </p>
               )}
-              {s.kind !== "wait" && coins[i].length > 1 && active === null && !done && (
+              {first && coins[i].length > 1 && active === null && !done && (
                 <label className="mt-1 flex items-center gap-2 text-[12px] text-muted">
-                  Not this one?
+                  <span className="shrink-0">Not this one?</span>
                   <select
                     value={pick[i]}
                     onChange={(e) => {
@@ -1261,7 +1397,7 @@ function PlanCard({
                       steps.forEach((t, j) => t.kind !== "wait" && t.coin === s.coin && (next[j] = Number(e.target.value)));
                       setPick(next);
                     }}
-                    className="rounded border border-line-2 bg-void px-1 py-0.5 text-[12px] text-chrome"
+                    className="h-9 min-w-0 max-w-full flex-1 truncate rounded-lg bg-tint/[0.08] px-2 text-[13px] text-chrome sm:flex-none"
                   >
                     {coins[i].map((x, j) => (
                       <option key={`${x.chain}:${x.address}`} value={j}>
@@ -1327,8 +1463,8 @@ function PlanCard({
           <DeskBanner desk={desk.data} loading={desk.isLoading} error={desk.isError} />
         </div>
       )}
-      {planNote && <p className={`mt-2 text-[13px] ${planNote.ok ? "text-up" : "text-signal"}`}>{planNote.text}</p>}
-      {missingStop && active === null && !done && <p className="mt-3 text-[13px] text-signal">No stop-loss set. Add a floor, e.g. &quot;stop loss 25%&quot;, so a fall is capped.</p>}
+      {planNote && <p className={`mt-2 text-[13px] ${planNote.ok ? "text-up" : "text-gold"}`}>{planNote.text}</p>}
+      {missingStop && active === null && !done && <p className="mt-3 text-[13px] text-gold">No stop-loss set. Add a floor, e.g. &quot;stop loss 25%&quot;, so a fall is capped.</p>}
       {problems.length > 0 && (
         <ul className="mt-3 space-y-1">
           {problems.map((p) => (
@@ -1340,46 +1476,42 @@ function PlanCard({
       )}
       {checking && <p className="mt-3 text-[13px] text-dim">{"Checking the coin's safety…"}</p>}
       {!auto && warned.length > 0 && active === null && !done && (
-        <div className="mt-3 rounded-lg border border-signal/50 bg-signal/[0.04] px-3 py-2.5 text-[13px]">
-          <p className="text-[12px] font-medium text-signal">Safety check · {warned.length} warning sign{warned.length === 1 ? "" : "s"}</p>
-          <ul className="mt-2 flex flex-wrap gap-1.5">
+        <div className="mt-3 rounded-2xl bg-gold/10 p-4 text-[14px]">
+          <p className="text-[14px] font-medium text-gold">Safety check: {warned.length} warning sign{warned.length === 1 ? "" : "s"}</p>
+          <ul className="mt-1.5 space-y-1 leading-snug text-chrome">
             {warned.map((w) => (
-              <li key={w} className="rounded-md border border-signal/40 bg-signal/10 px-2 py-1 text-[12px] leading-snug text-chrome">
-                <span className="text-signal" aria-hidden="true">⚠ </span>
-                {w}
-              </li>
+              <li key={w}>{w}</li>
             ))}
           </ul>
-          <label className="mt-2 flex items-center gap-2 text-muted">
+          <label className="mt-3 flex min-h-10 items-center gap-2.5 text-chrome">
             <input type="checkbox" checked={ackWarnings} onChange={(e) => setAckWarnings(e.target.checked)} />
             {"I've seen the warning signs and want to buy anyway"}
           </label>
         </div>
       )}
       {!auto && !checking && buying.length > 0 && warned.length === 0 && blocked.length === 0 && active === null && !done && (
-        <p className="mt-3 flex flex-wrap items-center gap-2 text-[12px] text-muted">
+        <p className="mt-4 flex flex-wrap items-center gap-x-1.5 text-[13px] text-muted">
           {missed.length > 0 ? (
             <span className="text-gold">No warning signs in what could be read. {missed.join(" ")}</span>
           ) : (
-            <span className="rounded-md border border-up/40 bg-up/10 px-2 py-1 font-medium text-up">✓ Safety check: no warning signs</span>
+            <span className="font-medium text-up">Safety check: no warning signs.</span>
           )}
           No check can rule out a rug, so size your buy.
         </p>
       )}
-      {!crux.loggedIn && <p className="mt-3 text-[13px] text-down">Log in first: I trade from your Crux balance.</p>}
-      {recheckNote && active === null && !done && <p className="mt-3 text-[13px] text-signal">{recheckNote}</p>}
+      {recheckNote && active === null && !done && <p className="mt-3 text-[13px] text-gold">{recheckNote}</p>}
       {done && onCommand && outcomes.every((o) => o?.ok) && <Choices options={nextSteps(steps, steps.map((_, i) => chosen(i)))} onCommand={onCommand} />}
       {active === null && !done && !auto && (
-        <div className="mt-3 flex gap-2">
+        <div className="mt-5 flex gap-2">
           <button
             type="button"
-            disabled={!canRun || rechecking}
-            onClick={() => void confirm()}
-            className={buttonClass("primary", "sm", "flex-1 transition-transform duration-150 enabled:active:scale-[0.99]")}
+            disabled={crux.loggedIn && (!canRun || rechecking)}
+            onClick={() => (crux.loggedIn ? void confirm() : logIn())}
+            className={buttonClass("primary", "md", "flex-1 !text-[16px]")}
           >
-            {rechecking ? "Checking again…" : "Confirm"}
+            {!crux.loggedIn ? "Log in to trade" : rechecking ? "Checking again…" : "Confirm"}
           </button>
-          <button type="button" onClick={() => setCancelled(true)} className={buttonClass("outline", "sm")}>
+          <button type="button" onClick={() => setCancelled(true)} className={buttonClass("outline", "md", "!bg-tint/[0.08] hover:!bg-tint/[0.14]")}>
             Cancel
           </button>
         </div>
@@ -1539,7 +1671,7 @@ function ScanCard({
 
   return (
     <div>
-      <p className="text-[12px] tracking-wide text-dim">{watching ? "Scan" : "Find a coin"}</p>
+      <p className="text-[13px] text-muted">{watching ? "Scan" : "Find a coin"}</p>
       <ul className="mt-2 space-y-1">
         {describeScan({ ...scanRule, watch: watching }, serverOn).map((l) => (
           <li key={l}>{l}</li>
@@ -1547,7 +1679,7 @@ function ScanCard({
       </ul>
       <p className="mt-2 text-[12px] text-muted">{relaxed ? SCAN_RELAXED_TEXT : SCAN_SAFETY_TEXT}</p>
       {rule.everyChainWithoutGrad && (phase === "confirm" || phase === "none") && (
-        <div className="mt-2 rounded-lg border border-line-2 p-2 text-[13px] text-muted">
+        <div className="mt-2 rounded-2xl bg-tint/[0.05] p-2 text-[13px] text-muted">
           <p>
             Only Solana here: “about to graduate” means a pump.fun curve, which only Solana coins have. On Base, BNB Chain, Robinhood Chain and Elysium, coins trade on a normal pool from launch (BNB Chain&apos;s four.meme curve coins can&apos;t be bought until they graduate).
           </p>
@@ -1567,7 +1699,7 @@ function ScanCard({
                   // A "find it now" answer that found nothing looks again with the new checks.
                   if (phase === "none" && relaxed !== on) setPhase("searching");
                 }}
-                className={buttonClass(relaxed === on ? "primary" : "outline", "sm")}
+                className={pickClass(relaxed === on)}
               >
                 {label === "Strict" ? "Strict checks" : "Relaxed checks"}
               </button>
@@ -1593,7 +1725,7 @@ function ScanCard({
               setNow(Date.now());
               setPhase("scanning");
             }}
-            className={buttonClass("primary", "sm", "mt-3 w-full")}
+            className={buttonClass("primary", "md", "mt-4 w-full !text-[15px]")}
           >
             {serverOn ? "Start scanning (runs on Crux, even with this page closed)" : "Start scanning"}
           </button>
@@ -1602,7 +1734,7 @@ function ScanCard({
       )}
       {phase === "scanning" && (
         <div className="mt-3 flex items-center justify-between gap-3">
-          <p className="font-mono text-[13px] text-signal">
+          <p className="text-[14px] text-chrome">
             Scanning… {checked} coins checked · {left} min left · none passed yet
           </p>
           <button type="button" onClick={() => setPhase("stopped")} className={buttonClass("outline", "sm")}>
@@ -1610,7 +1742,7 @@ function ScanCard({
           </button>
         </div>
       )}
-      {phase === "searching" && <p className="mt-3 font-mono text-[13px] text-signal">{`Looking at ${checked || "the"} coins on every chain…`}</p>}
+      {phase === "searching" && <p className="mt-3 text-[14px] text-chrome">{`Looking at ${checked || "the"} coins on every chain…`}</p>}
       {phase === "none" && (
         <div className="mt-3">
           <p className="text-[13px]">{`Nothing matches right now (${checked} coins checked). I didn't buy anything.`}</p>
@@ -1649,7 +1781,7 @@ function ScanCard({
         </div>
       )}
       {phase === "found" && found && !rule.showOnly && (
-        <div className="mt-3 rounded-lg border border-line-2 p-3">
+        <div className="mt-3 rounded-2xl bg-tint/[0.05] p-3">
           <p className="text-[13px]">
             {watching ? "Found " : "Best match right now: "}
             <CoinLink coin={found} /> on {CHAIN_NAME[found.chain]}
@@ -1695,7 +1827,7 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
     const t = setInterval(() => setNow(Date.now()), 10_000);
     return () => clearInterval(t);
   }, []);
-  if (!scan) return <p className="mt-3 font-mono text-[13px] text-signal">Handing the scan to Crux…</p>;
+  if (!scan) return <p className="mt-3 text-[14px] text-chrome">Handing the scan to Crux…</p>;
   const chainWord = (c: string) => (c === "solana" ? "Solana" : c === "bnb" ? "BNB Chain" : c === "robinhood" ? "Robinhood Chain" : c === "elysium" ? "Elysium" : "Base");
   const page = scan.coin ? coinHref(scan.coin) : null;
   switch (scan.status) {
@@ -1705,7 +1837,7 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
       return (
         <div className="mt-3">
           <div className="flex items-center justify-between gap-3">
-            <p className="font-mono text-[13px] text-signal">
+            <p className="text-[14px] text-chrome">
               {scan.status === "buying" ? `Found ${scan.coin?.symbol ?? "a coin"}: buying…` : `Crux is scanning · ${scan.looked} coins checked · ${left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min`} left`}
             </p>
             {scan.status === "watching" && !askStop && (
@@ -1717,7 +1849,7 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
             )}
           </div>
           {scan.status === "watching" && askStop && (
-            <div className="mt-2 rounded-md border border-line-2 p-3">
+            <div className="mt-2 rounded-2xl bg-tint/[0.05] p-3">
               <p className="text-[13px] text-chrome">Stop this scan? Crux will stop looking and won&apos;t buy anything. To keep it running, just close this window instead.</p>
               <div className="mt-2 flex gap-2">
                 <button type="button" onClick={() => { setAskStop(false); onStop(); }} className={buttonClass("outline", "sm", "border-down/60 text-down hover:border-down")}>
@@ -1736,7 +1868,7 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
     }
     case "bought":
       return (
-        <div className="mt-3 rounded-lg border border-line-2 p-3 text-[13px]">
+        <div className="mt-3 rounded-2xl bg-tint/[0.05] p-3 text-[13px]">
           <p className="text-up">
             Bought ${scan.bought?.usd ?? scan.rule.usd} of {scan.coin?.symbol} on {chainWord(scan.coin?.chain ?? "")}
             {scan.bought ? ` at about ${fmtPrice(scan.bought.price)}` : ""}.
@@ -1763,6 +1895,9 @@ function ServerScanStatus({ scan, onStop }: { scan: ServerScan | null; onStop: (
   }
 }
 
+/** One of several choices: the picked one is white, so the orange button stays the one thing to do. */
+const pickClass = (on: boolean) => `inline-flex h-10 items-center rounded-full px-4 text-[14px] font-medium transition-colors ${on ? "bg-chrome text-void" : "bg-tint/[0.08] text-chrome hover:bg-tint/[0.14]"}`;
+
 const ignoreBusy = () => undefined;
 
 type CopyEvent = { id: number; text: string; tone: "info" | "skip"; steps?: CommandStep[]; coin?: FoundCoin };
@@ -1782,14 +1917,14 @@ function ServerCopyStatus({ copy, onStop }: { copy: ServerCopy | null; onStop: (
     const t = setInterval(() => setNow(Date.now()), 10_000);
     return () => clearInterval(t);
   }, []);
-  if (!copy) return <p className="mt-3 font-mono text-[13px] text-signal">Handing it to Crux…</p>;
+  if (!copy) return <p className="mt-3 text-[14px] text-chrome">Handing it to Crux…</p>;
   const left = Math.max(0, Math.ceil((copy.endsAt - now) / 60_000));
   const watching = copy.status === "watching";
   return (
     <div className="mt-3">
       {watching ? (
         <div className="flex items-center justify-between gap-3">
-          <p className="font-mono text-[13px] text-signal">
+          <p className="text-[14px] text-chrome">
             Crux is watching {shortWallet(copy.rule.wallet)} · {copy.reads} checks · {left >= 60 ? `${Math.floor(left / 60)} h ${left % 60} min` : `${left} min`} left
           </p>
           {!askStop && (
@@ -1802,7 +1937,7 @@ function ServerCopyStatus({ copy, onStop }: { copy: ServerCopy | null; onStop: (
         <p className="text-[13px] text-muted">{copy.status === "stopped" ? "Stopped." : copy.status === "done" ? "Done: it copied every coin you set." : copy.status === "expired" ? "Time's up." : "Stopped."} Coins already bought keep their take profit and stop loss.</p>
       )}
       {watching && askStop && (
-        <div className="mt-2 rounded-md border border-line-2 p-3">
+        <div className="mt-2 rounded-2xl bg-tint/[0.05] p-3">
           <p className="text-[13px] text-chrome">Stop copying? Crux won&apos;t buy any more of this wallet&apos;s coins. Coins already bought keep their take profit and stop loss. To keep it running, just close this window instead.</p>
           <div className="mt-2 flex gap-2">
             <button type="button" onClick={() => { setAskStop(false); onStop(); }} className={buttonClass("outline", "sm", "border-down/60 text-down hover:border-down")}>
@@ -1817,7 +1952,7 @@ function ServerCopyStatus({ copy, onStop }: { copy: ServerCopy | null; onStop: (
       {copy.copied.filter((c) => c.status !== "failed").length > 0 && (
         <ul className="mt-3 space-y-1.5">
           {copy.copied.filter((c) => c.status !== "failed").map((c) => (
-            <li key={`${c.chain}:${c.address}`} className="flex items-center justify-between gap-3 rounded-lg border border-line-2 px-3 py-2 text-[13px]">
+            <li key={`${c.chain}:${c.address}`} className="flex items-center justify-between gap-3 rounded-2xl bg-tint/[0.05] px-3 py-2 text-[13px]">
               <a href={coinHref({ chain: c.chain, address: c.address })} className="font-medium text-chrome underline-offset-2 hover:underline">
                 ${c.symbol}
               </a>
@@ -1862,7 +1997,7 @@ function capIn(text: string): number | undefined {
   return v !== undefined && v > 0 && v < 1_000 ? v * 1_000 : v;
 }
 
-const FORM_BOX = "min-w-0 rounded-lg border border-line bg-void px-3 py-2 text-[13px] text-chrome placeholder:text-dim";
+const FORM_BOX = "h-10 min-w-0 rounded-xl border border-transparent bg-tint/[0.08] px-3 text-[14px] text-chrome outline-none placeholder:text-dim focus:border-chrome/30";
 
 /** One row of the copy form: a label, a hint, quick picks and/or a box. */
 function FormRow({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
@@ -1880,7 +2015,7 @@ function Picks({ value, onPick, picks }: { value: string; onPick: (v: string) =>
   return (
     <>
       {picks.map(([label, v]) => (
-        <button key={label} type="button" aria-pressed={value === v} onClick={() => onPick(v)} className={buttonClass(value === v ? "primary" : "outline", "sm")}>
+        <button key={label} type="button" aria-pressed={value === v} onClick={() => onPick(v)} className={pickClass(value === v)}>
           {label}
         </button>
       ))}
@@ -1987,13 +2122,13 @@ function CopyFormCard({ onBusy }: { onBusy: (on: boolean) => void }) {
   const savedPicks = saved.wallets.filter((x, i, all) => all.findIndex((y) => y.address.toLowerCase() === x.address.toLowerCase()) === i).slice(0, 8);
   return (
     <div>
-      <p className="text-[12px] tracking-wide text-dim">Copy a wallet</p>
+      <p className="text-[13px] text-muted">Copy a wallet</p>
       <p className="mt-1 text-[13px] text-muted">Fill in what you want. Only the wallet and the amount are needed; leave the rest empty for no limit.</p>
 
       <FormRow label="Wallet to copy" hint="A Solana wallet, or a 0x wallet (copied on Base, BNB Chain and Robinhood Chain).">
         <input value={wallet} onChange={(e) => setWallet(e.target.value)} placeholder="Paste the wallet address" aria-label="Wallet to copy" className={`${FORM_BOX} w-full font-mono`} />
         {savedPicks.map((x) => (
-          <button key={`${x.chain}:${x.address}`} type="button" aria-pressed={wallet.trim() === x.address} onClick={() => setWallet(x.address)} className={buttonClass(wallet.trim() === x.address ? "primary" : "outline", "sm")}>
+          <button key={`${x.chain}:${x.address}`} type="button" aria-pressed={wallet.trim() === x.address} onClick={() => setWallet(x.address)} className={pickClass(wallet.trim() === x.address)}>
             ★ {walletLabel(x)}
           </button>
         ))}
@@ -2062,7 +2197,7 @@ function CopyFormCard({ onBusy }: { onBusy: (on: boolean) => void }) {
       </FormRow>
 
       {error && <p className="mt-3 text-[13px] text-down">{error}</p>}
-      <button type="button" onClick={review} className={buttonClass("primary", "sm", "mt-3 w-full")}>
+      <button type="button" onClick={review} className={buttonClass("primary", "md", "mt-4 w-full !text-[15px]")}>
         Review copy
       </button>
     </div>
@@ -2249,7 +2384,7 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
   const left = Math.max(0, Math.ceil((endsAt - now) / 60_000));
   return (
     <div>
-      <p className="text-[12px] tracking-wide text-dim">{rule.onSell ? "Buy when a wallet sells" : "Copy trades"}</p>
+      <p className="text-[13px] text-muted">{rule.onSell ? "Buy when a wallet sells" : "Copy trades"}</p>
       <ul className="mt-2 space-y-1">
         {describeCopy(rule, serverOn).map((l) => (
           <li key={l}>{l}</li>
@@ -2262,7 +2397,7 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
         <div className="mt-2">
           <div className="flex gap-2" role="group" aria-label="Safety checks">
             {([["Strict", "strict"], ["Relaxed", "relaxed"], ["Degen", "degen"]] as const).map(([label, v]) => (
-              <button key={v} type="button" aria-pressed={level === v} onClick={() => setLevel(v)} className={buttonClass(level === v ? "primary" : "outline", "sm")}>
+              <button key={v} type="button" aria-pressed={level === v} onClick={() => setLevel(v)} className={pickClass(level === v)}>
                 {label}
               </button>
             ))}
@@ -2300,7 +2435,7 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
               setNow(Date.now());
               setPhase("watching");
             }}
-            className={buttonClass("primary", "sm", "mt-3 w-full")}
+            className={buttonClass("primary", "md", "mt-4 w-full !text-[15px]")}
           >
             {handing ? "Starting…" : serverOn ? "Start copying (runs on Crux, even with this page closed)" : "Start copying"}
           </button>
@@ -2341,7 +2476,7 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
       {phase === "server" && <ServerCopyStatus copy={server.copies?.find((c) => c.id === serverId) ?? null} onStop={() => serverId && void server.stop(serverId)} />}
       {phase === "watching" && (
         <div className="mt-3 flex items-center justify-between gap-3">
-          <p className="font-mono text-[13px] text-signal">
+          <p className="text-[14px] text-chrome">
             Watching {shortWallet(rule.wallet)}… {reads} checks · {left} min left
           </p>
           <button type="button" onClick={() => setPhase("stopped")} className={buttonClass("outline", "sm")}>
@@ -2354,7 +2489,7 @@ function CopyCard({ rule: asked, onBusy, onStarted }: { rule: CopyRule; onBusy: 
       {events.length > 0 && (
         <ul className="mt-3 space-y-2">
           {events.map((e) => (
-            <li key={e.id} className="rounded-lg border border-line-2 p-3">
+            <li key={e.id} className="rounded-2xl bg-tint/[0.05] p-3">
               <p className={`text-[13px] ${e.tone === "skip" ? "text-muted" : ""}`}>{e.text}</p>
               {e.steps && e.coin && (
                 <div className="mt-2">
@@ -2446,7 +2581,7 @@ function WaitRunner({ seconds, go, onDone }: { seconds: number; go: boolean; onD
     },
     onDone,
   );
-  return left !== null ? <p className="mt-1 font-mono text-[13px] text-signal">{waitText(left)} left…</p> : null;
+  return left !== null ? <p className="mt-1 text-[14px] text-chrome">{waitText(left)} left…</p> : null;
 }
 
 /**

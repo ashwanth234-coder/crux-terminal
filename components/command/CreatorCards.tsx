@@ -79,10 +79,10 @@ export function CreatorCard({ coin, chain, onCommand }: { coin: string; chain?: 
         </p>
       )}
       <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" onClick={() => onCommand(`coins by the ${c.address} creator on ${c.chain}`, "Show their coins")} className="rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
+        <button type="button" onClick={() => onCommand(`coins by the ${c.address} creator on ${c.chain}`, "Show their coins")} className="inline-flex min-h-9 items-center rounded-full bg-tint/[0.08] px-3.5 text-[13px] text-chrome transition-colors hover:bg-tint/[0.14]">
           Show their coins
         </button>
-        <button type="button" onClick={() => onCommand(`coins by the ${c.address} creator on ${c.chain} that hit $50000`, "Their coins that hit $50k+")} className="rounded-full border border-line-2 px-3 py-1 text-[13px] text-muted hover:border-chrome/40 hover:text-chrome">
+        <button type="button" onClick={() => onCommand(`coins by the ${c.address} creator on ${c.chain} that hit $50000`, "Their coins that hit $50k+")} className="inline-flex min-h-9 items-center rounded-full bg-tint/[0.08] px-3.5 text-[13px] text-chrome transition-colors hover:bg-tint/[0.14]">
           Their coins that hit $50k+
         </button>
       </div>
@@ -116,7 +116,7 @@ export function CreatorCoinsCard({ coin, chain, minPeakUsd, onCommand }: { coin:
             : `$${c.symbol}'s creator made ${a.total} coin${a.total === 1 ? "" : "s"}${a.graduated !== undefined ? ` (${a.graduated} graduated)` : ""}. ${minPeakUsd ? `${a.coins.length}${over}:` : "The biggest:"}`}
       </p>
       {a.coins.length > 0 && (
-        <ul className="mt-1.5 divide-y divide-line-2 rounded-lg border border-line-2">
+        <ul className="mt-1.5 overflow-hidden rounded-2xl bg-tint/[0.05]">
           {a.coins.slice(0, 12).map((x, i) => {
             const peak = x.peakMcapUsd;
             const now = x.mcapNowUsd;

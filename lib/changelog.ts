@@ -7,6 +7,17 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 export const CHANGELOG: ChangelogEntry[] = [
   {
     date: "2026-12-28",
+    title: "What selling would really pay, and a new Crux Desk",
+    items: [
+      "Hold a coin and its page now shows \"If you sold right now\": what you would get after every fee and the price your own sale moves, next to what the chart says. It warns you when a market is thin.",
+      "Profit and loss on a coin's page now counts the cost of selling.",
+      "A \"Your coins\" tab under the chart lists everything you hold on every chain, so you can move between your coins without leaving the terminal.",
+      "Crux Desk has a new look: one question, one box, and whole orders to start from. Plans and coin checks are easier to read.",
+      "Fixed: coins held on Robinhood Chain and Elysium were missing from Your coins.",
+    ],
+  },
+  {
+    date: "2026-12-28",
     title: "Fuller charts",
     items: [
       "Charts reach further back: to a coin's launch where the market data has it (up to about six months). Scroll back and older candles load as you go.",

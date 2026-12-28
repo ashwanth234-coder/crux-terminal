@@ -29,7 +29,8 @@ import { CoinSupply, LivePrice } from "@/components/coin/livePriceContext";
 import { useTokenMeta } from "@/hooks/useTokenMeta";
 import { usePhone } from "@/hooks/usePhone";
 import { RollingPrice } from "@/components/ui/RollingPrice";
-import { TradeSheetAsk, TradeSheetClose, type TradeSide } from "@/components/coin/tradeSheet";
+import { PositionsTab } from "@/components/coin/PositionsTab";
+import { PositionSlot, TradeSheetAsk, TradeSheetClose, type TradeSide } from "@/components/coin/tradeSheet";
 
 type JupiterToken = { id: string; website?: string; twitter?: string; telegram?: string; discord?: string; launchpad?: string };
 
@@ -170,6 +171,7 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
   const [proChart, setProChart] = useState(false);
   const [ask, setAsk] = useState<{ side: TradeSide; n: number }>({ side: "buy", n: 0 });
   const [sheet, setSheet] = useState(false);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const sheetRef = useRef<HTMLElement>(null);
   const openSheet = (side: TradeSide) => {
     setAsk((a) => ({ side, n: a.n + 1 }));
@@ -238,6 +240,8 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
             <button type="button" onClick={() => setProChart((v) => !v)} className="h-11 rounded-full text-[15px] font-medium text-muted">
               {proChart ? "Show the simple chart" : "Show the full chart and tools"}
             </button>
+            {/* Your position in this coin, when you hold it (the ticket fills it). */}
+            <div ref={setSlot} className="empty:hidden" />
             <SafetyStripOnce card network={network} token={token} trades={tradeList} startedAt={startedAt} supply={supply} />
             <PhoneFacts network={network} token={token} mcap={liveMcap} liquidity={s?.liquidity ?? coin?.liquidity} stats={s ?? undefined} />
             {s && <Flow stats={s} />}
@@ -261,7 +265,9 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
           <LivePrice.Provider value={price}>
             <CoinSupply.Provider value={supply > 0 ? supply : undefined}>
               <TradeSheetClose.Provider value={closeSheet}>
-                <TradeSheetAsk.Provider value={ask}>{trade}</TradeSheetAsk.Provider>
+                <PositionSlot.Provider value={slot}>
+                  <TradeSheetAsk.Provider value={ask}>{trade}</TradeSheetAsk.Provider>
+                </PositionSlot.Provider>
               </TradeSheetClose.Provider>
             </CoinSupply.Provider>
           </LivePrice.Provider>
@@ -515,7 +521,7 @@ function Flow({ stats }: { stats: PoolStats }) {
   );
 }
 
-type Tab = "trades" | "holders" | "details";
+type Tab = "trades" | "positions" | "holders" | "details";
 const th = "px-2 py-1.5 font-sans text-[12px] font-normal text-dim";
 const td = "px-2 py-1.5 text-[12px]";
 
@@ -560,6 +566,7 @@ function Desk({
   const shown = trades.filter((t) => (!focus || t.trader === focus) && (!minUsd || t.usd >= minUsd) && (!savedOnly || !!savedOf(t.trader))).slice(0, 100);
   const tabs: [Tab, string][] = [
     ["trades", "Trades"],
+    ["positions", "Your coins"],
     ["holders", "Holder map"],
     ["details", "Details"],
   ];
@@ -567,7 +574,7 @@ function Desk({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="mb-2 flex items-center justify-between gap-3">
-        <div role="tablist" aria-label="Desk" className="flex gap-1 overflow-x-auto">
+        <div role="tablist" aria-label="Desk" className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
           {tabs.map(([t, label]) => (
             <button
               key={t}
@@ -609,7 +616,9 @@ function Desk({
         )}
       </div>
 
-      {tab === "holders" ? (
+      {tab === "positions" ? (
+        <PositionsTab network={network} token={token} />
+      ) : tab === "holders" ? (
         <div className="min-h-0 flex-1 overflow-y-auto md:overflow-hidden">
           <HolderMap chain={network === "bsc" ? "bnb" : network} coin={token} accountUrl={x.account} />
         </div>

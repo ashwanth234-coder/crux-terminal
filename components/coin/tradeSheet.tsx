@@ -9,3 +9,6 @@ export const TradeSheetAsk = createContext<{ side: TradeSide; n: number }>({ sid
 
 /** Phones: closes the Buy / Sell sheet from inside it. */
 export const TradeSheetClose = createContext<() => void>(() => undefined);
+
+/** Phones: where the ticket (hidden in its sheet) shows your position on the coin page itself. */
+export const PositionSlot = createContext<HTMLElement | null>(null);

@@ -28,6 +28,14 @@ The light theme has its own values in the same file. Corners: 8, 12, 16, 24px; b
 - `HeaderBar` (components/site/AppHeader.tsx) is the only top bar. Its links come from `MAIN_NAV` and `MORE_NAV` in lib/site.ts.
 - `BottomTabs` is the phone's menu. It steps aside on coin pages, which have their own Sell / Buy bar.
 
+## Crux Desk (components/command)
+- The page opens on one question, the message box and whole orders to start from. Once there is a conversation, the box stays at the bottom.
+- Words are said on the page itself; only things to act on (a plan, a coin, a scan) get a panel.
+- A picked choice is white. Orange is Confirm, or Log in when logged out.
+
+## Your position (components/coin/PositionCard)
+- Led by what selling everything would pay, from the route a sale takes, never by the chart's price. No quote is "—".
+
 ## Phones (below 1024px)
 - Coin page order: name, price, line chart (`ProChart simple`), checks, facts, trades.
 - Buy and sell is a sheet. `SlideToTrade` places the order; a tap never does.

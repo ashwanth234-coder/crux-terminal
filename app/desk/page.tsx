@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { Header } from "@/components/site/Header";
-import { Footer } from "@/components/site/Footer";
 import { CruxDeskPage } from "@/components/command/CommandBar";
 
 export const metadata: Metadata = {
@@ -15,7 +14,6 @@ export default function DeskPage() {
       <main>
         <CruxDeskPage />
       </main>
-      <Footer />
     </>
   );
 }

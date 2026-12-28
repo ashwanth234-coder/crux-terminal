@@ -1,5 +1,6 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import { startTransition, useContext, useEffect, useState, type ReactNode } from "react";
 import { useCashMove, type CashChain } from "@/hooks/useCashMove";
 import { IS_TESTNET } from "@/lib/network";
@@ -18,8 +19,7 @@ import { usePositions } from "@/hooks/usePositions";
 import { useBuyCheck } from "@/hooks/useBuyCheck";
 import { useEarlyFee } from "@/hooks/useEarlyFee";
 import { buyClear, type BuyCheck } from "@/lib/buySafety";
-import { pnlOf, pnlText } from "@/lib/pnl";
-import { ShareTrade } from "@/components/coin/ShareTrade";
+import { PositionCard } from "@/components/coin/PositionCard";
 import { setChartEntry } from "@/lib/chartEntry";
 import { useCoinSupply, useLivePrice } from "@/components/coin/livePriceContext";
 import { usePhone } from "@/hooks/usePhone";
@@ -27,8 +27,7 @@ import { cruxFeeUsd } from "@/lib/cruxFee";
 import { SlideToTrade } from "@/components/coin/SlideToTrade";
 import { FilledSheet } from "@/components/coin/FilledSheet";
 import { FillMark } from "@/components/ui/FillMark";
-import { TradeSheetAsk } from "@/components/coin/tradeSheet";
-import { atPrice } from "@/components/coin/CoinOrderForm";
+import { PositionSlot, TradeSheetAsk } from "@/components/coin/tradeSheet";
 
 type Side = "buy" | "sell";
 const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -154,6 +153,10 @@ function Ticket(props: Venue) {
     else if (sellUnits !== null) v.sell(sellUnits, bps);
   };
 
+  const supply = useCoinSupply();
+  const slot = useContext(PositionSlot);
+  const position = <PositionCard chain={v.chain} coin={v.coin} symbol={v.symbol} held={heldCoins} units={v.held} price={v.price} entry={v.entry} supply={supply} feeBps={v.feeBps ?? 50} />;
+
   const tabs = (
     <div className="tt-track relative flex gap-1 rounded-xl p-1 max-lg:rounded-full" role="tablist">
       {/* The picked side's colour slides across, so the switch reads as one control. */}
@@ -267,9 +270,6 @@ function Ticket(props: Venue) {
             </dd>
           </div>
         </dl>
-        {heldCoins > 0 && v.entry !== undefined && v.price !== undefined && v.price > 0 && (
-          <PnlLine pnl={pnlOf(heldCoins, v.price, v.entry)} entry={v.entry} symbol={v.symbol} chain={v.chain} paid={heldCoins * v.entry} worth={heldCoins * v.price} />
-        )}
         {tooMuch && <p className="mt-3 text-[14px] text-down">{side === "buy" ? "More than your cash ready. Add money first." : `You hold ${coins(heldCoins)} $${v.symbol}.`}</p>}
         <div className="mt-5">
           <SlideToTrade
@@ -358,9 +358,6 @@ function Ticket(props: Venue) {
           {heldUsd !== null && heldCoins > 0 && <span> ({usd(heldUsd)})</span>}
         </span>
       </div>
-      {heldCoins > 0 && v.entry !== undefined && v.price !== undefined && v.price > 0 && (
-        <PnlLine pnl={pnlOf(heldCoins, v.price, v.entry)} entry={v.entry} symbol={v.symbol} chain={v.chain} paid={heldCoins * v.entry} worth={heldCoins * v.price} />
-      )}
 
       {estimate && (
         <p className="mt-2 text-[12px] leading-snug text-muted">
@@ -409,6 +406,9 @@ function Ticket(props: Venue) {
       <p className="mt-3 text-[12px] leading-snug text-dim">{v.footnote}</p>
       {v.price !== undefined && <p className="sr-only">Price {fmtPrice(v.price)}</p>}
     </section>
+    {/* What selling it all would really pay: under the ticket, so its buttons never move as it loads. On phones the ticket
+        is a sheet, so the card goes on the page itself. */}
+    {v.held > BigInt(0) && (phone ? slot && createPortal(position, slot) : position)}
     <CoinOrderList coin={v.coin} decimals={v.decimals} cashDecimals={v.cashDecimals} />
     </>
   );
@@ -514,25 +514,6 @@ function SafetyPanel({ check, symbol, asking, note, oneClick = false, onAccept, 
 
 /** A sell button's takings, short: "$0.84", "$12.40", "$1.2k". */
 const usdShort = (x: number) => (x >= 1_000 ? "$" + (x / 1_000).toFixed(1) + "k" : x >= 0.01 ? "$" + x.toFixed(2) : "<$0.01");
-
-/** Profit or loss on the bag against what it cost (green up, red down), with the average entry. */
-function PnlLine({ pnl, entry, symbol, chain, paid, worth }: { pnl: { usd: number; pct: number }; entry: number; symbol: string; chain: string; paid: number; worth: number }) {
-  const chainName = chain === "solana" ? "Solana" : chain === "bnb" || chain === "bsc" ? "BNB Chain" : chain === "robinhood" ? "Robinhood Chain" : chain === "elysium" ? "Elysium" : "Base";
-  // In market cap, like the chart ("Bought at $30K MC"); the price per coin while the supply is unknown.
-  const supply = useCoinSupply();
-  return (
-    <p className="mt-1 flex items-center justify-between gap-2 text-[12px] text-muted">
-      <span>
-        Bought at <span className="font-mono text-chrome" title={`${fmtPrice(entry)} per coin`}>{atPrice(entry, supply)}</span>
-      </span>
-      <span className="flex items-center gap-2">
-        <span className={`font-mono ${pnl.usd >= 0 ? "text-up" : "text-down"}`}>{pnlText(pnl)}</span>
-        {/* The bag as a picture to post: what it cost and what it's worth now. */}
-        <ShareTrade card={{ symbol, chain: chainName, title: "Open trade", pnl, facts: [["Paid", usdShort(paid)], ["Worth now", usdShort(worth)]] }} />
-      </span>
-    </p>
-  );
-}
 
 /**
  * One balance for a chain's ticket (Option A, Base mainnet): the quick-buy size moves to this chain as soon as the

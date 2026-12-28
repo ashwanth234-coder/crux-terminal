@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useSolanaTrading } from "@/hooks/useSolanaTrading";
 import { useWalletTrading } from "@/hooks/useBnbTrading";
@@ -14,8 +14,8 @@ import { useCoinOrders } from "@/hooks/useCoinOrders";
 import { ExitTrackBar, exitsOf } from "@/components/portfolio/ExitTrackBar";
 import { holdingsOf, NOT_COPIED } from "@/lib/walletCopy";
 
-const CHAIN: Record<Position["chain"], string> = { solana: "Solana", base: "Base", bsc: "BNB Chain", robinhood: "Robinhood Chain", elysium: "Elysium" };
-const pageOf = (chain: Position["chain"], coin: string) => (chain === "solana" ? `/sol/${coin}` : chain === "base" ? `/base/${coin}` : chain === "robinhood" ? `/rh/${coin}` : chain === "elysium" ? `/ely/${coin}` : `/bnb/${coin}`);
+export const CHAIN: Record<Position["chain"], string> = { solana: "Solana", base: "Base", bsc: "BNB Chain", robinhood: "Robinhood Chain", elysium: "Elysium" };
+export const pageOf = (chain: Position["chain"], coin: string) => (chain === "solana" ? `/sol/${coin}` : chain === "base" ? `/base/${coin}` : chain === "robinhood" ? `/rh/${coin}` : chain === "elysium" ? `/ely/${coin}` : `/bnb/${coin}`);
 const usd = (n: number) => (n === 0 ? "$0.00" : n >= 1 ? `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}` : `$${n.toFixed(n >= 0.01 ? 2 : 4)}`);
 
 /** One coin held. `marketCash`: the cash in its market (Solana coins); `boughtAt`: when Crux last recorded a trade in it. */
@@ -43,6 +43,25 @@ export function useSolanaRows(): { rows: Row[]; reading: boolean } {
   return { rows, reading: (!!solWallet && jup.isLoading) || facts.isLoading };
 }
 
+/**
+ * Every coin held, on every chain. `readers` must be rendered: each non-Solana coin reads its own bag there and reports
+ * it. Shared by the portfolio, Crux Desk and the terminal's Positions tab.
+ */
+export function useHeldCoins(): { rows: Row[]; readers: ReactNode; reading: boolean } {
+  const pos = usePositions();
+  const { rows: solRows, reading: solReading } = useSolanaRows();
+  const evm = pos.positions.filter((p) => p.chain !== "solana");
+  // Each EVM row reads its own bag; its value and profit report back for the totals.
+  const [evmRows, setEvmRows] = useState<Record<string, Row | null>>({});
+  const report = useCallback((k: string, r: Row | null) => setEvmRows((m) => (m[k] === r ? m : { ...m, [k]: r })), []);
+  return {
+    rows: [...solRows, ...Object.values(evmRows).filter((r): r is Row => r !== null)],
+    readers: evm.map((p) => <EvmBag key={`${p.chain}:${p.coin}`} p={p} onRow={report} />),
+    // Until every bag has answered, "no coins" would be a guess.
+    reading: pos.loading || solReading || evm.some((p) => evmRows[`${p.chain}:${p.coin}`] === undefined),
+  };
+}
+
 /** At most this many sells in one confirm card (lib/commandIntent MAX_STEPS). */
 const MAX_SELLS = 6;
 
@@ -63,7 +82,7 @@ function SellMany({ rows, offer, on, onCommand }: { rows: Row[]; offer: "profit"
   }
   const total = go.reduce((s, r) => s + worth(r), 0);
   return (
-    <div className="mt-2 rounded-lg border border-line-2 px-3 py-2.5">
+    <div className="mt-2 rounded-2xl bg-tint/[0.05] px-3 py-2.5">
       <button
         type="button"
         onClick={() => onCommand(go.map((r) => `sell all ${r.coin}${on(r)}`).join(", "), `Sell all ${go.map((r) => `$${r.symbol}`).join(", ")}`)}
@@ -88,28 +107,18 @@ function SellMany({ rows, offer, on, onCommand }: { rows: Row[]; offer: "profit"
  */
 /** `compact`: the Ask Crux version (a list, each coin with buttons that send `onCommand`). */
 export function YourCoins({ compact = false, onCommand, offer }: { compact?: boolean; onCommand?: (command: string, say?: string) => void; /** "sell all coins in profit" / "sell everything": one button for one confirm card. */ offer?: "profit" | "all" } = {}) {
-  const pos = usePositions();
   // The take profit / stop loss each coin is waiting on, for its live track.
   const { orders } = useCoinOrders();
-  const { rows: solRows, reading: solReading } = useSolanaRows();
-  const evm = pos.positions.filter((p) => p.chain !== "solana");
-
-  // Each EVM row reads its own bag; its value and profit report back for the totals.
-  const [evmRows, setEvmRows] = useState<Record<string, Row | null>>({});
-  const report = useCallback((k: string, r: Row | null) => setEvmRows((m) => (m[k] === r ? m : { ...m, [k]: r })), []);
-  const rows = [...solRows, ...Object.values(evmRows).filter((r): r is Row => r !== null)];
+  const { rows, readers, reading } = useHeldCoins();
   const value = rows.reduce((s, r) => s + (r.price !== undefined ? r.held * r.price : 0), 0);
   const withEntry = rows.filter((r) => r.entry !== undefined && r.price !== undefined);
   const pnl = withEntry.reduce((s, r) => s + pnlOf(r.held, r.price!, r.entry!).usd, 0);
-  const reading = solReading;
 
   if (compact) {
     const on = (r: Row) => ` on ${r.chain === "bsc" ? "bnb" : r.chain}`;
     return (
       <div>
-        {evm.map((p) => (
-          <EvmBag key={`${p.chain}:${p.coin}`} p={p} onRow={report} />
-        ))}
+        {readers}
         {rows.length === 0 ? (
           <p>{reading ? "Reading your coins…" : "You don't hold any coins yet. Want me to find one?"}</p>
         ) : (
@@ -124,7 +133,7 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
               {rows.map((r) => {
                 const p = r.entry !== undefined && r.price !== undefined ? pnlOf(r.held, r.price, r.entry) : null;
                 return (
-                  <li key={`${r.chain}:${r.coin}`} className="rounded-lg border border-line-2 px-3 py-2">
+                  <li key={`${r.chain}:${r.coin}`} className="rounded-2xl bg-tint/[0.05] px-3 py-2">
                     <p className="flex items-baseline justify-between gap-3 text-[13px]">
                       <span>
                         <span className="font-medium">${r.symbol}</span> <span className="text-[12px] text-dim">{CHAIN[r.chain]}</span>
@@ -142,7 +151,7 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
                           { label: "Take profit 2×", command: `sell all ${r.coin} at 2x${on(r)}`, say: `Sell all my ${r.symbol} at 2×` },
                           { label: "Stop loss 20%", command: `stop loss 20% on ${r.coin}${on(r)}`, say: `Stop loss 20% on ${r.symbol}` },
                         ].map((o) => (
-                          <button key={o.label} type="button" onClick={() => onCommand(o.command, o.say)} className="rounded-full border border-line-2 px-2.5 py-0.5 text-[12px] text-muted hover:border-chrome/40 hover:text-chrome">
+                          <button key={o.label} type="button" onClick={() => onCommand(o.command, o.say)} className="inline-flex min-h-9 items-center rounded-full bg-tint/[0.08] px-3.5 text-[13px] text-chrome transition-colors hover:bg-tint/[0.14]">
                             {o.label}
                           </button>
                         ))}
@@ -180,9 +189,7 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
           <dd className="mt-1.5 font-mono text-[20px] text-bright sm:text-[26px]">{reading && rows.length === 0 ? "…" : rows.length}</dd>
         </div>
       </dl>
-      {evm.map((p) => (
-        <EvmBag key={`${p.chain}:${p.coin}`} p={p} onRow={report} />
-      ))}
+      {readers}
       <div className="overflow-x-auto rounded-2xl bg-panel">
         <table className={`w-full border-collapse ${rows.length ? "min-w-[640px]" : ""}`}>
           <thead className={rows.length ? undefined : "hidden"}>
@@ -257,11 +264,11 @@ export function YourCoins({ compact = false, onCommand, offer }: { compact?: boo
   );
 }
 
-/** One BNB Chain or Base coin Crux recorded buying: its bag (the wallet's balance) and price, reported as a row. */
+/** One coin Crux recorded buying on a chain other than Solana: its bag (the wallet's balance) and price, reported as a row. */
 export function EvmBag({ p, onRow }: { p: Position; onRow: (k: string, r: Row | null) => void }) {
-  const chain = p.chain === "base" ? "base" : "bnb";
+  const chain = p.chain === "bsc" || p.chain === "solana" ? "bnb" : p.chain;
   const t = useWalletTrading(chain, p.coin);
-  const facts = useQuery({ queryKey: ["your-coins-evm", p.chain, p.coin], refetchInterval: 30_000, queryFn: () => bnbCoin(p.coin, p.chain === "base" ? "base" : "bsc") });
+  const facts = useQuery({ queryKey: ["your-coins-evm", p.chain, p.coin], refetchInterval: 30_000, queryFn: () => bnbCoin(p.coin, p.chain === "solana" ? "bsc" : p.chain) });
   const k = `${p.chain}:${p.coin}`;
   const decimals = t.holdings?.coin?.decimals ?? 18;
   const held = t.holdings?.coin ? Number(t.holdings.coin.amount) / 10 ** decimals : null;
@@ -269,7 +276,8 @@ export function EvmBag({ p, onRow }: { p: Position; onRow: (k: string, r: Row | 
   const symbol = facts.data?.symbol ?? "COIN";
   const supply = supplyOf(facts.data?.mcap, price);
   useEffect(() => {
-    onRow(k, held === null || held <= 0 ? null : { chain: p.chain, coin: p.coin, symbol, held, price, entry: entryPrice(p, decimals), boughtAt: p.updatedAt, supply });
+    if (held === null) return; // still reading
+    onRow(k, held <= 0 ? null : { chain: p.chain, coin: p.coin, symbol, held, price, entry: entryPrice(p, decimals), boughtAt: p.updatedAt, supply });
   }, [k, held, price, symbol, decimals, p, onRow, supply]);
   return null;
 }

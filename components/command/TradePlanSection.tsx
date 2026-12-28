@@ -50,7 +50,7 @@ export function TradePlanSection({
               aria-checked={choice === p}
               disabled={locked}
               onClick={() => onChoice(p)}
-              className={`rounded-full border px-2.5 py-1 text-[12px] ${choice === p ? "border-chrome/70 bg-tint/[0.06] text-chrome" : "border-line text-muted hover:border-line-2"}`}
+              className={`inline-flex min-h-9 items-center rounded-full px-3.5 text-[13px] transition-colors ${choice === p ? "bg-chrome text-void" : "bg-tint/[0.08] text-chrome hover:bg-tint/[0.14]"}`}
               title={p === "none" ? "Just buy. No automatic sells." : p === "testFloor" ? "Temporary, for testing a real stop-loss sale" : PRESET_HINTS[p]}
             >
               {p === "none" ? "No plan" : p === "testFloor" ? TEST_FLOOR_NAME : PRESET_NAMES[p]}
@@ -69,7 +69,7 @@ export function TradePlanSection({
             </p>
           </>
         ) : (
-          <p className="mt-2 text-[12px] text-signal">No stop-loss set: pick a plan to add a floor (Balanced sells everything at about −25%).</p>
+          <p className="mt-2 text-[12px] text-gold">No stop-loss set: pick a plan to add a floor (Balanced sells everything at about −25%).</p>
         )}
       </div>
 
@@ -80,7 +80,7 @@ export function TradePlanSection({
 
 export function DeskBanner({ desk, loading, error }: { desk?: DeskCheck; loading: boolean; error: boolean }) {
   if (loading) return <p className="text-[13px] text-dim">Desk check: reading the market…</p>;
-  if (error || !desk) return <p className="rounded-lg border border-signal/60 px-3 py-2 text-[13px] text-signal">{"Desk check couldn't finish. The usual buy check still applies."}</p>;
+  if (error || !desk) return <p className="rounded-2xl bg-gold/10 px-3 py-2 text-[13px] text-gold">{"Desk check couldn't finish. The usual buy check still applies."}</p>;
   const tone = TONE[desk.level];
   return (
     <div className={`rounded-lg border px-3 py-2 text-[13px] ${tone.box}`}>
@@ -97,12 +97,12 @@ export function DeskBanner({ desk, loading, error }: { desk?: DeskCheck; loading
       )}
       <ul className="mt-1 space-y-0.5">
         {desk.lines.map((l) => (
-          <li key={l.text} className={l.level === "amber" ? "text-signal" : "text-muted"}>
+          <li key={l.text} className={l.level === "amber" ? "text-gold" : "text-muted"}>
             {l.level === "amber" ? "⚠" : "✓"} {l.text}
           </li>
         ))}
       </ul>
-      {desk.suggestedUsd !== undefined && <p className="mt-1 text-signal">A safer size here is about ${desk.suggestedUsd}.</p>}
+      {desk.suggestedUsd !== undefined && <p className="mt-1 text-gold">A safer size here is about ${desk.suggestedUsd}.</p>}
       <p className="mt-1 text-[12px] text-dim">{desk.route}</p>
     </div>
   );
