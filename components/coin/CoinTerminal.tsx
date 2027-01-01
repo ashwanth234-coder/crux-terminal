@@ -15,6 +15,8 @@ import { explorer, poolStats, type CoinTrade, type PoolStats } from "@/lib/coinM
 import { fmtCompact, fmtPrice, type ChartNetwork } from "@/lib/solanaCoins";
 import { HolderMap } from "@/components/coin/HolderMap";
 import { useTradingSince } from "@/hooks/useTradingSince";
+import { SaveCoin } from "@/components/coin/SaveCoin";
+import { useTerminalKeys } from "@/hooks/useTerminalKeys";
 import { SafetyStrip } from "@/components/coin/SafetyStrip";
 import { SaveStar } from "@/components/wallets/SaveWallet";
 import { kolMarksOn, savedMarksOn, setKolMarks, setSavedMarks, SETTINGS_EVENT } from "@/components/chart/settings";
@@ -55,6 +57,10 @@ const ago = (now: number, t: number) => {
 };
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 const pct = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(2)}%`;
+/** A move's colour: none when it hasn't moved. */
+const moveTone = (n: number | undefined) => (n === undefined || Math.abs(n) < 0.005 ? "text-muted" : n > 0 ? "text-up" : "text-down");
+/** Nobody bought or sold it today: its moves are all zero, so the page says that instead. */
+const isQuiet = (s?: PoolStats) => !!s && s.volume24h === 0 && !s.buys24h && !s.sells24h;
 const amount = (n: number) => Intl.NumberFormat("en-US", { notation: n >= 1e6 ? "compact" : "standard", maximumFractionDigits: n >= 1 ? 2 : 6 }).format(n);
 const usd = (n: number) => (n >= 1_000 ? fmtCompact(n) : `$${n.toFixed(2)}`);
 
@@ -177,6 +183,11 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
     setAsk((a) => ({ side, n: a.n + 1 }));
     setSheet(true);
   };
+  // The keyboard's B and S: the ticket on that side with its amount ready to type (never a trade by itself).
+  useTerminalKeys((side) => {
+    setAsk((a) => ({ side, n: a.n + 1 }));
+    setTimeout(() => sheetRef.current?.querySelector<HTMLInputElement>("[data-amount]")?.focus(), 50);
+  });
   const closeSheet = useCallback(() => setSheet(false), []);
   const sheetOn = sheet && phone === true;
   useEffect(() => {
@@ -198,7 +209,7 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
 
   return (
     <TerminalShell>
-      <PhoneHead network={network} coin={coin} price={price} change={s?.change.h24 ?? coin?.change24h} onCoins={() => setRailOpen(true)} />
+      <PhoneHead network={network} token={token} quiet={isQuiet(s ?? undefined)} coin={coin} price={price} change={s?.change.h24 ?? coin?.change24h} onCoins={() => setRailOpen(true)} />
       <div className="hidden items-center gap-2 px-3 pb-2 lg:flex xl:hidden">
         <button
           type="button"
@@ -306,7 +317,7 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
 }
 
 /** Phones: the coin, its price and its day, large. */
-function PhoneHead({ network, coin, price, change, onCoins }: { network: ChartNetwork; coin: CoinFacts | null | undefined; price?: number; change?: number; onCoins: () => void }) {
+function PhoneHead({ network, token, quiet, coin, price, change, onCoins }: { network: ChartNetwork; token: string; quiet: boolean; coin: CoinFacts | null | undefined; price?: number; change?: number; onCoins: () => void }) {
   return (
     <section aria-label="Coin" className="px-4 pb-4 pt-2 lg:hidden">
       <div className="flex items-center gap-3">
@@ -318,13 +329,14 @@ function PhoneHead({ network, coin, price, change, onCoins }: { network: ChartNe
             ${coin?.symbol || "…"} · {CHAIN_LABEL[network]} <NotOfficial symbol={coin?.symbol} name={coin?.name} />
           </p>
         </div>
+        {coin?.symbol && <SaveCoin big coin={{ chain: network, address: token, symbol: coin.symbol, icon: coin.icon }} />}
         <button type="button" onClick={onCoins} className="h-10 shrink-0 rounded-full bg-panel-2 px-4 text-[14px] font-medium text-chrome">
           All coins
         </button>
       </div>
       <PriceTick price={price} big />
-      <p className={`mt-1 text-[16px] ${change === undefined ? "text-muted" : change >= 0 ? "text-up" : "text-down"}`}>
-        {change === undefined ? "—" : pct(change)} <span className="text-muted">past 24 hours</span>
+      <p className={`mt-1 min-h-6 text-[16px] ${quiet ? "text-muted" : moveTone(change)}`}>
+        {quiet ? "No trades in the last 24 hours" : change !== undefined && <>{pct(change)} <span className="text-muted">past 24 hours</span></>}
       </p>
     </section>
   );
@@ -337,10 +349,10 @@ function PhoneFacts({ network, token, mcap, liquidity, stats }: { network: Chart
   const launchpad = launchpadOf({ network, token, dexId: stats?.dexId });
   const links = coinLinks(undefined, stats?.info);
   const rows: [string, string][] = [
-    ["Market cap", mcap !== undefined ? fmtCompact(mcap) : "—"],
-    ["Pool money", liquidity !== undefined ? fmtCompact(liquidity) : "—"],
-    ["Volume, 24 hours", stats?.volume24h !== undefined ? fmtCompact(stats.volume24h) : "—"],
-    ["Age", stats?.createdAt ? ago(now, stats.createdAt) : "—"],
+    ...(mcap !== undefined ? ([["Market cap", fmtCompact(mcap)]] as [string, string][]) : []),
+    ...(liquidity !== undefined ? ([["Pool money", fmtCompact(liquidity)]] as [string, string][]) : []),
+    ...(stats?.volume24h !== undefined ? ([["Volume, 24 hours", fmtCompact(stats.volume24h)]] as [string, string][]) : []),
+    ...(stats?.createdAt ? ([["Age", ago(now, stats.createdAt)]] as [string, string][]) : []),
     ...(launchpad ? ([["Launched on", launchpad]] as [string, string][]) : []),
   ];
   return (
@@ -415,6 +427,7 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
             <h1 className="font-display-md text-[20px] leading-none text-chrome">${coin?.symbol || "…"}</h1>
             <span className="truncate text-[13px] text-muted">{coin?.name}</span>
             <NotOfficial symbol={coin?.symbol} name={coin?.name} />
+            {coin?.symbol && <SaveCoin coin={{ chain: network, address: token, symbol: coin.symbol, icon: coin.icon }} />}
           </div>
           <div className="mt-1 flex items-center gap-1.5">
             <span className="text-[12px] text-muted">
@@ -464,18 +477,24 @@ function CoinBar({ network, token, coin, price, mcap, stats }: { network: ChartN
       </div>
       <PriceTick price={price} />
       <div className="flex gap-1.5">
-        {moves.map(([label, v]) => (
-          <span key={label} className={`rounded-full bg-panel-2 px-2.5 py-1 text-[12px] font-medium`}>
-            <span className="text-muted">{label} </span>
-            <span className={v === undefined ? "text-muted" : v >= 0 ? "text-up" : "text-down"}>{v === undefined ? "—" : pct(v)}</span>
-          </span>
-        ))}
+        {isQuiet(stats) ? (
+          <span className="rounded-full bg-panel-2 px-2.5 py-1 text-[12px] font-medium text-muted">No trades in the last 24 hours</span>
+        ) : (
+          moves.map(([label, v]) =>
+            v === undefined ? null : (
+              <span key={label} className="rounded-full bg-panel-2 px-2.5 py-1 text-[12px] font-medium">
+                <span className="text-muted">{label} </span>
+                <span className={moveTone(v)}>{pct(v)}</span>
+              </span>
+            ),
+          )
+        )}
       </div>
       <dl className="flex flex-wrap gap-x-5 gap-y-1 font-mono text-[13px]">
-        <Stat label="Market cap" value={mcap !== undefined ? fmtCompact(mcap) : "—"} />
-        <Stat label="Pool money" value={liquidity !== undefined ? fmtCompact(liquidity) : "—"} />
-        <Stat label="Volume 24h" value={stats?.volume24h !== undefined ? fmtCompact(stats.volume24h) : "—"} />
-        <Stat label="Age" value={stats?.createdAt ? ago(now, stats.createdAt) : "—"} />
+        {mcap !== undefined && <Stat label="Market cap" value={fmtCompact(mcap)} />}
+        {liquidity !== undefined && <Stat label="Pool money" value={fmtCompact(liquidity)} />}
+        {!!stats?.volume24h && <Stat label="Volume 24h" value={fmtCompact(stats.volume24h)} />}
+        {!!stats?.createdAt && <Stat label="Age" value={ago(now, stats.createdAt)} />}
       </dl>
     </section>
   );
@@ -585,11 +604,11 @@ function Desk({
               className={`relative shrink-0 rounded-full px-3 py-1.5 text-[13px] transition-colors ${tab === t ? "bg-panel-2 text-chrome" : "text-muted hover:text-chrome"}`}
             >
               {label}
-              {t === "trades" && <span className="ml-1.5 font-mono text-dim">{trades.length}</span>}
+              {t === "trades" && trades.length > 0 && <span className="ml-1.5 font-mono text-dim">{trades.length}</span>}
             </button>
           ))}
         </div>
-        {tab === "trades" && (
+        {tab === "trades" && trades.length > 0 && (
           <div className="flex shrink-0 items-center gap-3 text-[12px]">
             {focus && (
               <button type="button" onClick={() => setFocus(null)} className="rounded-lg bg-panel-2 px-2 py-0.5 font-mono text-chrome">
@@ -597,7 +616,7 @@ function Desk({
               </button>
             )}
             <MinTradeFilter value={minUsd} onChange={setMinUsd} />
-            <StarsOnChart />
+            {saved.size > 0 && <StarsOnChart />}
             {kolFeed.on && <KolsOnChart count={kolFeed.trades.length} />}
             {saved.size > 0 && (
               <label className="flex items-center gap-1.5 text-dim" title="Only trades by wallets you saved">
@@ -648,7 +667,7 @@ function Desk({
       ) : busy ? (
         <p className="px-2 py-4 text-[13px] text-dim">Trades are busy for a moment. Trying again…</p>
       ) : shown.length === 0 ? (
-        <p className="px-2 py-4 text-[13px] text-dim">No trades to show{focus || minUsd || savedOnly ? " with this filter" : " yet"}.</p>
+        <p className="px-2 py-4 text-[13px] text-dim">{trades.length > 0 ? "No trades to show with this filter." : isQuiet(stats) ? "Nobody has traded this coin in the last 24 hours. Selling it may be hard." : "No trades to show yet."}</p>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[560px] text-left">

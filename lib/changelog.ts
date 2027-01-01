@@ -15,6 +15,12 @@ export const CHANGELOG: ChangelogEntry[] = [
       "\"Launch a coin\" is one of the first buttons on the home page.",
       "Fixed: the browser tab kept a coin page's name after you left that page.",
       "Fixed: pasting the address of a quiet Elysium coin could open an empty page marked Base. Coins that haven't traded lately now open on their own chain with their chart, on every chain.",
+      "Save a coin with the star beside its name and find it again under Saved in the coin list.",
+      "The coin list shows each coin's market cap, and keeps the list and chain you picked as you move between coins.",
+      "Coin pages no longer show rows of dashes and zeros. If a check can't be made or nobody has traded a coin today, one line says so.",
+      "The trade box tells you what you get and the Crux fee before you buy, and offers Add money when your cash is too low.",
+      "On a computer: press / to search, B or S to open Buy or Sell, J or K for the next or previous coin. None of them places a trade.",
+      "Fixed: your account page could stay empty for a long time. Your balance now shows right away.",
     ],
   },
   {

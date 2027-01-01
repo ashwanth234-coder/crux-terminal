@@ -259,6 +259,7 @@ export function TokenSearch({ className = "", autoFocus = false, onDone }: { cla
           type="search"
           autoComplete="off"
           spellCheck={false}
+          title="Press / to search"
           placeholder="Search or paste a coin address"
           value={value}
           autoFocus={autoFocus}

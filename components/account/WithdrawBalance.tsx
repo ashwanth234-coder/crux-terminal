@@ -62,7 +62,8 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  if (health.data !== true || !crux.loggedIn) return null;
+  // The account page shows the balance at once; only the withdrawal part waits for the server.
+  if (!crux.loggedIn || (health.data !== true && !asAccount)) return null;
   const bound = binding.data?.wallet ?? null;
   const pending = binding.data?.pending ?? null;
   const chains: PayChain[] = ["base", "bnb", ...(one.perChain.robinhood !== undefined ? (["robinhood"] as const) : []), ...(one.perChain.elysium !== undefined ? (["elysium"] as const) : [])];
@@ -126,7 +127,9 @@ export function WithdrawBalance({ asAccount = false }: { asAccount?: boolean } =
         </p>
       )}
 
-      {binding.isLoading ? (
+      {(health.data !== true && !health.isPending) || (binding.isError && !binding.data) ? (
+        <p className="mt-4 text-[13px] text-muted">Withdrawals can&apos;t be reached right now. Your money stays where it is. Try again in a minute.</p>
+      ) : health.isPending || binding.isPending ? (
         <p className="mt-4 text-[13px] text-dim">Reading your withdrawal wallet…</p>
       ) : !bound && pending && !changing ? (
         <div className="mt-4 rounded-xl bg-panel-2 px-3 py-2.5 text-[12px]">

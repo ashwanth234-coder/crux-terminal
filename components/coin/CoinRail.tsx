@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CoinIcon } from "@/components/ui/CoinIcon";
+import { useSavedCoins } from "@/hooks/useSavedCoins";
+import { savedFacts, savedHref, savedKey, type SavedCoin } from "@/lib/savedCoins";
 import { useAfterChart } from "@/hooks/useAfterChart";
 import { isRepeatMajor } from "@/lib/majors";
 import { BASE_MAJORS, baseStocks, BNB_MAJORS, bnbMajors, evmMajors, freshBnbCoins, freshEvmCoins, trendingBnbCoins, trendingEvmCoins, type MajorCoin } from "@/lib/coinMarket";
 import { fmtCompact, freshSolanaCoins, solanaCoins, SOLANA_MAJORS_LISTED, solanaStocks, trendingSolanaCoins, type CurveCoin } from "@/lib/solanaCoins";
 
 type Chain = "all" | "sol" | "bnb" | "base" | "rh" | "ely";
-type Category = "trending" | "new" | "bonding" | "graduated" | "gainers" | "stocks" | "top";
+type Category = "saved" | "trending" | "new" | "bonding" | "graduated" | "gainers" | "stocks" | "top";
 type Item = {
   key: string;
   href: string;
@@ -30,7 +32,10 @@ const CATEGORIES: [Category, string][] = [
   ["trending", "Trending"],
   ["new", "New"],
   ["stocks", "Stocks"],
+  ["saved", "Saved"],
 ];
+/** What the number on the right of each row is. */
+const COLUMN: Record<Category, string> = { saved: "Last hour", trending: "Last hour", gainers: "Last hour", stocks: "Last hour", new: "Age", bonding: "Progress", graduated: "Last hour", top: "24 hours" };
 /** The other lists, one tap further in. */
 const MORE: [Category, string][] = [
   ["gainers", "Gainers"],
@@ -62,6 +67,9 @@ const CHAINS: [Chain, string][] = [
   ["rh", "Robinhood"],
   ["ely", "Elysium"],
 ];
+/** The list a trader left open, kept while they move between coins (each chain's page draws its own list: it used to start over on Trending). */
+let left: { chain: Chain; cat: Category } | null = null;
+const SAVED_CHAIN: Record<SavedCoin["chain"], Item["chain"]> = { solana: "sol", bsc: "bnb", base: "base", robinhood: "rh", elysium: "ely" };
 const CHAIN_NAME = Object.fromEntries(CHAINS) as Record<Chain, string>;
 
 /** A Crux launch on Base, as /api/launches lists it (lib/launchFeed.ts). */
@@ -78,8 +86,12 @@ const age = (ms: number) => {
  * (biggest movers this hour, on real trading), Stocks (tokenized stocks) and Top (the big coins). No stablecoins. Clicking one switches the terminal.
  */
 export function CoinRail({ current, initialCat = "trending" }: { current: string; initialCat?: Category }) {
-  const [chain, setChain] = useState<Chain>("all");
-  const [cat, setCat] = useState<Category>(initialCat);
+  const [chain, setChain] = useState<Chain>(left?.chain ?? "all");
+  const [cat, setCat] = useState<Category>(left?.cat ?? initialCat);
+  useEffect(() => {
+    left = { chain, cat };
+  }, [chain, cat]);
+  const saved = useSavedCoins().coins;
   const wantSol = chain === "all" || chain === "sol";
   const wantBnb = chain === "all" || chain === "bnb";
   const wantBase = chain === "all" || chain === "base";
@@ -134,6 +146,8 @@ export function CoinRail({ current, initialCat = "trending" }: { current: string
   const baseStockList = useQuery({ queryKey: ["base-stocks"], queryFn: baseStocks, refetchInterval: 120_000, staleTime: 60_000, enabled: after && cat === "stocks" && wantBase });
   const solStocks = useQuery({ queryKey: ["solana-stocks"], queryFn: solanaStocks, refetchInterval: 60_000, staleTime: 30_000, enabled: after && cat === "stocks" && wantSol });
 
+  const savedLive = useQuery({ queryKey: ["saved-coins", saved.map(savedKey).join()], queryFn: () => savedFacts(saved), refetchInterval: 30_000, staleTime: 15_000, placeholderData: (d) => d, enabled: after && cat === "saved" && saved.length > 0 });
+
   const sol = (c: { mint: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `sol:${c.mint}`, href: `/sol/${c.mint}`, chain: "sol", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
   const bnb = (c: { address: string; symbol: string; icon?: string; mcap?: number }, extra: Partial<Item> = {}): Item => ({ key: `bnb:${c.address}`, href: `/bnb/${c.address}`, chain: "bnb", symbol: c.symbol, icon: c.icon, mcap: c.mcap, ...extra });
 
@@ -152,7 +166,14 @@ export function CoinRail({ current, initialCat = "trending" }: { current: string
 
   let items: Item[] = [];
   let loading = false;
-  if (cat === "top") {
+  if (cat === "saved") {
+    items = saved
+      .filter((c) => chain === "all" || SAVED_CHAIN[c.chain] === chain)
+      .map((c) => {
+        const f = savedLive.data?.[savedKey(c)];
+        return { key: `saved:${savedKey(c)}`, href: savedHref(c), chain: SAVED_CHAIN[c.chain], symbol: c.symbol, icon: c.icon ?? f?.icon, mcap: f?.mcap, change: f?.change1h };
+      });
+  } else if (cat === "top") {
     const s = wantSol ? (solTop.data ?? []).map((c) => sol(c, { change: c.change24h })) : [];
     const b = wantBnb ? (bnbTop.data ?? BNB_MAJORS.map((m): MajorCoin => ({ ...m, name: m.symbol }))).map((c) => bnb(c, { change: c.change24h })) : [];
     const ba = wantBase ? [...baseLaunches.map((c) => baseItem(c)), ...notCrux(baseTop.data ?? BASE_MAJORS.map((m): MajorCoin => ({ ...m, name: m.symbol }))).map((c) => baseCoin(c, { change: c.change24h }))] : [];
@@ -245,9 +266,15 @@ export function CoinRail({ current, initialCat = "trending" }: { current: string
           ))}
         </select>
       </div>
+      {items.length > 0 && (
+        <p className="flex justify-between px-4 pb-1 pt-0.5 text-[12px] text-dim">
+          <span>Market cap</span>
+          <span>{COLUMN[cat]}</span>
+        </p>
+      )}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {note && <p className="border-b border-line px-3 py-2 text-[12px] leading-snug text-dim">{note}</p>}
-        <List items={items} current={current} empty={loading || !after ? "Loading…" : note ? "" : "Nothing here right now."} />
+        <List items={items} current={current} empty={cat === "saved" ? "Tap the star on a coin's page to keep it here." : loading || !after ? "Loading…" : note ? "" : "Nothing here right now."} />
       </div>
     </nav>
   );
@@ -269,7 +296,11 @@ function List({ items, current, empty }: { items: Item[]; current: string; empty
               <CoinIcon src={c.icon} symbol={c.symbol} seed={c.key} className="h-8 w-8" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-medium leading-tight text-chrome">{c.symbol}</span>
-                <span className="block truncate text-[12px] leading-tight text-muted">{CHAIN_NAME[c.chain]}</span>
+                <span className="block truncate text-[12px] leading-tight text-muted">
+                  {!!c.mcap && <span className="text-chrome/80">{fmtCompact(c.mcap)}</span>}
+                  {!!c.mcap && " · "}
+                  {CHAIN_NAME[c.chain]}
+                </span>
               </span>
               <span className="min-w-12 text-right text-[13px]">
                 {c.progress !== undefined ? (
@@ -280,14 +311,12 @@ function List({ items, current, empty }: { items: Item[]; current: string; empty
                     </span>
                   </span>
                 ) : c.change !== undefined ? (
-                  <span className={c.change >= 0 ? "text-up" : "text-down"}>
-                    {c.change >= 0 ? "+" : ""}
-                    {Math.abs(c.change) >= 100 ? Math.round(c.change) : c.change.toFixed(1)}%
+                  <span className={Math.abs(c.change) < 0.05 ? "text-muted" : c.change > 0 ? "text-up" : "text-down"}>
+                    {c.change >= 0.05 ? "+" : ""}
+                    {Math.abs(c.change) < 0.05 ? "0" : Math.abs(c.change) >= 100 ? Math.round(c.change) : c.change.toFixed(1)}%
                   </span>
                 ) : c.createdAt ? (
                   <span className="text-dim">{age(c.createdAt)}</span>
-                ) : c.mcap !== undefined ? (
-                  <span className="text-dim">{fmtCompact(c.mcap)}</span>
                 ) : null}
               </span>
             </Link>

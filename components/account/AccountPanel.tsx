@@ -21,6 +21,7 @@ import {
   withdrawNetworkFee,
   withdrawToNetwork,
   WITHDRAW_NETWORKS,
+  type AccountSigner,
   type WithdrawNetwork,
 } from "@/lib/account";
 import { ExportWallets } from "@/components/account/ExportWallets";
@@ -172,26 +173,16 @@ export function AccountPanel() {
     );
   }
 
-  if (a.setup.needed) {
+  // Mainnet never waits for the account contract: the one balance is the account, and an earlier one is only looked for
+  // (slowly, over old blocks) so its money can be moved. The page used to stay empty until that search ended (2027-01-01).
+  if (IS_TESTNET && a.setup.needed) {
     const typed = withdrawTo.trim() || a.setup.suggested || wallet || "";
     const choice = isAddress(typed, { strict: false }) ? getAddress(typed) : null;
     const bad = typed !== "" && (!choice || choice === a.owner);
     return (
       <Frame label={a.label} onLogout={() => void a.logout()}>
-        {/* The one balance can be withdrawn without a Savings Vault. */}
-        {!IS_TESTNET && (
-          <div className="mx-auto mb-6 max-w-[560px]">
-            <WithdrawBalance asAccount />
-            <div className="mt-6">
-              <EmergencyExit />
-            </div>
-          </div>
-        )}
-        {/* Mainnet: the one balance does everything (trade, launch, Desk, withdraw), so a login without a Savings Vault isn't
-            offered one: "Create my account" read as if their account didn't exist yet (founder, 2026-12-08). */}
-        {IS_TESTNET && (
         <section className="mx-auto max-w-[560px] rounded-2xl bg-panel p-6">
-          <h2 className="text-[17px] font-medium text-chrome">{IS_TESTNET ? "Create your Crux account" : "Savings Vault (optional)"}</h2>
+          <h2 className="text-[17px] font-medium text-chrome">Create your Crux account</h2>
           {/* Which login key was checked for an earlier account, so "I had one" can be told apart from a different key. */}
           {a.owner && <p className="mt-1 font-mono text-[12px] text-dim">No earlier Crux account for login key {a.owner.slice(0, 6)}…{a.owner.slice(-4)}</p>}
           <p className="mt-2 text-[14px] leading-relaxed text-muted">
@@ -236,18 +227,18 @@ export function AccountPanel() {
             {busy === "create" ? "Finding your …5afe address…" : "Create my account"}
           </button>
         </section>
-        )}
       </Frame>
     );
   }
 
-  if (!a.owner || !a.account || !a.sign) {
+  if (IS_TESTNET && (!a.owner || !a.account || !a.sign)) {
     return <Frame><p className="text-[13px] text-dim">Setting up your login key…</p></Frame>;
   }
 
-  const owner = a.owner;
-  const account = a.account;
-  const sign = a.sign;
+  // Used only by the earlier account's own cards, which show only once it's known (showVault).
+  const owner = a.owner ?? zeroAddress;
+  const account = a.account ?? zeroAddress;
+  const sign: AccountSigner = a.sign ?? (() => Promise.reject(new Error("Your login is still loading. Try again in a moment.")));
   const bound = a.withdrawalAddress;
   const pending = a.pendingWithdrawalAddress;
   const eta = a.withdrawalChangeEta;
@@ -328,7 +319,7 @@ export function AccountPanel() {
 
   // Mainnet: one Crux account (the card at the top). An earlier 5afe account shows only while it still holds something,
   // so its money can be moved; an empty one isn't a second account to think about (founder 2026-12-08).
-  const oldHas = !IS_TESTNET && ((a.usdc ?? BigInt(0)) > BigInt(0) || held.length > 0 || v9.holdings.length > 0);
+  const oldHas = !IS_TESTNET && a.owner !== null && a.account !== null && ((a.usdc ?? BigInt(0)) > BigInt(0) || held.length > 0 || v9.holdings.length > 0);
   const showVault = IS_TESTNET || oldHas;
 
   // Protection, said once at the top: green while withdrawals are locked to one wallet, red until then.
@@ -578,7 +569,7 @@ export function AccountPanel() {
           </Card>
           )}
 
-          {V9_ON && (
+          {V9_ON && (a.account || wallet) && (
             <Card title="Creator rewards" sub="Fees from the coins you launched.">
               <CreatorRewards bare />
             </Card>

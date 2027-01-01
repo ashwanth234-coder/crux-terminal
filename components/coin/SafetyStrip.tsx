@@ -40,7 +40,8 @@ function useOwnership(network: ChartNetwork, token: string) {
 /**
  * Five numbers a trader checks before buying, under the coin's name: how much the 10 biggest wallets and the dev hold,
  * how much snipers grabbed in the first seconds, whether wallets look bundled, and whether the pool money is locked.
- * Amber when it's worth a second look; "—" when it isn't known (never guessed).
+ * Amber when it's worth a second look. A check that couldn't be made takes no room of its own: one quiet line says how
+ * many are missing and names them (never guessed, never silently dropped).
  */
 export function SafetyStrip({ network, token, trades, startedAt, supply, card = false }: { network: ChartNetwork; token: string; trades: readonly CoinTrade[]; startedAt?: number; supply: number; /** Phones: one check per line on a card. */ card?: boolean }) {
   const holders = useHolders(CHECK[network], token);
@@ -85,42 +86,55 @@ export function SafetyStrip({ network, token, trades, startedAt, supply, card = 
   const insider = insiderWarning(s);
   const p = (v: number) => `${v >= 10 ? v.toFixed(0) : v.toFixed(1)}%`;
   const liq = s.liquidity;
+  const reading = holders.isPending || own.isPending;
+  const unknown = [s.top10 === undefined && "Top 10 hold", !sold && s.dev === undefined && "Creator holds", !sn && "Early bots", !s.bundle && "Bought together", !liq && "Pool lock"].filter((x) => x !== false);
+  const none = unknown.length === 5;
   return (
     <div className={card ? "overflow-hidden rounded-2xl bg-panel" : ""}>
     {card && <h2 className="px-4 pt-4 text-[17px] font-medium text-chrome">Before you buy</h2>}
     <dl aria-label="Who holds this coin" className={card ? "px-4 py-2 [&>div]:justify-between [&>div]:py-2 [&_dd]:text-[15px] [&_dd]:font-medium [&_dt]:text-[15px]" : "flex flex-wrap gap-x-5 gap-y-1 px-4 pb-3 text-[13px] sm:px-5"}>
-      <Item label="Top 10 hold" title="How much the 10 biggest wallets hold (pools left out)" value={s.top10 !== undefined ? p(s.top10) : "—"} risky={(s.top10 ?? 0) >= RISKY.top10} />
+      {s.top10 !== undefined && <Item label="Top 10 hold" title="How much the 10 biggest wallets hold (pools left out)" value={p(s.top10)} risky={s.top10 >= RISKY.top10} />}
       {sold ? (
         <Item label="Creator holds" title="The creator bought at launch and has sold it all" value="sold out" risky danger />
       ) : (
-        <Item label="Creator holds" title="How much the coin's creator still holds" value={s.dev !== undefined ? p(s.dev) : "—"} risky={(s.dev ?? 0) >= RISKY.dev} />
+        s.dev !== undefined && <Item label="Creator holds" title="How much the coin's creator still holds" value={p(s.dev)} risky={s.dev >= RISKY.dev} />
       )}
-      <Item
+      {sn && <Item
         label="Early bots"
         title={
-          !sn
-            ? "Wallets that bought in the first 15 seconds of trading: not known for this coin"
-            : !sn.wallets
+          !sn.wallets
               ? "No wallet bought in the first 15 seconds of trading"
               : sn.among !== undefined
                 ? `${sn.wallets} wallets bought in the first 15 seconds of trading. Among the ${sn.among} biggest holders now, they hold ${p(sn.pct)} of the coin (smaller holdings aren't counted).`
                 : `${sn.wallets} wallets bought in the first 15 seconds of trading, and still hold about ${p(sn.pct)} of the coin (what they bought less what they sold).`
         }
-        value={!sn ? "—" : !sn.wallets ? "none" : sn.among !== undefined && sn.pct < 0.05 ? `${sn.wallets} · none in top ${sn.among}` : `${sn.wallets} · hold ${p(sn.pct)}`}
-        risky={(sn?.pct ?? 0) >= RISKY.snipers}
-      />
-      <Item
+        value={!sn.wallets ? "none" : sn.among !== undefined && sn.pct < 0.05 ? `${sn.wallets} · none in top ${sn.among}` : `${sn.wallets} · hold ${p(sn.pct)}`}
+        risky={sn.pct >= RISKY.snipers}
+      />}
+      {s.bundle && <Item
         label="Bought together"
         title="Many wallets holding almost the same amount: likely one buyer split across wallets"
-        value={s.bundle ? (s.bundle.wallets ? `${p(s.bundle.pct)} · ${s.bundle.wallets}` : "none") : "—"}
-        risky={!!s.bundle?.wallets}
-      />
-      <Item
+        value={s.bundle.wallets ? `${p(s.bundle.pct)} · ${s.bundle.wallets}` : "none"}
+        risky={!!s.bundle.wallets}
+      />}
+      {liq && <Item
         label="Pool lock"
-        title={liq?.kind === "locked" ? liq.why : liq ? "Share of the pool's money that can't be pulled out" : "Not known for this coin's pool"}
-        value={!liq ? "—" : liq.kind === "locked" ? "Locked" : liq.pct >= 99.5 ? "Locked" : liq.pct < 0.5 ? "Not locked" : `${p(liq.pct)} locked`}
-        risky={liq?.kind === "pct" && liq.pct < RISKY.liquidityPct}
-      />
+        title={liq.kind === "locked" ? liq.why : "Share of the pool's money that can't be pulled out"}
+        value={liq.kind === "locked" ? "Locked" : liq.pct >= 99.5 ? "Locked" : liq.pct < 0.5 ? "Not locked" : `${p(liq.pct)} locked`}
+        risky={liq.kind === "pct" && liq.pct < RISKY.liquidityPct}
+      />}
+      {!none && !reading && unknown.length > 0 && (
+        <div title={`Couldn't be checked for this coin: ${unknown.join(", ")}`} className="text-[12px] text-dim">
+          <dt className="inline !text-[12px]">Not known: </dt>
+          <dd className="inline !text-[12px] !font-normal">{unknown.map((u) => u.toLowerCase()).join(", ")}</dd>
+        </div>
+      )}
+      {none && (
+        <div className="text-[12px] text-dim">
+          <dt className="sr-only">Holder checks</dt>
+          <dd className="!text-[13px] !font-normal">{reading ? "Checking who holds this coin…" : network === "elysium" ? "Holder checks aren't available on Elysium yet. Buy only what you can lose." : "Nobody could check who holds this coin yet. Buy only what you can lose."}</dd>
+        </div>
+      )}
     </dl>
     {insider && (
       <p role="alert" className={`flex items-baseline gap-2 border-t px-4 py-1.5 text-[13px] sm:px-5 ${insider.danger ? "border-down/20 bg-down/[0.06] text-down" : "border-gold/20 bg-gold/[0.06] text-gold"}`}>

@@ -9,7 +9,7 @@ function isMac() {
   return /mac|iphone|ipad/i.test(nav.userAgentData?.platform ?? nav.platform ?? "");
 }
 
-function isEditable(target: EventTarget | null) {
+export function isEditable(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 }
 

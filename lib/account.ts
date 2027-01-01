@@ -1,4 +1,5 @@
 import { getAddress, getContractAddress, isAddress, keccak256, parseAbi, parseAbiItem, type Address, type Hex, type PublicClient } from "viem";
+import { onceEach } from "@/lib/onceEach";
 import { TESTNET } from "@/lib/chains";
 import { searchV3Nonce } from "@/lib/mineV3";
 import { postRelay } from "@/lib/session";
@@ -56,6 +57,13 @@ export async function findPreviousAccount(client: PublicClient, owner: Address):
   if (!factory || from === undefined) return null;
   return findAccountIn(client, factory, from, owner);
 }
+
+const previousReads = onceEach<V3Account | null>();
+/**
+ * findPreviousAccount, once per login on a page: it reads over 400 stretches of old blocks on Base, and every part of a
+ * page that uses the login ran its own (2027-01-01). A failed read is forgotten, so the next ask tries again.
+ */
+export const previousAccountOf = (client: PublicClient, owner: Address) => previousReads(owner.toLowerCase(), () => findPreviousAccount(client, owner));
 
 /**
  * Whether `owner` (one of the login's keys) has a Crux account in the current or the previous 5afe factory. A login

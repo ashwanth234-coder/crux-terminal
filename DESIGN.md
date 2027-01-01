@@ -8,7 +8,10 @@ Calm and exact: a trading account that feels like a well-made phone app. Directi
 - **Green and red mean trades and prices only.** Amber means a warning. Nothing else is coloured.
 - **One typeface: Geist.** Sentence case, never spaced capitals. Nothing under 12px. Headlines are medium weight with tight tracking (-0.045em).
 - **Numbers lead.** The price or balance is the largest thing on its screen.
-- **Say it plainly.** Fees and warnings are written where the decision is made. A number we don't know is "—", never a guess.
+- **Say it plainly.** Fees and warnings are written where the decision is made. A number we don't know is never guessed: it is left out (one quiet line names checks that couldn't be made), or "—" where a table needs the cell. Something that hasn't moved is grey, not green.
+- **Keys only help, never trade.** On a coin page / searches, B and S open the ticket, J and K change coin. No key places a trade there.
+- **Lists don't sell.** No one-click buy in a coin list: the safety checks have to run first.
+- **Pages don't wait.** Show what is known at once; slow look-ups run behind it.
 
 ## Tokens (app/globals.css)
 | Token | Dark | Use |

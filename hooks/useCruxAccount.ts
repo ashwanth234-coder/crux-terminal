@@ -12,7 +12,7 @@ import {
   ACCOUNT_FACTORY_V2,
   ACCOUNT_FACTORY_V3,
   ACCOUNT_FACTORY_V3_PREVIOUS,
-  findPreviousAccount,
+  previousAccountOf,
   hasCruxAccount,
   accountFactoryAbi,
   cruxAccountAbi,
@@ -87,6 +87,15 @@ export type LegacyAccount = { account: Address; label: "V1" | "V2" | "previous";
 // The current factory's account is remembered under v5 (FactoryV5, 2026-11-18); v4 holds the previous one's (FactoryV4).
 const v3Key = (owner: Address) => `crux.account.v5.${owner.toLowerCase()}`;
 const previousKey = (owner: Address) => `crux.account.v4.${owner.toLowerCase()}`;
+/** Set once a full search found no previous account for this login key: none can appear later, so it isn't searched again. */
+const noPreviousKey = (owner: Address) => `crux.account.v4.none.${owner.toLowerCase()}`;
+function knownNone(owner: Address): boolean {
+  try {
+    return localStorage.getItem(noPreviousKey(owner)) === "1";
+  } catch {
+    return false;
+  }
+}
 /** Saved accounts already checked against this network's factory (loadV3 runs every render). */
 const checkedV3 = new Map<string, V3Account | null>();
 function loadV3(owner: Address, key = v3Key): V3Account | null {
@@ -315,29 +324,29 @@ export function useCruxAccount(): CruxAccountState {
   // The previous 5afe account: readable and withdrawable, never traded from again. Saved in this browser, or looked up
   // on-chain once per login when it isn't (another device, cleared storage), then saved.
   const savedPrevious = owner && ACCOUNT_FACTORY_V3_PREVIOUS ? loadV3(owner, previousKey) : null;
+  const nonePrevious = owner !== null && knownNone(owner);
   const [lookup, setLookup] = useState<{ owner: Address; v3: V3Account | null } | null>(null);
   const lookedFor = useRef<Address | null>(null);
   useEffect(() => {
-    if (!owner || !client || !ACCOUNT_FACTORY_V3_PREVIOUS || savedPrevious || lookedFor.current === owner) return;
+    if (!owner || !client || !ACCOUNT_FACTORY_V3_PREVIOUS || savedPrevious || nonePrevious || lookedFor.current === owner) return;
     lookedFor.current = owner;
-    void findPreviousAccount(client as never, owner)
+    void previousAccountOf(client as never, owner)
       .then((found) => {
-        if (found) {
-          try {
-            localStorage.setItem(previousKey(owner), JSON.stringify({ ...found, nonce: found.nonce.toString() }));
-          } catch {
-            // Private mode: looked up again next visit.
-          }
+        try {
+          if (found) localStorage.setItem(previousKey(owner), JSON.stringify({ ...found, nonce: found.nonce.toString() }));
+          else localStorage.setItem(noPreviousKey(owner), "1");
+        } catch {
+          // Private mode: looked up again next visit.
         }
         setLookup({ owner, v3: found });
       })
       .catch(() => {
         lookedFor.current = null; // the next render tries again
       });
-  }, [owner, client, savedPrevious]);
+  }, [owner, client, savedPrevious, nonePrevious]);
   const previous = savedPrevious ?? (lookup && lookup.owner === owner ? lookup.v3 : null);
   // Still finding out whether there's a previous account: no setup form yet (it would ask for a wallet already chosen).
-  const lookingUp = Boolean(owner && ACCOUNT_FACTORY_V3_PREVIOUS && !savedPrevious && !(lookup && lookup.owner === owner));
+  const lookingUp = Boolean(owner && ACCOUNT_FACTORY_V3_PREVIOUS && !savedPrevious && !nonePrevious && !(lookup && lookup.owner === owner));
   if (previous) rememberV3(previous);
   // A trader who already chose their withdrawal wallet gets the new account with it, silently: no setup step again.
   const autoMined = useRef(false);
@@ -426,7 +435,7 @@ export function useCruxAccount(): CruxAccountState {
       withdrawalChangeEta: null,
       usdc: fake.usdc,
       v2: true,
-      v3: { account: fake.account, withdrawalAddress: fake.withdrawalAddress, nonce: BigInt(0) },
+      v3: fake.account ? { account: fake.account, withdrawalAddress: fake.withdrawalAddress, nonce: BigInt(0) } : null,
       setup: { needed: false, suggested: null, create: async () => {} },
       legacy: [],
       launchAccount: fake.account,

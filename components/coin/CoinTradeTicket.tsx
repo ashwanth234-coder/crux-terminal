@@ -1,7 +1,8 @@
 "use client";
 
 import { createPortal } from "react-dom";
-import { startTransition, useContext, useEffect, useState, type ReactNode } from "react";
+import { startTransition, useContext, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { AddMoneyButton } from "@/components/account/AddMoney";
 import { useCashMove, type CashChain } from "@/hooks/useCashMove";
 import { IS_TESTNET } from "@/lib/network";
 import { buttonClass } from "@/components/ui/Button";
@@ -73,7 +74,8 @@ type Venue = {
  * (set in the gear: dollars to buy, shares of the bag to sell, slippage, one-click on or off), an amount box with what
  * it gets, and the result. Pointing at a button prepares that exact trade on the server, so the click only sends it.
  */
-function Ticket(props: Venue) {
+/** The ticket itself, every chain's. Exported for the test page (app/dev/position-bench). */
+export function Ticket(props: Venue) {
   // Live: the coin page's latest-trade price (CoinTerminal), so what you hold and its profit move with every trade.
   const live = useLivePrice();
   const v = live !== undefined ? { ...props, price: live } : props;
@@ -116,14 +118,7 @@ function Ticket(props: Venue) {
   const sellAll = side === "sell" && n > 0 && n >= heldCoins;
   const sellUnits = side === "sell" && n > 0 ? (sellAll ? ("all" as const) : BigInt(Math.floor(n * scale))) : null;
   // Inside a Crux V4 coin's window the early fee comes off what a buy gets.
-  const slip = 1 - bps / 10_000;
   const afterEarly = side === "buy" && v.early ? 1 - v.early.bps / 10_000 : 1;
-  const estimate =
-    n <= 0 || v.price === undefined || v.price <= 0
-      ? null
-      : side === "buy"
-        ? `≈ ${coins((n / v.price) * afterEarly)} $${v.symbol} · min ${coins((n / v.price) * afterEarly * slip)}`
-        : `≈ ${usd(n * v.price)} · min ${usd(n * v.price * slip)}`;
   const tooMuch = side === "buy" ? v.cash !== null && n > v.cash + 1e-9 : n > heldCoins + 1e-12;
   const pct = (p: number): bigint | "all" => (p >= 100 ? "all" : (v.held * BigInt(Math.round(p * 100))) / BigInt(10_000));
   const instant = settings.instant;
@@ -143,6 +138,15 @@ function Ticket(props: Venue) {
   const fee = worth !== null ? cruxFeeUsd(worth, v.feeBps ?? 50) : null;
   const getUsd = worth !== null && fee !== null ? (worth - fee) * afterEarly : null;
   const getText = getUsd === null || n <= 0 || !v.price ? null : side === "buy" ? `${coins(getUsd / v.price)} $${v.symbol}` : usd(getUsd);
+  // Cash that can't cover the smallest quick size: the ticket says so and offers Add money, instead of grey buttons alone.
+  const short = side === "buy" && v.cash !== null && v.cash < Math.min(...settings.buyPresets);
+  const addMoney = (short || (side === "buy" && tooMuch)) && (
+    <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl bg-panel-2 py-2 pl-3.5 pr-2 text-[13px] text-muted max-lg:text-[14px]">
+      <span>{tooMuch ? `That's more than the ${usd(v.cash ?? 0)} you have.` : "Too low for a quick buy."}</span>
+      <AddMoneyButton compact className="shrink-0 !bg-raise [&>span]:!whitespace-nowrap max-sm:!w-auto max-sm:!px-3.5 [&>span]:!not-sr-only" />
+    </div>
+  );
+  const blocked = v.busy || n <= 0 || tooMuch || (side === "buy" && earlyBlocked);
   const ready = () => {
     if (n <= 0 || tooMuch) return;
     if (side === "buy") v.prepare("buy", BigInt(Math.round(n * 1e6)), bps);
@@ -151,6 +155,12 @@ function Ticket(props: Venue) {
   const go = () => {
     if (side === "buy") safeBuy(n, bps);
     else if (sellUnits !== null) v.sell(sellUnits, bps);
+  };
+  // Enter in the amount box is the button under it (the same checks), never a repeat from a held key.
+  const onEnter = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter" || e.repeat || blocked) return;
+    e.preventDefault();
+    go();
   };
 
   const supply = useCoinSupply();
@@ -166,6 +176,7 @@ function Ticket(props: Venue) {
           key={s}
           type="button"
           role="tab"
+          title={s === "buy" ? "Buy (press B)" : "Sell (press S)"}
           aria-selected={shownSide === s}
           onClick={() => {
             if (s === shownSide) return;
@@ -270,7 +281,8 @@ function Ticket(props: Venue) {
             </dd>
           </div>
         </dl>
-        {tooMuch && <p className="mt-3 text-[14px] text-down">{side === "buy" ? "More than your cash ready. Add money first." : `You hold ${coins(heldCoins)} $${v.symbol}.`}</p>}
+        {addMoney}
+        {tooMuch && side === "sell" && <p className="mt-3 text-[14px] text-down">{`You hold ${coins(heldCoins)} $${v.symbol}.`}</p>}
         <div className="mt-5">
           <SlideToTrade
             side={side}
@@ -336,6 +348,8 @@ function Ticket(props: Venue) {
           inputMode="decimal"
           value={amount}
           onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
+          onKeyDown={onEnter}
+          data-amount
           placeholder="0.00"
           aria-label={side === "buy" ? "Amount in dollars" : `Amount of $${v.symbol}`}
           className="w-full bg-transparent font-mono text-[20px] text-bright outline-none placeholder:text-dim"
@@ -359,29 +373,30 @@ function Ticket(props: Venue) {
         </span>
       </div>
 
-      {estimate && (
-        <p className="mt-2 text-[12px] leading-snug text-muted">
-          {estimate}
-        </p>
+      {getText && !tooMuch && (
+        <dl className="mt-3 space-y-1.5 text-[13px]">
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted">You get about</dt>
+            <dd className="text-right font-medium text-chrome">{getText}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted">Crux fee</dt>
+            <dd className="text-right text-chrome">{usd(fee ?? 0)}</dd>
+          </div>
+        </dl>
       )}
+      {addMoney}
 
       <button
         type="button"
-        disabled={v.busy || n <= 0 || tooMuch || (side === "buy" && earlyBlocked)}
-        onPointerEnter={() => {
-          if (n <= 0 || tooMuch) return;
-          if (side === "buy") v.prepare("buy", BigInt(Math.round(n * 1e6)), bps);
-          else if (sellUnits !== null) v.prepare("sell", sellUnits, bps);
-        }}
-        onClick={() => {
-          if (side === "buy") safeBuy(n, bps);
-          else if (sellUnits !== null) v.sell(sellUnits, bps);
-        }}
+        disabled={blocked}
+        onPointerEnter={ready}
+        onClick={go}
         className={`tt-go mt-3.5 h-12 w-full rounded-full text-[15px] font-semibold text-void transition-[color,background-color,border-color,box-shadow,transform] duration-150 disabled:opacity-40 ${side === "sell" ? "tt-go-sell enabled:hover:brightness-110" : "tt-go-buy enabled:hover:brightness-110"}`}
       >
-        {side === "buy" ? `Buy $${v.symbol}` : `Sell $${v.symbol}`}
+        {n <= 0 ? "Enter an amount" : side === "buy" ? `Buy ${usd(n)} of ${v.symbol}` : sellAll ? `Sell all your ${v.symbol}` : `Sell ${coins(n)} ${v.symbol}`}
       </button>
-      {tooMuch && <p className="mt-2 text-[12px] text-down">{side === "buy" ? "More than your cash ready. Add money first." : `You hold ${coins(heldCoins)} $${v.symbol}.`}</p>}
+      {tooMuch && side === "sell" && <p className="mt-2 text-[12px] text-down">{`You hold ${coins(heldCoins)} $${v.symbol}.`}</p>}
       </>
       )}
 
