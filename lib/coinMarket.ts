@@ -190,6 +190,8 @@ export type PoolStats = {
   mcap?: number;
   liquidity?: number;
   createdAt?: number;
+  /** When the coin's first market opened: this one, or an earlier one. */
+  firstMarketAt?: number;
   venue?: string;
   change: { m5?: number; h1?: number; h6?: number; h24?: number };
   volume24h?: number;
@@ -231,6 +233,7 @@ export async function poolStats(network: ChartNetwork, token: string): Promise<P
     mcap: isBase ? (p.marketCap ?? p.fdv) : undefined,
     liquidity: p.liquidity?.usd,
     createdAt: p.pairCreatedAt,
+    firstMarketAt: p.firstMarketAt,
     venue: venueName(p.dexId, p.labels),
     change: isBase ? { m5: p.priceChange?.m5, h1: p.priceChange?.h1, h6: p.priceChange?.h6, h24: p.priceChange?.h24 } : {},
     volume24h: p.volume?.h24,

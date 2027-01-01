@@ -125,7 +125,7 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
   }, [path]);
 
   // The market sites date a coin by when its market was created; when it really started trading can differ (hooks/useTradingSince).
-  const startedAt = useTradingSince(network, token, pool, stats.data?.createdAt);
+  const startedAt = useTradingSince(network, token, pool, stats.data?.createdAt, stats.data?.firstMarketAt);
   const s = useMemo(() => (stats.data ? { ...stats.data, createdAt: startedAt ?? stats.data.createdAt } : stats.data), [stats.data, startedAt]);
   const readPrice = coin?.price ?? s?.price;
   // A coarse clock: only how fresh the last trade is (15 min) depends on it. The second-by-second labels ("Age",

@@ -11,7 +11,7 @@ import type { ChartNetwork } from "@/lib/solanaCoins";
  * When a coin really started trading (ms), from its market's first candle (once the chart's history reaches it) and, for a
  * Solana coin, its launch history (shared with the chart's read). Falls back to the market's creation date.
  */
-export function useTradingSince(network: ChartNetwork, token: string, pool: string | undefined, marketCreatedAt: number | undefined): number | undefined {
+export function useTradingSince(network: ChartNetwork, token: string, pool: string | undefined, marketCreatedAt: number | undefined, earlierAt?: number): number | undefined {
   // From the history the chart itself had read (null until it reaches the start): never a read of its own, which took
   // one of the few a minute the charts have.
   const after = useAfterChart();
@@ -30,5 +30,5 @@ export function useTradingSince(network: ChartNetwork, token: string, pool: stri
   });
   const launchTrades = launch.data && !launch.data.loading && !launch.data.none ? launch.data.trades : null;
   const launchFirst = launchTrades?.length ? Math.min(...launchTrades.map((t) => t.time)) : undefined;
-  return tradingSince({ marketCreatedAt, firstAt: start.data ?? undefined, launchFirst });
+  return tradingSince({ marketCreatedAt, firstAt: start.data ?? undefined, launchFirst, earlierAt });
 }

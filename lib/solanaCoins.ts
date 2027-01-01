@@ -2,6 +2,7 @@
  * Solana coins for the terminal (plan: docs/one-account-everywhere.md, phase D): search and coin facts from Jupiter's
  * free token API, candles from GeckoTerminal's free API. Read straight from the browser; both allow it.
  */
+import { firstMarketAt } from "./coinAge.ts";
 import { quietPairs } from "./quietMarket.ts";
 import { sideMarketTest } from "./mainMarket.ts";
 import { geckoGet } from "./geckoAllowance.ts";
@@ -301,6 +302,8 @@ export type DexPair = {
   marketCap?: number;
   fdv?: number;
   pairCreatedAt?: number;
+  /** When the coin's first market opened (ms), which can be long before this one (lib/coinAge.ts). */
+  firstMarketAt?: number;
   /** The team's links, when they gave DexScreener any. */
   info?: { websites?: { label?: string; url?: string }[]; socials?: { type?: string; url?: string }[] };
 };
@@ -348,11 +351,13 @@ export function deepestPair(network: ChartNetwork, token: string): Promise<DexPa
     // Nor does a side market far smaller than the main one (lib/mainMarket.ts).
     const side = sideMarketTest(pairs, curve);
     const last = (p: DexPair) => (graduated && curve(p) ? 2 : side(p) ? 1 : 0);
-    return pairs.sort((x, y) => {
+    const best = pairs.sort((x, y) => {
       const a = v(x);
       const b = v(y);
       return last(x) - last(y) || b[0] - a[0] || b[1] - a[1] || b[2] - a[2] || b[3] - a[3];
-    })[0] ?? (network === "base" ? await cruxPair(token) : null) ?? (await quietPairs(token)).find((p) => p.chainId === DEX_CHAIN[network] && poolIdOk(network, p.pairAddress)) ?? null;
+    })[0];
+    if (best) return { ...best, firstMarketAt: firstMarketAt(pairs, best.pairAddress) };
+    return (network === "base" ? await cruxPair(token) : null) ?? (await quietPairs(token)).find((p) => p.chainId === DEX_CHAIN[network] && poolIdOk(network, p.pairAddress)) ?? null;
   })();
   const entry: { at: number; pair: Promise<DexPair | null>; none?: boolean } = { at: Date.now(), pair };
   pairCache.set(key, entry);

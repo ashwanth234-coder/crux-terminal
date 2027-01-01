@@ -25,6 +25,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Zooming out or scrolling back on a chart brings in older candles, and stops at the coin's first one instead of leaving the chart empty.",
       "Fixed: false highs and lows on some Solana charts, from tiny trades made through another coin.",
       "Fixed: Stocks and Saved were cut off when the coin list was narrow.",
+      "A coin's age now counts from its first market, not the one it trades on most today. Crux Desk counts it the same way.",
     ],
   },
   {
