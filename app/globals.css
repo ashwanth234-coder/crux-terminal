@@ -749,7 +749,18 @@ a:focus-visible .crux-logo-x {
   .filled-sheet { translate: 0 100%; }
   .sheet-backdrop { opacity: 0; }
 }
-/* The hero's price card comes to rest as the metal X joins behind it (components/site/HeroX). */
+/* The metal X, whole: as tall as the first screen leaves room for under the headline and buttons, with the top of the
+   price card showing below it. Its picture has empty space round the arms, which the margins take back. */
+.hero-x {
+  --x: clamp(230px, 100svh - 470px, 340px); /* phones: three lines of headline and the tab bar */
+  height: var(--x);
+  width: calc(var(--x) * 2200 / 1589);
+  margin-block: calc(var(--x) * -0.05) calc(var(--x) * -0.07);
+}
+@media (min-width: 640px) {
+  .hero-x { --x: clamp(280px, 100svh - 436px, 560px); }
+}
+/* The hero's price card comes to rest as the metal X joins above it (components/site/HeroX). */
 .hero-settle { animation: hero-settle 900ms cubic-bezier(0.16, 1, 0.3, 1); }
 @keyframes hero-settle {
   from { translate: 0 18px; scale: 0.985; }

@@ -3,6 +3,7 @@ import { HeroX } from "@/components/site/HeroX";
 import Link from "next/link";
 import { ChainMark } from "@/components/site/ChainMarks";
 import { DeskDemo } from "@/components/site/DeskDemo";
+import { HeroCta, PriceCta } from "@/components/site/HomeCta";
 import { HolidayNote } from "@/components/site/Holiday";
 import { HeroMarket, MarketRow } from "@/components/site/HomeMarkets";
 import { CRUX_MARK_PATH } from "@/components/site/Logo";
@@ -15,32 +16,23 @@ import { LAUNCH_HREF } from "@/lib/site";
 const WRAP = "mx-auto w-full max-w-[1240px] px-4 sm:px-6";
 const H2 = "text-balance font-medium leading-[1.02] tracking-[-0.045em] text-chrome";
 
-/** The promise, one real market in front of the metal X, and four more under it. */
+/** The promise, the whole metal X with nothing in front of it (founder 2027-01-01), then one real market and four more. */
 export function HomeHero() {
   return (
-    <section id="top" className="overflow-hidden pt-28 text-center md:pt-32">
+    <section id="top" className="overflow-hidden pt-24 text-center md:pt-28">
       <div className={WRAP}>
-        <h1 className={`${H2} text-[clamp(2.75rem,8vw,6rem)]`}>
+        <h1 className={`${H2} text-[clamp(2.75rem,min(8vw,11.5svh),6rem)]`}>
           One balance.
           <br />
           Every onchain market.
         </h1>
-        <p className="mx-auto mt-5 max-w-xl text-pretty text-[17px] leading-normal text-muted md:text-[20px]">
+        <p className="mx-auto mt-5 max-w-xl text-pretty text-[17px] leading-normal text-muted md:text-[20px] lg:max-w-none">
           The launchpad and trading terminal for coins, stocks and ETFs, with a trading desk you can talk to.
         </p>
-        <div className="relative z-10 mt-8 flex flex-wrap justify-center gap-2">
-          <Link href="/account" className={buttonClass("primary", "md", "!text-[16px]")}>
-            Open an account
-          </Link>
-          <Link href="/discover" className={buttonClass("outline", "md", "!text-[16px]")}>
-            Explore markets
-          </Link>
-        </div>
-        <div className="relative mx-auto mt-4 grid min-h-[470px] max-w-[900px] items-end md:min-h-[540px]">
-          <HeroX className="absolute left-1/2 top-[156px] w-[136%] max-w-none -translate-x-1/2 -translate-y-1/2 md:top-[196px] md:w-[680px]" />
-          <div className="hero-settle relative flex w-full justify-center">
-            <HeroMarket />
-          </div>
+        <HeroCta />
+        <HeroX className="hero-x relative left-1/2 max-w-none -translate-x-1/2" />
+        <div className="hero-settle relative flex w-full justify-center">
+          <HeroMarket />
         </div>
         <div className="mt-6 text-left">
           <MarketRow />
@@ -173,9 +165,7 @@ export function HomePrice() {
           Shown before you pay.
         </h2>
         <p className="relative mt-6 max-w-md text-[18px] leading-snug">At least $0.05. Large, established coins on Solana pay 0.15%.</p>
-        <Link href="/account" className="relative mt-8 inline-flex h-[52px] items-center rounded-full bg-on-signal px-7 text-[16px] font-medium text-white transition-opacity hover:opacity-90">
-          Open an account
-        </Link>
+        <PriceCta className="relative mt-8 inline-flex h-[52px] items-center rounded-full bg-on-signal px-7 text-[16px] font-medium text-white transition-opacity hover:opacity-90" />
       </div>
     </section>
   );

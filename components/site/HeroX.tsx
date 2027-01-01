@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { APART, createMetalX, REST } from "@/lib/metalX";
 
-const JOIN_MS = 900;
+const JOIN_MS = 1200;
+/** Where it turns to as the page scrolls: almost flat on, the mark as the logo draws it. */
+const FACING = { pitch: -0.06, yaw: 0.06 };
 const ease = (t: number) => 1 - (1 - t) ** 4;
 
 /**
- * The metal X behind the hero: its arms wait apart, then join once (the same move as a confirmed order,
- * components/ui/FillMark). After that it only answers: it leans to the mouse, or to the scroll on a phone, and stops
+ * The metal X of the hero, on its own: its arms wait apart, then join once (the same move as a confirmed order,
+ * components/ui/FillMark). After that it only answers: it leans to the mouse, turns to face you as the page scrolls, and stops
  * drawing the moment it is at rest. A still stands in until it can draw, and stays for "reduce motion".
  */
 export function HeroX({ className = "" }: { className?: string }) {
@@ -30,6 +32,7 @@ export function HeroX({ className = "" }: { className?: string }) {
     let last = 0;
     let joined = false;
     let start = 0;
+    let sized = 0;
     const seen = () => {
       const r = el.getBoundingClientRect();
       return r.bottom > 0 && r.top < innerHeight;
@@ -54,20 +57,26 @@ export function HeroX({ className = "" }: { className?: string }) {
     };
     const fit = () => {
       const w = Math.round(Math.min(el.clientWidth * Math.min(devicePixelRatio, 2.5), 2000));
-      if (!w || el.width === w) return;
+      // Ours, not the canvas's own width: a second start on the same canvas must still tell the drawing its shape.
+      if (!w || sized === w) return;
+      sized = w;
       x.size(w, Math.round((w * el.clientHeight) / el.clientWidth));
       x.draw(at.pitch, at.yaw, joined ? 0 : APART);
     };
-    const lean = (px: number, py: number) => {
-      to.yaw = REST.yaw - 0.08 + px * 0.18;
-      to.pitch = REST.pitch + py * 0.13;
+    let px = 0.44;
+    let py = 0;
+    const aim = () => {
+      const face = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.6)));
+      const yaw = REST.yaw - 0.08 + px * 0.18;
+      const pitch = REST.pitch + py * 0.13;
+      to.yaw = yaw + (FACING.yaw - yaw) * face;
+      to.pitch = pitch + (FACING.pitch - pitch) * face;
       wake();
     };
-    const onMove = (e: PointerEvent) => lean((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1);
-    const onScroll = () => {
-      if (mouse) return wake();
-      const far = Math.min(1, Math.max(0, scrollY / innerHeight));
-      lean(0.44 - far * 2.2, far * 0.9);
+    const onMove = (e: PointerEvent) => {
+      px = (e.clientX / innerWidth) * 2 - 1;
+      py = (e.clientY / innerHeight) * 2 - 1;
+      aim();
     };
     const onLost = () => {
       cancelAnimationFrame(frame);
@@ -78,7 +87,7 @@ export function HeroX({ className = "" }: { className?: string }) {
     resized.observe(el);
     el.addEventListener("webglcontextlost", onLost);
     if (mouse) addEventListener("pointermove", onMove, { passive: true });
-    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("scroll", aim, { passive: true });
     // Opened further down the page: nothing to watch, so it is simply whole.
     joined = !seen();
     setState("live");
@@ -88,7 +97,7 @@ export function HeroX({ className = "" }: { className?: string }) {
       resized.disconnect();
       el.removeEventListener("webglcontextlost", onLost);
       removeEventListener("pointermove", onMove);
-      removeEventListener("scroll", onScroll);
+      removeEventListener("scroll", aim);
     };
   }, []);
 
