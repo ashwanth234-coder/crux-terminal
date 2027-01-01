@@ -2,6 +2,7 @@
  * Solana coins for the terminal (plan: docs/one-account-everywhere.md, phase D): search and coin facts from Jupiter's
  * free token API, candles from GeckoTerminal's free API. Read straight from the browser; both allow it.
  */
+import { quietPairs } from "./quietMarket.ts";
 import { sideMarketTest } from "./mainMarket.ts";
 import { geckoGet } from "./geckoAllowance.ts";
 import { RELAY_URL } from "./readCache.ts";
@@ -351,7 +352,7 @@ export function deepestPair(network: ChartNetwork, token: string): Promise<DexPa
       const a = v(x);
       const b = v(y);
       return last(x) - last(y) || b[0] - a[0] || b[1] - a[1] || b[2] - a[2] || b[3] - a[3];
-    })[0] ?? (network === "base" ? await cruxPair(token) : null);
+    })[0] ?? (network === "base" ? await cruxPair(token) : null) ?? (await quietPairs(token)).find((p) => p.chainId === DEX_CHAIN[network] && poolIdOk(network, p.pairAddress)) ?? null;
   })();
   const entry: { at: number; pair: Promise<DexPair | null>; none?: boolean } = { at: Date.now(), pair };
   pairCache.set(key, entry);

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { useRightChain } from "@/hooks/useRightChain";
 import { CoinTerminal } from "@/components/coin/CoinTerminal";
 import { BnbTicket } from "@/components/coin/CoinTradeTicket";
 import { buttonClass } from "@/components/ui/Button";
@@ -13,6 +14,7 @@ import { bnbCoin, bnbFeeText } from "@/lib/bnbCoins";
 export function BnbCoinPage({ address }: { address: string }) {
   const coin = useQuery({ queryKey: ["bnb-coin", address], queryFn: () => bnbCoin(address), refetchInterval: 30_000 });
   const c = coin.data;
+  const moving = useRightChain("bnb", address, c === null);
   return (
     <CoinTerminal
       network="bsc"
@@ -21,7 +23,7 @@ export function BnbCoinPage({ address }: { address: string }) {
       path={`/bnb/${address}`}
       trade={
         <>
-          {c === null && <p className="mb-3 text-[13px] text-down">This coin has no market on BNB Chain yet, so it can&rsquo;t be traded here.</p>}
+          {c === null && !moving && <p className="mb-3 text-[13px] text-down">This coin has no market on BNB Chain yet, so it can&rsquo;t be traded here.</p>}
           <BnbTicket address={address} symbol={c?.symbol} price={c?.price} />
         </>
       }

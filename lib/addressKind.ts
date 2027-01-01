@@ -42,7 +42,7 @@ async function codeOn(chain: EvmChainName, address: string, f: Fetch): Promise<s
  * An EVM address's kind and the chain its token lives on: a token on any of the chains is a coin (there); none
  * anywhere is a wallet; a chain that couldn't be read leaves it unknown (never guessed a coin).
  */
-export async function evmAddressKind(address: string, chains: EvmChainName[] = ["base", "bnb", "robinhood"], f: Fetch = fetch): Promise<{ kind: AddressKind; chain?: EvmChainName }> {
+export async function evmAddressKind(address: string, chains: EvmChainName[] = ["base", "bnb", "robinhood", "elysium"], f: Fetch = fetch): Promise<{ kind: AddressKind; chain?: EvmChainName }> {
   const codes = await Promise.all(chains.map((c) => codeOn(c, address, f)));
   const at = codes.findIndex((c) => c !== null && kindOfCode(c) === "coin");
   if (at >= 0) return { kind: "coin", chain: chains[at] };

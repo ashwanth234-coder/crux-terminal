@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { useRightChain } from "@/hooks/useRightChain";
 import { CoinTerminal } from "@/components/coin/CoinTerminal";
 import { BaseTicket } from "@/components/coin/CoinTradeTicket";
 import { baseCoin, type BnbCoin } from "@/lib/bnbCoins";
@@ -38,6 +39,7 @@ export function BaseCoinPage({ address }: { address: string }) {
   const v4 = useQuery({ queryKey: ["v4-facts", address], queryFn: () => cruxV4Facts(address), enabled: coin.data === null, staleTime: Infinity });
   const fresh = coin.data === null ? (v4.data ?? null) : null;
   const read: BnbCoin | null | undefined = coin.data === null ? fresh : coin.data;
+  const moving = useRightChain("base", address, coin.data === null && !v4.isPending && !fresh && !crux);
   const stock = coinbaseStock(address);
   // Coinbase's own stock tokens are named NVDAc onchain; Crux says NVDA everywhere (matched by address, never by name).
   const c = useMemo(() => (read && stock ? { ...read, symbol: read.symbol.replace(/c$/, "") } : read), [read, stock]);
@@ -51,7 +53,7 @@ export function BaseCoinPage({ address }: { address: string }) {
       trade={
         <>
           {fresh && <p className="mb-3 text-[13px] text-muted">A Crux coin: it trades here from its first block, with its chart and every trade from Crux&rsquo;s own record.</p>}
-          {c === null && !v4.isPending && <p className="mb-3 text-[13px] text-down">This coin has no market on Base yet, so it can&rsquo;t be traded here.</p>}
+          {c === null && !v4.isPending && !moving && <p className="mb-3 text-[13px] text-down">This coin has no market on Base yet, so it can&rsquo;t be traded here.</p>}
           {stock && (
             <p className="mb-3 text-[13px] leading-snug text-muted">
               {stock.etf ? "An ETF" : "A stock"} token from Coinbase that follows {stock.name}&rsquo;s price. It isn&rsquo;t the share itself, and nights and weekends it can drift from the market.{" "}

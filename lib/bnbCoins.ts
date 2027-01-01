@@ -2,6 +2,8 @@
  * BNB Chain coins for the terminal (docs: crux-solver docs/bnb-chain.md): search and coin facts from DexScreener's free
  * API (a coin appears once per pair; its deepest pair stands for it), candles from GeckoTerminal ("bsc").
  */
+import { evmAddressKind } from "./addressKind.ts";
+import { quietPairs } from "./quietMarket.ts";
 import { bySearchRank, searchWorthy } from "./searchRank.ts";
 
 export type BnbCoin = {
@@ -19,7 +21,7 @@ export type BnbCoin = {
 
 type Pair = {
   chainId: string;
-  baseToken: { address: string; name: string; symbol: string };
+  baseToken: { address: string; name?: string; symbol?: string };
   priceUsd?: string;
   liquidity?: { usd?: number };
   marketCap?: number;
@@ -42,8 +44,8 @@ function coinsOf(pairs: Pair[], chainId: DexChain = "bsc"): BnbCoin[] {
   }
   return [...best.values()].map((p) => ({
     address: p.baseToken.address,
-    name: p.baseToken.name,
-    symbol: p.baseToken.symbol.replace(/^\$/, ""),
+    name: p.baseToken.name ?? "",
+    symbol: (p.baseToken.symbol ?? "").replace(/^\$/, ""),
     icon: p.info?.imageUrl,
     price: p.priceUsd ? Number(p.priceUsd) : undefined,
     change24h: p.priceChange?.h24,
@@ -66,43 +68,44 @@ export async function searchBnbCoins(q: string, limit = 4, chainId: DexChain = "
     .slice(0, limit);
 }
 
-/** A pasted 0x address: the coin on each chain that has a market for it (one DexScreener read; Base, BNB Chain, Robinhood Chain). */
-export async function coinsByAddress(address: string): Promise<{ chain: DexChain; coin: BnbCoin }[]> {
-  const r = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${address}`);
-  if (!r.ok) throw new Error(`coin lookup ${r.status}`);
-  const pairs = ((await r.json()) as { pairs?: Pair[] }).pairs ?? [];
-  const out: { chain: DexChain; coin: BnbCoin }[] = [];
-  for (const chain of ["base", "bsc", "robinhood", "elysium"] as const) {
-    const hit = coinsOf(pairs, chain).find((c) => c.address.toLowerCase() === address.toLowerCase());
-    if (hit) out.push({ chain, coin: hit });
-  }
-  return out;
-}
-
-/** One coin's facts by its address on BNB Chain, or null when no BNB Chain market has it. */
-export async function bnbCoin(address: string, chainId: DexChain = "bsc"): Promise<BnbCoin | null> {
-  const r = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${address}`);
-  if (!r.ok) return null;
-  const hit = coinsOf(((await r.json()) as { pairs?: Pair[] }).pairs ?? [], chainId).find((c) => c.address.toLowerCase() === address.toLowerCase());
-  return hit ?? null;
+/** The coin on each chain that has a market for it, among these pairs. */
+function coinsAt(pairs: Pair[], address: string): { chain: DexChain; coin: BnbCoin }[] {
+  return (["base", "bsc", "robinhood", "elysium"] as const).flatMap((chain) => {
+    const coin = coinsOf(pairs, chain).find((c) => c.address.toLowerCase() === address.toLowerCase());
+    return coin ? [{ chain, coin }] : [];
+  });
 }
 
 /**
- * Which chain a pasted 0x address trades on: "bnb" when DexScreener has it on BNB Chain and not on Base,
- * "robinhood" when only Robinhood Chain has it, "elysium" when only Elysium does, else "base" (Crux launches and Base coins open on /token/, as before).
+ * A pasted 0x address: the coin on each chain that has a market for it. DexScreener first; a coin it has dropped for
+ * being quiet is found on GeckoTerminal (lib/quietMarket.ts). Throws when neither could be read.
  */
-export async function chainOf0x(address: string): Promise<"bnb" | "base" | "robinhood" | "elysium"> {
-  try {
-    const r = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${address}`);
-    const pairs = (((await r.json()) as { pairs?: Pair[] }).pairs ?? []).filter((p) => p.baseToken.address.toLowerCase() === address.toLowerCase());
-    if (pairs.some((p) => p.chainId === "base")) return "base";
-    if (pairs.some((p) => p.chainId === "bsc")) return "bnb";
-    if (pairs.some((p) => p.chainId === "robinhood")) return "robinhood";
-    return pairs.some((p) => p.chainId === "elysium") ? "elysium" : "base";
-  } catch {
-    return "base";
-  }
+export async function coinsByAddress(address: string): Promise<{ chain: DexChain; coin: BnbCoin }[]> {
+  const r = await fetch(`https://api.dexscreener.com/latest/dex/search?q=${address}`).catch(() => null);
+  const listed = r?.ok ? coinsAt(((await r.json()) as { pairs?: Pair[] }).pairs ?? [], address) : [];
+  return listed.length ? listed : coinsAt(await quietPairs(address), address);
 }
+
+/** One coin's facts by its address on BNB Chain (or `chainId`), or null when no market there has it. */
+export async function bnbCoin(address: string, chainId: DexChain = "bsc"): Promise<BnbCoin | null> {
+  const found = await coinsByAddress(address).catch(() => []);
+  return found.find((c) => c.chain === chainId)?.coin ?? null;
+}
+
+export type CoinChain = "bnb" | "base" | "robinhood" | "elysium";
+/**
+ * The chain a 0x coin is on: where it has a market (`here` first, else Base, BNB Chain, Robinhood Chain, Elysium), else
+ * where its contract is (a coin with no market yet). Null when it's on none of them, or the chains couldn't be read.
+ */
+export async function chainOfCoin(address: string, here?: CoinChain): Promise<CoinChain | null> {
+  const at = (await coinsByAddress(address).catch(() => [])).map((c): CoinChain => (c.chain === "bsc" ? "bnb" : c.chain));
+  if (at.length) return here && at.includes(here) ? here : at[0];
+  const all: CoinChain[] = ["base", "bnb", "robinhood", "elysium"];
+  return (await evmAddressKind(address, here ? [here, ...all.filter((c) => c !== here)] : all)).chain ?? null;
+}
+
+/** Which chain a pasted 0x address opens on: chainOfCoin, or Base when it's on none (Crux launches open through /token/). */
+export const chainOf0x = async (address: string): Promise<CoinChain> => (await chainOfCoin(address)) ?? "base";
 
 /** Crux's fee on a BNB Chain coin, as the trade panel states it (majors aren't set up on BNB Chain yet). */
 export const bnbFeeText = "Fee 0.5%, at least $0.05.";

@@ -14,6 +14,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Already logged in? The home page now says \"Start trading\" instead of asking you to open an account.",
       "\"Launch a coin\" is one of the first buttons on the home page.",
       "Fixed: the browser tab kept a coin page's name after you left that page.",
+      "Fixed: pasting the address of a quiet Elysium coin could open an empty page marked Base. Coins that haven't traded lately now open on their own chain with their chart, on every chain.",
     ],
   },
   {
