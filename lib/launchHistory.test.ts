@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { curveCandles, joinLaunch, launchCandles } from "./launchHistory.ts";
+import { curveCandles, joinedUp, joinLaunch, launchCandles, withEarlierTrades } from "./launchHistory.ts";
 import type { CoinTrade } from "./coinMarket.ts";
 
 const tr = (sec: number, tx: string, price = 0.001, usd = 10): CoinTrade => ({ id: tx, time: sec * 1000, side: "buy", usd, amount: usd / price, price, trader: "w", tx });
@@ -26,6 +26,24 @@ test("a curve trade read from balances (no transaction) isn't counted twice besi
   const launch = [tr(100, "l1"), tr(200, "l2")];
   const joined = joinLaunch([fromBalances(300), fromBalances(201), fromBalances(150)], launch);
   assert.deepEqual(joined.map((t) => t.tx || t.id), ["slot300", "l2", "l1"]);
+});
+
+test("the minutes between graduation and the page opening come from the market's own list, each trade once (2027-01-01, $ASI)", () => {
+  const live = (sec: number): CoinTrade => ({ ...tr(sec, ""), id: `slot${sec}` });
+  const feed = [live(310), live(300)];
+  // The list also has the feed's first trade (its block a second earlier than the feed heard of it): kept once.
+  const listed = [tr(299, "same"), tr(250, "b"), tr(200, "a"), tr(190, "unpriced", 0)];
+  assert.deepEqual(withEarlierTrades(feed, listed, 300_000).map((t) => t.tx || t.id), ["slot310", "slot300", "b", "a"]);
+  // The feed hasn't answered yet, or the list hasn't: what there is.
+  assert.deepEqual(withEarlierTrades([], listed, null).map((t) => t.tx), ["same", "b", "a"]);
+  assert.equal(withEarlierTrades(feed, undefined, 300_000).length, 2);
+});
+
+test("candles from different sources join up: each opens at the last one's close", () => {
+  const c = (time: number, open: number, high: number, low: number, close: number) => ({ time, open, high, low, close, volume: 1, trades: 1 });
+  const out = joinedUp([c(60, 1, 3, 1, 2), c(120, 5, 6, 4, 5.5), c(121, 5.5, 5.5, 5, 5)]);
+  assert.deepEqual(out.map((x) => [x.open, x.high, x.low, x.close]), [[1, 3, 1, 2], [2, 6, 2, 5.5], [5.5, 5.5, 5, 5]]);
+  assert.deepEqual(joinedUp([]), []);
 });
 
 test("curve candles: the launch curve's minutes draw before the market's first candle, merged at longer timeframes (2026-12-10)", () => {

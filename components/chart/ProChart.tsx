@@ -1490,7 +1490,7 @@ export function ProChart({
         ref={area}
         // On phones the chart grows by a pane's height for each indicator pane, so panes never squeeze the candles.
         style={{ "--chart-min": `${300 + 110 * computedStudies.filter((c) => c.study.pane === "pane").length}px` } as CSSProperties}
-        className={`relative min-w-0 flex-1 overflow-hidden ${simple ? "touch-pan-y" : "min-h-[300px] touch-none max-lg:min-h-[var(--chart-min)]"} ${
+        className={`relative min-w-0 flex-1 overflow-hidden ${simple ? "touch-pan-y" : "touch-none max-lg:min-h-[var(--chart-min)] lg:min-h-0"} ${
           tool || zoomMode
             ? "cursor-crosshair"
             : dragged
@@ -1727,7 +1727,8 @@ export function ProChart({
         )}
         {tradesPending && <p className="absolute inset-x-0 top-1/2 text-center text-[12px] text-dim">{remote ? "Loading the chart…" : `Reading trades from ${NETWORK_NAME}…`}</p>}
         {remote && rc.historyLoading && allCandles.length > 0 && <p role="status" className="pointer-events-none absolute left-1/2 top-16 z-10 -translate-x-1/2 rounded-full bg-raise px-3 py-1 text-[12px] text-chrome">{allCandles.length < 20 ? "Getting this coin’s history…" : "Loading older candles…"}</p>}
-        {remote && rc.isError && !tradesLoaded && <p className="absolute inset-x-0 top-1/2 text-center text-[12px] text-dim">The chart is busy. Trying again…</p>}
+        {remote && rc.launchLoading && !rc.historyLoading && allCandles.length > 0 && <p role="status" className="pointer-events-none absolute left-1/2 top-16 z-10 -translate-x-1/2 rounded-full bg-raise px-3 py-1 text-[12px] text-chrome">Loading this coin’s first trades…</p>}
+        {remote && rc.isError && !tradesLoaded &&<p className="absolute inset-x-0 top-1/2 text-center text-[12px] text-dim">The chart is busy. Trying again…</p>}
         {tradesLoaded && candles.length === 0 && (
           <p className="absolute inset-x-0 top-1/2 px-6 text-center text-[12px] text-dim">
             {remote ? (interval < 60 ? "No trades in the last few minutes. Pick 1m or longer to see more." : "No trades yet.") : external ? "No swaps in this pool in the last few days." : `No trades since graduation. The pool opened at ${fmtTokenPrice(gradPrice)}.`}

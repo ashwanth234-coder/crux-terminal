@@ -26,6 +26,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Fixed: false highs and lows on some Solana charts, from tiny trades made through another coin.",
       "Fixed: Stocks and Saved were cut off when the coin list was narrow.",
       "A coin's age now counts from its first market, not the one it trades on most today. Crux Desk counts it the same way.",
+      "The chart is taller on laptops, and no longer covers the buttons under it.",
+      "Coins that just left their launchpad: the minutes after they left are now on the chart, candles join up, and a note says when the first trades are still loading.",
     ],
   },
   {

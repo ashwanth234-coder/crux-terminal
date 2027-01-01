@@ -11,7 +11,7 @@ import { toCandles } from "@/lib/candles";
 import { topPool, type ChartNetwork } from "@/lib/solanaCoins";
 import type { PoolTrade } from "@/hooks/usePoolSwaps";
 import { directPage, withNewestPage, withOlderPage, type History } from "@/lib/marketHistory";
-import { curveCandles, joinLaunch, launchCandles, type LaunchHistory } from "@/lib/launchHistory";
+import { curveCandles, joinedUp, joinLaunch, launchCandles, withEarlierTrades, type LaunchHistory } from "@/lib/launchHistory";
 
 /** A Solana or BNB Chain coin the Crux pro chart draws (its busiest market; history and live trades from Crux's server). */
 export type RemoteCoin = { network: ChartNetwork; token: string };
@@ -63,6 +63,8 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
   // How current the feed says it is (BNB Chain and Base), and how long after their block trades reached this page.
   const [feed, setFeed] = useState<{ key: string; status: FeedStatus } | null>(null);
   const [arrival, setArrival] = useState<{ key: string; lags: number[] } | null>(null);
+  // The oldest trade the live feed opened with (ms): what traded before it is read from the market's own list.
+  const [feedStart, setFeedStart] = useState<{ key: string; at: number } | null>(null);
   const pool = useQuery({ queryKey: ["coin-pool-addr", coin?.network, coin?.token], queryFn: () => topPool(coin!.network, coin!.token), enabled: coin !== null, staleTime: 60_000 });
   const addr = pool.data ?? null;
   const trades = useQuery({
@@ -79,7 +81,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
 
   // The coin's launch phase, before any market data site saw it (crux-solver launchhistory.ts / bnblaunch.ts: a Solana coin's
   // pump.fun curve trades): the chart and the creator's DB / DS badges start at its first trade. A first read can
-  // take minutes on the server: asked again every 10 s until it's ready; a coin still on its curve every 30 s.
+  // take minutes on the server: asked again every few seconds until it's ready; a coin still on its curve every 30 s.
   const launch = useQuery({
     queryKey: ["launch-history", coin?.network, coin?.token],
     // Solana (pump.fun, LetsBonk / LaunchLab, Meteora's curve for Bags and the like…) and BNB Chain (four.meme, flap.sh) coins: their launch curves, before the market data sites saw them.
@@ -88,7 +90,8 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     queryFn: () => relay<LaunchHistory>("/v1/launch-history", { chain: coin!.network, coin: coin!.token }),
     refetchInterval: (q) => {
       const d = q.state.data;
-      return !d || d.loading ? 10_000 : d.none || d.complete ? false : 30_000;
+      // Most reads take under 20 s: asked often at first, so the chart gets them as soon as they're there.
+      return !d || d.loading ? (q.state.dataUpdateCount < 10 ? 2_500 : 10_000) : d.none || d.complete ? false : 30_000;
     },
   });
   const launchTrades = launch.data && !launch.data.loading && !launch.data.none ? launch.data.trades : null;
@@ -129,6 +132,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       setLiveFeed(true);
       const at = Date.now();
       // Timed: trades that land while the page is open (the first batch is what already happened).
+      if (first) setFeedStart({ key: me, at: fresh.reduce((m, t) => Math.min(m, t.time), at) });
       const lags = first ? [] : fresh.filter((t) => t.seq !== undefined && at - t.time < 120_000).map((t) => at - t.time);
       first = false;
       if (lags.length) setArrival((a) => ({ key: me, lags: [...(a?.key === me ? a.lags : []), ...lags].slice(-200) }));
@@ -201,6 +205,22 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
   });
   const candles = { data: history.data?.candles, isError: history.isError };
   const bridge = { data: minutes.data?.candles };
+  // Solana's live feed starts when someone opens the coin: the market's trades before that (its latest 300), for the
+  // second-by-second chart. The list runs a few seconds behind, so it's read again until it reaches the feed's start.
+  const since = coin && feedStart?.key === `${coin.network}:${coin.token}` ? feedStart.at : null;
+  const listed = useQuery({
+    queryKey: ["listed-trades", coin?.network, addr],
+    queryFn: () => poolTrades(coin!.network, addr!, coin!.token),
+    enabled: coin?.network === "solana" && addr !== null && fine,
+    staleTime: Infinity,
+    retry: 2,
+    refetchInterval: (q) => {
+      const newest = (q.state.data ?? []).reduce((m, t) => Math.max(m, t.time), 0);
+      const met = since !== null && newest > 0 && (newest >= since - 2_000 || q.state.dataUpdatedAt > since + 60_000);
+      return met || q.state.dataUpdateCount >= 6 ? false : 15_000;
+    },
+  });
+  const marketTrades = useMemo(() => (trades.data || listed.data?.length ? withEarlierTrades(trades.data ?? [], fine ? listed.data : undefined, since) : undefined), [trades.data, listed.data, fine, since]);
 
   // The history the chart is drawing, and reading further back in it.
   const held = fine ? minutes.data : history.data;
@@ -250,7 +270,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
   const fromStart = !!held && !held.more && !held.partial && (held.candles.length === 0 || held.candles[0].time > wall);
 
   const swapData = useMemo(() => {
-    if (!trades.data && !launchTrades) return undefined;
+    if (!marketTrades && !launchTrades) return undefined;
     // The live trades, checked against the coin's own record at the same moment (its launch trades and the market's
     // minute candles): one far off it isn't drawn.
     const refs = [
@@ -258,7 +278,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       ...(launchCurve ?? []).map(([time, , , , close]) => ({ time: (time + 30) * 1000, price: close })),
       ...[...(bridge.data ?? []), ...(candles.data ?? [])].map((c) => ({ time: (c.time + 30) * 1000, price: c.close })),
     ];
-    const market = anchoredTrades(trades.data ?? [], refs);
+    const market = anchoredTrades(marketTrades ?? [], refs);
     // The market's trades, then the launch phase's before them (each trade once), newest first; no unpriced ones.
     const all = joinLaunch(market, launchTrades).filter((t) => t.price > 0);
     const list: PoolTrade[] = all.map((t) => ({
@@ -276,7 +296,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       time: Math.floor(t.time / 1000),
     }));
     return { trades: list, truncated: false };
-  }, [trades.data, launchTrades, launchCurve, bridge.data, candles.data]);
+  }, [marketTrades, launchTrades, launchCurve, bridge.data, candles.data]);
 
   /** The settled past: the launch phase and the market's candles, cleaned once per read rather than on every trade. */
   const past = useMemo(() => {
@@ -292,12 +312,12 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     if (fine || (candles.data && candles.data.length === 0)) {
       if (!swapData) return undefined;
       // Launch trades wait until the minutes between them and now are read: never the launch, then a jump to today.
-      const oldest = trades.data?.length ? Math.floor(trades.data[trades.data.length - 1].time / 1000) : -Infinity;
+      const market = marketTrades ?? [];
+      const oldest = market.length ? Math.floor(market[market.length - 1].time / 1000) : -Infinity;
       const lead = fine && !fromStart ? (bridge.data?.length ? bridge.data[0].time : oldest) : -Infinity;
       const fills = swapData.trades.filter((t) => t.time >= lead).reverse().map((t) => ({ time: t.time, price: t.price, usdc: t.usdc }));
       const fromTrades = toCandles(fills, interval);
       // The gap: minutes after the launch phase's last trade and before the oldest market trade loaded.
-      const market = trades.data ?? [];
       const firstMarket = market.length ? Math.floor(market[market.length - 1].time / 1000) : Infinity;
       const curveEnd = launchCurve ? launchCurve[launchCurve.length - 1][0] + 59 : -Infinity;
       const launchEnd = Math.max(curveEnd, launchTrades?.length ? Math.max(...launchTrades.map((t) => Math.floor(t.time / 1000))) : -Infinity);
@@ -306,7 +326,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       const firstShown = Math.min(firstMarket, ...(fromTrades.length ? [fromTrades[0].time] : []), ...(gap.length ? [gap[0].time] : []));
       const curve = fromStart || !fine ? curveCandles(launchCurve, firstShown, interval) : [];
       const extra = [...gap.map((c) => ({ ...c })), ...curve];
-      return saneCandles(extra.length ? [...fromTrades, ...extra].sort((a, b) => a.time - b.time) : fromTrades);
+      return saneCandles(extra.length ? joinedUp([...fromTrades, ...extra].sort((a, b) => a.time - b.time)) : fromTrades);
     }
     if (!past) return undefined;
     // Trades that landed after the market data site last counted its candles move the newest one, and open the next ones.
@@ -334,7 +354,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       } else out.push({ time: b, open: last.close, high: Math.max(last.close, t.price), low: Math.min(last.close, t.price), close: t.price, volume: usd, trades: 1 });
     }
     return out;
-  }, [fine, swapData, candles.data, past, interval, launchTrades, launchCurve, trades.data, bridge.data, fromStart]);
+  }, [fine, swapData, candles.data, past, interval, launchTrades, launchCurve, marketTrades, bridge.data, fromStart]);
 
   // Only trades draw candles: a quoted price (Jupiter, DexScreener) trails the coin's own trades and isn't a trade.
   const busy = trades.isError || (!fine && candles.isError);

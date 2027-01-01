@@ -33,6 +33,28 @@ export function joinLaunch(market: readonly CoinTrade[], launch: readonly CoinTr
 }
 
 /**
+ * The live feed's trades with the market's earlier ones behind them, newest first. The feed starts when someone opens
+ * the coin: what traded between its graduation and then comes from the market data site's list (founder 2027-01-01,
+ * $ASI: the chart jumped over those minutes). The feed's copies carry no transaction to match by, so the list's are
+ * kept only up to 2 s before the feed began (`since`, ms).
+ */
+export function withEarlierTrades(feed: readonly CoinTrade[], listed: readonly CoinTrade[] | undefined, since: number | null): CoinTrade[] {
+  if (!listed?.length) return [...feed];
+  const until = since === null ? Infinity : since - 2_000;
+  const seen = new Set(feed.map((t) => t.tx || t.id));
+  const earlier = listed.filter((t) => t.price > 0 && t.time < until && !seen.has(t.tx || t.id));
+  return earlier.length ? [...feed, ...earlier].sort((a, b) => b.time - a.time || (b.seq ?? 0) - (a.seq ?? 0)) : [...feed];
+}
+
+/** Candles from different sources (launch trades, one-minute candles, live trades) joined up: each opens where the one before it closed. */
+export function joinedUp(candles: readonly Candle[]): Candle[] {
+  return candles.map((c, i) => {
+    const open = i === 0 ? c.open : candles[i - 1].close;
+    return open === c.open ? c : { ...c, open, high: Math.max(c.high, open), low: Math.min(c.low, open) };
+  });
+}
+
+/**
  * Candles for the launch phase, at `interval` seconds, only before `before` (the first candle the market data has):
  * the chart puts them in front, so it starts at the coin's first trade. Trades without a dollar price are left out.
  */
