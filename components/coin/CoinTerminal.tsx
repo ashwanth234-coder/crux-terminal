@@ -237,7 +237,7 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
           chart was 200 px tall and drew over its own controls, 2027-01-01). */}
       <div
         ref={area}
-        className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-2 max-lg:content-start max-lg:pb-28 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_var(--side-w)] lg:grid-rows-[auto_minmax(max(340px,44svh),1fr)_minmax(min(120px,var(--bottom-h)),var(--bottom-h))] lg:overflow-y-auto lg:overscroll-contain"
+        className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-2 max-lg:content-start max-lg:pb-28 lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_var(--side-w)] lg:grid-rows-[max-content_minmax(max(340px,44svh),1fr)_minmax(min(120px,var(--bottom-h)),var(--bottom-h))] lg:overflow-y-auto lg:overscroll-contain"
       >
         {phone !== true && (
           <div className="overflow-hidden rounded-2xl bg-panel max-lg:hidden lg:col-start-1 lg:row-start-1">
