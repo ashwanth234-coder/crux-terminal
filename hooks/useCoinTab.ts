@@ -18,11 +18,16 @@ export function useCoinTab(symbol: string | undefined, mcap: number | undefined,
 
   // One watcher for the page's life: whenever <head> changes, the tab gets our title and icon again.
   useEffect(() => {
-    const originalTitle = document.title;
+    // The title Next.js last wrote, and the last one we did. On leaving, Next may already have written the next page's:
+    // putting back the title this page opened with left "Solana coin" on the home page's tab.
+    let pageTitle = document.title;
+    let ours: string | null = null;
     const originals = new Map<HTMLLinkElement, string>();
     apply.current = () => {
       const { title, icon: img } = want.current;
+      if (document.title && document.title !== ours) pageTitle = document.title;
       if (title && document.title !== title) document.title = title;
+      if (title) ours = title;
       for (const l of document.querySelectorAll<HTMLLinkElement>('link[rel~="icon"]')) {
         if (!originals.has(l)) originals.set(l, l.getAttribute("href") ?? "");
         const href = img ?? originals.get(l)!;
@@ -33,7 +38,7 @@ export function useCoinTab(symbol: string | undefined, mcap: number | undefined,
     watch.observe(document.head, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["href"] });
     return () => {
       watch.disconnect();
-      document.title = originalTitle;
+      if (document.title === ours) document.title = pageTitle;
       for (const [l, href] of originals) l.setAttribute("href", href);
     };
   }, []);

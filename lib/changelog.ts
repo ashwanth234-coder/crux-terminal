@@ -12,6 +12,8 @@ export const CHANGELOG: ChangelogEntry[] = [
       "The Crux X now stands on its own at the top of the home page. Its four arms join as the page opens, and it turns to face you as you scroll.",
       "The live NVIDIA price sits just below it, on phones, tablets and computers.",
       "Already logged in? The home page now says \"Start trading\" instead of asking you to open an account.",
+      "\"Launch a coin\" is one of the first buttons on the home page.",
+      "Fixed: the browser tab kept a coin page's name after you left that page.",
     ],
   },
   {

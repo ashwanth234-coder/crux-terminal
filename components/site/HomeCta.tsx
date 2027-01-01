@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { buttonClass } from "@/components/ui/Button";
 import { useCruxAccount } from "@/hooks/useCruxAccount";
+import { LAUNCH_HREF } from "@/lib/site";
 
 const noopSubscribe = () => () => {};
 
@@ -14,7 +15,10 @@ function useLoggedIn() {
   return hydrated && a.ready && a.loggedIn;
 }
 
-/** The hero's two buttons. Someone with an account isn't asked to open one. */
+/**
+ * The hero's buttons: trade, launch, and the third product. Someone with an account isn't asked to open one. Phones show
+ * the first two: Markets and Desk are in the tab bar under them.
+ */
 export function HeroCta() {
   const inside = useLoggedIn();
   return (
@@ -22,7 +26,10 @@ export function HeroCta() {
       <Link href={inside ? "/discover" : "/account"} className={buttonClass("primary", "md", "!text-[16px] max-sm:!px-4")}>
         {inside ? "Start trading" : "Open an account"}
       </Link>
-      <Link href={inside ? "/desk" : "/discover"} className={buttonClass("outline", "md", "!text-[16px] max-sm:!px-4")}>
+      <Link href={LAUNCH_HREF} className={buttonClass("outline", "md", "!text-[16px] max-sm:!px-4")}>
+        Launch a coin
+      </Link>
+      <Link href={inside ? "/desk" : "/discover"} className={buttonClass("outline", "md", "!text-[16px] max-sm:hidden")}>
         {inside ? "Talk to the Desk" : "Explore markets"}
       </Link>
     </div>
