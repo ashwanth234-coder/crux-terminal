@@ -35,15 +35,41 @@ export function joinLaunch(market: readonly CoinTrade[], launch: readonly CoinTr
 /**
  * The live feed's trades with the market's earlier ones behind them, newest first. The feed starts when someone opens
  * the coin: what traded between its graduation and then comes from the market data site's list (founder 2027-01-01,
- * $ASI: the chart jumped over those minutes). The feed's copies carry no transaction to match by, so the list's are
- * kept only up to 2 s before the feed began (`since`, ms).
+ * $ASI: the chart jumped over those minutes). The feed also replays what it heard when someone had the coin open before,
+ * so it can have holes anywhere (live 2027-01-01, $TURTLE: 17 minutes drawn as one red candle). Its copies carry no
+ * transaction to match by: a listed trade is kept where the feed has nothing within 5 s of it.
  */
-export function withEarlierTrades(feed: readonly CoinTrade[], listed: readonly CoinTrade[] | undefined, since: number | null): CoinTrade[] {
+export function withEarlierTrades(feed: readonly CoinTrade[], listed: readonly CoinTrade[] | undefined): CoinTrade[] {
   if (!listed?.length) return [...feed];
-  const until = since === null ? Infinity : since - 2_000;
-  const seen = new Set(feed.map((t) => t.tx || t.id));
-  const earlier = listed.filter((t) => t.price > 0 && t.time < until && !seen.has(t.tx || t.id));
+  const near = nearestTo(feed.map((t) => t.time));
+  const earlier = listed.filter((t) => t.price > 0 && near(t.time) > 5_000);
   return earlier.length ? [...feed, ...earlier].sort((a, b) => b.time - a.time || (b.seq ?? 0) - (a.seq ?? 0)) : [...feed];
+}
+
+/** How far a moment is from the nearest of `times` (any order, same unit); Infinity with none. */
+function nearestTo(times: readonly number[]): (t: number) => number {
+  const s = [...times].sort((a, b) => a - b);
+  return (t) => {
+    let lo = 0;
+    let hi = s.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (s[mid] < t) lo = mid + 1;
+      else hi = mid;
+    }
+    return Math.min(lo < s.length ? s[lo] - t : Infinity, lo > 0 ? t - s[lo - 1] : Infinity);
+  };
+}
+
+/**
+ * The market's traded minutes that none of the chart's trades (`times`, unix s) fall in, after `after` and before the
+ * newest trade: drawn as one-minute candles, so a chart made of trades never skips time the coin traded through. A
+ * trade up to 5 s outside a minute counts as its own (the feed times a trade when it hears of it).
+ */
+export function missingMinutes(minutes: readonly Candle[], times: readonly number[], after: number): Candle[] {
+  const newest = times.reduce((m, t) => Math.max(m, t), -Infinity);
+  const near = nearestTo(times);
+  return minutes.filter((c) => c.volume > 0 && c.time > after && c.time + 60 <= newest && near(c.time + 30) > 35).map((c) => ({ ...c }));
 }
 
 /** Candles from different sources (launch trades, one-minute candles, live trades) joined up: each opens where the one before it closed. */

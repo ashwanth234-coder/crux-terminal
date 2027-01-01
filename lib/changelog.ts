@@ -13,6 +13,7 @@ export const CHANGELOG: ChangelogEntry[] = [
       "The live NVIDIA price sits just below it, on phones, tablets and computers.",
       "Already logged in? The home page now says \"Start trading\" instead of asking you to open an account.",
       "\"Launch a coin\" is one of the first buttons on the home page.",
+      "Fixed: very busy new Solana coins show their whole launch within seconds, and coming back to a coin no longer leaves a hole in its chart.",
       "Fixed: the browser tab kept a coin page's name after you left that page.",
       "Fixed: pasting the address of a quiet Elysium coin could open an empty page marked Base. Coins that haven't traded lately now open on their own chain with their chart, on every chain.",
       "Save a coin with the star beside its name and find it again under Saved in the coin list.",

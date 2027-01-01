@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { curveCandles, joinedUp, joinLaunch, launchCandles, withEarlierTrades } from "./launchHistory.ts";
+import { curveCandles, joinedUp, joinLaunch, launchCandles, missingMinutes, withEarlierTrades } from "./launchHistory.ts";
 import type { CoinTrade } from "./coinMarket.ts";
 
 const tr = (sec: number, tx: string, price = 0.001, usd = 10): CoinTrade => ({ id: tx, time: sec * 1000, side: "buy", usd, amount: usd / price, price, trader: "w", tx });
@@ -33,10 +33,22 @@ test("the minutes between graduation and the page opening come from the market's
   const feed = [live(310), live(300)];
   // The list also has the feed's first trade (its block a second earlier than the feed heard of it): kept once.
   const listed = [tr(299, "same"), tr(250, "b"), tr(200, "a"), tr(190, "unpriced", 0)];
-  assert.deepEqual(withEarlierTrades(feed, listed, 300_000).map((t) => t.tx || t.id), ["slot310", "slot300", "b", "a"]);
+  assert.deepEqual(withEarlierTrades(feed, listed).map((t) => t.tx || t.id), ["slot310", "slot300", "b", "a"]);
   // The feed hasn't answered yet, or the list hasn't: what there is.
-  assert.deepEqual(withEarlierTrades([], listed, null).map((t) => t.tx), ["same", "b", "a"]);
-  assert.equal(withEarlierTrades(feed, undefined, 300_000).length, 2);
+  assert.deepEqual(withEarlierTrades([], listed).map((t) => t.tx), ["same", "b", "a"]);
+  assert.equal(withEarlierTrades(feed, undefined).length, 2);
+  // The feed replays an earlier visit's trades: what traded between that visit and this one is still filled in.
+  assert.deepEqual(withEarlierTrades([live(900), live(100)], [tr(899, "same"), tr(500, "between"), tr(101, "same too")]).map((t) => t.tx || t.id), ["slot900", "between", "slot100"]);
+});
+
+test("minutes the market traded in and the chart has no trade for are found wherever they are (live 2027-01-01, $TURTLE)", () => {
+  const m = (time: number, volume = 10) => ({ time, open: 1, high: 1, low: 1, close: 1, volume, trades: 1 });
+  const minutes = [m(0), m(60), m(120), m(180, 0), m(240), m(300), m(360)];
+  // Trades at the launch's end (70), then nothing until 320: 120 and 240 are missing. 180 didn't trade; 360 isn't over.
+  assert.deepEqual(missingMinutes(minutes, [70, 320, 365], 70).map((c) => c.time), [120, 240]);
+  // A trade the feed heard 2 s into the next minute isn't drawn a second time.
+  assert.deepEqual(missingMinutes(minutes, [70, 182, 242, 302, 365], 70).map((c) => c.time), []);
+  assert.deepEqual(missingMinutes(minutes, [], 0), []);
 });
 
 test("candles from different sources join up: each opens at the last one's close", () => {
