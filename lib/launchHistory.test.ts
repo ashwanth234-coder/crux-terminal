@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { curveCandles, joinedUp, joinLaunch, launchCandles, missingMinutes, withEarlierTrades } from "./launchHistory.ts";
+import { candlesAround, curveCandles, joinedUp, joinLaunch, launchCandles, missingMinutes, withEarlierTrades } from "./launchHistory.ts";
 import type { CoinTrade } from "./coinMarket.ts";
 
 const tr = (sec: number, tx: string, price = 0.001, usd = 10): CoinTrade => ({ id: tx, time: sec * 1000, side: "buy", usd, amount: usd / price, price, trader: "w", tx });
@@ -69,4 +69,13 @@ test("curve candles: the launch curve's minutes draw before the market's first c
   const fives = curveCandles(list, 660, 300);
   assert.deepEqual(fives.map((c) => [c.time, c.open, c.high, c.low, c.close, c.volume]), [[0, 1, 3, 0.5, 2.8, 12], [600, 3, 4, 2, 3.5, 10]]);
   assert.deepEqual(curveCandles(undefined, 660, 60), []);
+});
+
+test("candles on both sides of filled-in minutes: no wick back to the price before them (live 2027-01-01, $TURTLE)", () => {
+  const f = (time: number, price: number) => ({ time, price, usdc: BigInt(1_000_000) });
+  const m = (time: number, open: number, close: number) => ({ time, open, high: Math.max(open, close), low: Math.min(open, close), close, volume: 10, trades: 1 });
+  const out = joinedUp(candlesAround([f(10, 20), f(40, 21), f(305, 5), f(340, 6)], [m(120, 15, 9), m(180, 9, 5)], 30));
+  assert.deepEqual(out.map((c) => [c.time, c.open, c.high, c.low, c.close]), [[0, 20, 20, 20, 20], [30, 20, 21, 20, 21], [120, 21, 21, 9, 9], [180, 9, 9, 5, 5], [300, 5, 5, 5, 5], [330, 5, 6, 5, 6]]);
+  assert.deepEqual(candlesAround([f(10, 20), f(40, 21)], [], 30).length, 2);
+  assert.deepEqual(candlesAround([], [], 30), []);
 });

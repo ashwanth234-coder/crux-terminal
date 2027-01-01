@@ -7,11 +7,10 @@ import { relay } from "@/hooks/useSolanaTrading";
 import { newestFirst, poolTrades, type CoinTrade } from "@/lib/coinMarket";
 import { anchoredTrades, saneCandles, saneTrades } from "@/lib/saneTrades";
 import type { Address, Hex } from "viem";
-import { toCandles } from "@/lib/candles";
 import { topPool, type ChartNetwork } from "@/lib/solanaCoins";
 import type { PoolTrade } from "@/hooks/usePoolSwaps";
 import { directPage, withNewestPage, withOlderPage, type History } from "@/lib/marketHistory";
-import { curveCandles, joinedUp, joinLaunch, launchCandles, missingMinutes, withEarlierTrades, type LaunchHistory } from "@/lib/launchHistory";
+import { curveCandles, joinedUp, joinLaunch, candlesAround, launchCandles, missingMinutes, withEarlierTrades, type LaunchHistory } from "@/lib/launchHistory";
 
 /** A Solana or BNB Chain coin the Crux pro chart draws (its busiest market; history and live trades from Crux's server). */
 export type RemoteCoin = { network: ChartNetwork; token: string };
@@ -31,9 +30,10 @@ async function historyPage(network: ChartNetwork, pool: string | null, token: st
   if (first && !first.partial) return first;
   const at = first?.pool ?? pool;
   // Nothing older on this market isn't the coin's start: it may have traded on an earlier one, which only the server
-  // reads (crux-solver earliermarket.ts). Its answer is waited for.
+  // reads (crux-solver earliermarket.ts). Its answer is waited for. So is it for a market the site has no candles of at
+  // all: the server reads those from the chain (live 2027-01-01, $AGI: busy for 12 minutes, none of it on the site).
   const own = at
-    ? directPage(network, at, token, interval, before).then((page) => (before !== undefined && page.candles.length === 0 ? Promise.reject(new Error("the server knows")) : page))
+    ? directPage(network, at, token, interval, before).then((page) => (page.candles.length === 0 ? Promise.reject(new Error("the server knows")) : page))
     : Promise.reject(new Error("no market"));
   if (!first) {
     // Whichever reads it first; the server's partial answer only when nothing better comes.
@@ -317,7 +317,6 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       const oldest = market.length ? Math.floor(market[market.length - 1].time / 1000) : -Infinity;
       const lead = fine && !fromStart ? (bridge.data?.length ? bridge.data[0].time : oldest) : -Infinity;
       const fills = swapData.trades.filter((t) => t.time >= lead).reverse().map((t) => ({ time: t.time, price: t.price, usdc: t.usdc }));
-      const fromTrades = toCandles(fills, interval);
       // The gap: minutes after the launch phase's last trade that the market traded in and no trade loaded here covers.
       const firstMarket = market.length ? Math.floor(market[market.length - 1].time / 1000) : Infinity;
       const curveEnd = launchCurve ? launchCurve[launchCurve.length - 1][0] + 59 : -Infinity;
@@ -325,10 +324,10 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       // Wherever it is: trades the feed heard in an earlier visit leave holes between them too (lib/launchHistory.ts).
       const gap = fine && bridge.data ? missingMinutes(bridge.data, fills.map((t) => t.time), launchEnd) : [];
       // The curve's minutes, before the market's first candle or trade.
-      const firstShown = Math.min(firstMarket, ...(fromTrades.length ? [fromTrades[0].time] : []), ...(gap.length ? [gap[0].time] : []));
+      const drawnMarket = candlesAround(fills, gap, interval);
+      const firstShown = Math.min(firstMarket, ...(drawnMarket.length ? [drawnMarket[0].time] : []));
       const curve = fromStart || !fine ? curveCandles(launchCurve, firstShown, interval) : [];
-      const extra = [...gap.map((c) => ({ ...c })), ...curve];
-      return saneCandles(extra.length ? joinedUp([...fromTrades, ...extra].sort((a, b) => a.time - b.time)) : fromTrades);
+      return saneCandles(gap.length || curve.length ? joinedUp([...curve, ...drawnMarket]) : drawnMarket);
     }
     if (!past) return undefined;
     // Trades that landed after the market data site last counted its candles move the newest one, and open the next ones.

@@ -1,4 +1,4 @@
-import { toCandles, type Candle } from "./candles.ts";
+import { toCandles, type Candle, type Fill } from "./candles.ts";
 import type { CoinTrade } from "./coinMarket.ts";
 
 /**
@@ -70,6 +70,24 @@ export function missingMinutes(minutes: readonly Candle[], times: readonly numbe
   const newest = times.reduce((m, t) => Math.max(m, t), -Infinity);
   const near = nearestTo(times);
   return minutes.filter((c) => c.volume > 0 && c.time > after && c.time + 60 <= newest && near(c.time + 30) > 35).map((c) => ({ ...c }));
+}
+
+/**
+ * Candles from trades (oldest first) with `gap`'s minutes between them. Each run of trades starts afresh after a gap:
+ * opened at the last trade before it, its first candle had a wick back to that price (live 2027-01-01, $TURTLE: a
+ * spike to $20K half an hour after it had fallen to $5K).
+ */
+export function candlesAround(fills: readonly Fill[], gap: readonly Candle[], interval: number): Candle[] {
+  const out: Candle[] = [];
+  let g = 0;
+  let from = 0;
+  for (let i = 1; i <= fills.length; i++) {
+    while (g < gap.length && gap[g].time + 30 < fills[i - 1].time) g++;
+    if (i < fills.length && !(g < gap.length && gap[g].time + 30 < fills[i].time)) continue;
+    out.push(...toCandles(fills.slice(from, i), interval));
+    from = i;
+  }
+  return [...out, ...gap].sort((a, b) => a.time - b.time);
 }
 
 /** Candles from different sources (launch trades, one-minute candles, live trades) joined up: each opens where the one before it closed. */
