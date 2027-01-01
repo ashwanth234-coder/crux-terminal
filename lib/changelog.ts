@@ -21,6 +21,10 @@ export const CHANGELOG: ChangelogEntry[] = [
       "The trade box tells you what you get and the Crux fee before you buy, and offers Add money when your cash is too low.",
       "On a computer: press / to search, B or S to open Buy or Sell, J or K for the next or previous coin. None of them places a trade.",
       "Fixed: your account page could stay empty for a long time. Your balance now shows right away.",
+      "Charts now go back to a coin's first market. If a coin moved to a busier market later, its early candles are no longer missing.",
+      "Zooming out or scrolling back on a chart brings in older candles, and stops at the coin's first one instead of leaving the chart empty.",
+      "Fixed: false highs and lows on some Solana charts, from tiny trades made through another coin.",
+      "Fixed: Stocks and Saved were cut off when the coin list was narrow.",
     ],
   },
   {

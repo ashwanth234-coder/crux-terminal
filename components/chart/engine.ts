@@ -1,4 +1,4 @@
-import { widenRange } from "@/lib/chartView";
+import { farthestLeft, ROOM_AFTER, thinnestBar, widenRange } from "@/lib/chartView";
 import type {
   IChartApi,
   IPriceLine,
@@ -203,8 +203,9 @@ export class ChartEngine {
         panes: { separatorColor: theme.line, separatorHoverColor: `${theme.chrome}33` },
       },
       rightPriceScale: { borderColor: theme.line, scaleMargins: { top: 0.1, bottom: 0.22 } },
+      // Zooming holds the right edge, so zooming out brings in older candles instead of empty room after the newest one.
       // Candles keep a trading-terminal width (about 7 px) instead of stretching to fill the pane when there are few.
-      timeScale: { borderColor: theme.line, timeVisible: true, rightOffset: 10, barSpacing: 7, minBarSpacing: 0.5 },
+      timeScale: { borderColor: theme.line, timeVisible: true, rightOffset: ROOM_AFTER, barSpacing: 7, minBarSpacing: 0.5, rightBarStaysOnScroll: true },
       crosshair: {
         horzLine: { style: lc.LineStyle.Dashed, width: 1, labelBackgroundColor: "#2a2d33" },
         vertLine: { style: lc.LineStyle.Dashed, width: 1, labelBackgroundColor: "#2a2d33" },
@@ -218,6 +219,12 @@ export class ChartEngine {
     this.main.attachPrimitive(this.profile);
     this.main.attachPrimitive(this.badges);
     this.applySettings(settings);
+    this.chart.timeScale().subscribeSizeChange(() => this.keepFilled());
+    this.chart.timeScale().subscribeVisibleLogicalRangeChange((r) => {
+      if (!r || this.slots === 0) return;
+      const over = farthestLeft(this.slots, r.to - r.from) - r.from;
+      if (over > 0.01) this.chart.timeScale().scrollToPosition(this.chart.timeScale().scrollPosition() + over, false);
+    });
     // Once removed, every call is a no-op (live 2026-12-06: going back to a coin page the site had kept hidden re-ran
     // its effects against the chart taken down when it was hidden: "Value is undefined" in removeSeries, page crashed).
     return new Proxy(this, {
@@ -236,6 +243,22 @@ export class ChartEngine {
     this.removed = true;
     this.stopEase();
     this.chart.remove();
+  }
+
+  /** The most bars drawn since the view was last fitted (a replay draws fewer, and keeps the zoom). */
+  private most = 0;
+  private thinnest = 0.5;
+
+  /** Zooming out stops where the bars held fill the pane: again when older ones load, or the pane changes size. */
+  private keepFilled() {
+    if (this.removed) return;
+    this.most = Math.max(this.most, this.slots);
+    const width = this.chart.timeScale().width();
+    if (this.most === 0 || width === 0) return;
+    const px = thinnestBar(this.most, width);
+    if (px === this.thinnest) return;
+    this.thinnest = px;
+    this.chart.timeScale().applyOptions({ minBarSpacing: px });
   }
 
   private stopEase() {
@@ -492,6 +515,7 @@ export class ChartEngine {
 
   private restoreViewAfter(fill: () => void, spacing: number, followAt: number | null) {
     fill();
+    this.keepFilled();
     if (!redrewAll) return;
     const ts = this.chart.timeScale();
     ts.applyOptions({ barSpacing: spacing });
@@ -858,18 +882,20 @@ export class ChartEngine {
   fit() {
     const n = this.slots;
     if (n === 0) return;
+    this.most = n;
+    this.keepFilled();
     const width = this.chart.timeScale().width() || 600;
     // Bars at a normal width (7 px); when there are too few to fill the pane at that width, wider (up to 24 px) so they
     // run from the left edge, and the grid's columns stay even instead of one wide empty column before the first bar.
     // Eight bars of room before the first one, so its marks and labels aren't cut by the edge.
-    const spacing = n + 18 < width / 7 ? Math.min(24, width / (n + 18)) : 7;
+    const spacing = Math.max(7, thinnestBar(n, width));
     const shown = width / spacing;
-    this.chart.timeScale().setVisibleLogicalRange({ from: n - 1 + 10 - shown, to: n - 1 + 10 });
+    this.chart.timeScale().setVisibleLogicalRange({ from: n - 1 + ROOM_AFTER - shown, to: n - 1 + ROOM_AFTER });
   }
 
   /** The phone's simple line: no dragging or zooming, so a finger on the chart scrolls the page. */
   setStill(on: boolean) {
-    this.chart.applyOptions({ handleScroll: !on, handleScale: !on, timeScale: { rightOffset: on ? 0 : 10 } });
+    this.chart.applyOptions({ handleScroll: !on, handleScale: !on, timeScale: { rightOffset: on ? 0 : ROOM_AFTER } });
     if (!on && this.since !== null) {
       this.since = null;
       this.fit();

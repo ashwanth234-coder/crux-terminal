@@ -1,6 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MIN_RANGE_SHARE, widenRange, withLatestTrades } from "./chartView.ts";
+import { farthestLeft, MIN_RANGE_SHARE, thinnestBar, widenRange, withLatestTrades } from "./chartView.ts";
+
+test("zooming out stops where the whole history fills the chart", () => {
+  // $HERMES: 134 four-hour candles on a 990 px chart were squeezed to 2.4 px each.
+  const bar = thinnestBar(134, 990);
+  assert.ok(Math.abs(bar * (134 + 18) - 990) < 1e-9);
+  assert.equal(thinnestBar(5_000, 990), 0.5, "a long history still zooms out");
+  assert.ok(thinnestBar(1_000, 990) < thinnestBar(500, 990), "older candles make room");
+  assert.equal(thinnestBar(3, 990), 24, "a few candles aren't blown up");
+});
+
+test("scrolling back stops at the first candle", () => {
+  assert.equal(farthestLeft(500, 140), -8);
+  assert.equal(farthestLeft(10, 40), -21, "ten candles sit at the right, with room before them");
+});
 
 test("widenRange: a range narrower than 12% of the price is widened around its middle; a wider one is kept", () => {
   // The first candle of a new launch: the clearing price $1.67 to a trade at $1.71 (2.4%).

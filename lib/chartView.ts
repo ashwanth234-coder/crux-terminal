@@ -12,6 +12,27 @@ export function openingInterval(launchTime: number, now: number, maxCandles = 20
   return now - launchTime < YOUNG_TOKEN_SECONDS ? 1 : autoInterval(launchTime, now, maxCandles);
 }
 
+/** The opening view's room, in bars: after the newest one, and before the first one (for its marks and labels). */
+export const ROOM_AFTER = 10;
+export const ROOM_BEFORE = 8;
+/** The narrowest a bar is ever drawn (px), and the widest the opening view draws one. */
+const THINNEST = 0.5;
+const WIDEST = 24;
+
+/**
+ * The narrowest bars zooming out may reach (px): where all `bars` fill a chart `width` px wide. Zooming on past that
+ * only shrank a coin's whole history into the middle of an empty chart (founder 2027-01-01, $HERMES: "why full chart is
+ * not there?"). Older bars that load make room to zoom out further.
+ */
+export function thinnestBar(bars: number, width: number): number {
+  return Math.max(THINNEST, Math.min(WIDEST, width / (bars + ROOM_AFTER + ROOM_BEFORE)));
+}
+
+/** How far left the view may go (a bar number): the first bar with its room before it; or, when the bars are too few to fill the chart, where the newest one sits at its usual place. */
+export function farthestLeft(bars: number, shown: number): number {
+  return Math.min(-ROOM_BEFORE, bars - 1 + ROOM_AFTER - shown);
+}
+
 /**
  * The fewest prices in view, as a share of the price: the auto scale shows at least this range around what's in view.
  * A new launch's first candles (the clearing price, then a trade 2% above it) used to fill the whole pane, then shrink

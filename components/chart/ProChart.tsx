@@ -1067,7 +1067,7 @@ export function ProChart({
   }, [engine]);
 
   // Fit the view when the timeframe changes or the first candles arrive.
-  const fitKey = `${interval}:${candles.length > 0}`;
+  const fitKey = `${remote ? `${remote.network}:${remote.token}` : auction.pair}:${interval}:${candles.length > 0}`;
   useEffect(() => {
     engine?.fit();
   }, [engine, fitKey]);

@@ -30,7 +30,11 @@ async function historyPage(network: ChartNetwork, pool: string | null, token: st
   const first = await Promise.race([server.catch(() => null), slow]);
   if (first && !first.partial) return first;
   const at = first?.pool ?? pool;
-  const own = at ? directPage(network, at, token, interval, before) : Promise.reject(new Error("no market"));
+  // Nothing older on this market isn't the coin's start: it may have traded on an earlier one, which only the server
+  // reads (crux-solver earliermarket.ts). Its answer is waited for.
+  const own = at
+    ? directPage(network, at, token, interval, before).then((page) => (before !== undefined && page.candles.length === 0 ? Promise.reject(new Error("the server knows")) : page))
+    : Promise.reject(new Error("no market"));
   if (!first) {
     // Whichever reads it first; the server's partial answer only when nothing better comes.
     const best = await Promise.any([own, server.then((r) => (r.partial ? Promise.reject(new Error("partial")) : r))]).catch(() => null);
@@ -233,6 +237,13 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       again.current = { key: "", load: () => {} };
     };
   }, [heldKey, loadOlder]);
+  // Older candles exist and what's here wouldn't fill a wide chart twice: read now, before anyone scrolls back to them.
+  const few = !!held?.more && !held.partial && held.candles.length > 0 && held.candles.length < 400;
+  useEffect(() => {
+    if (!few) return;
+    const t = setTimeout(loadOlder, 0);
+    return () => clearTimeout(t);
+  }, [few, held?.candles.length, loadOlder]);
   /** The history starts at the market's first candle: only then does the launch phase join it, with nothing missing between. */
   // The site keeps six months: a history that starts at that wall isn't the market's start.
   const [wall] = useState(() => Date.now() / 1000 - 170 * 86_400);

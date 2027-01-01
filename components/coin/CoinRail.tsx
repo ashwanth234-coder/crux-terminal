@@ -237,10 +237,11 @@ export function CoinRail({ current, initialCat = "trending" }: { current: string
   const note = cat === "bonding" || cat === "graduated" ? CURVE_NOTE[chain] : undefined;
 
   const more = MORE.some(([c]) => c === cat);
-  const pick = "h-9 min-w-0 flex-1 cursor-pointer rounded-full bg-transparent px-2.5 text-[13px] transition-colors hover:text-chrome focus-visible:outline-2 focus-visible:outline-chrome";
+  const pick = "h-9 min-w-0 flex-1 cursor-pointer rounded-full bg-transparent px-1 @min-[250px]:px-2.5 text-[13px] transition-colors hover:text-chrome focus-visible:outline-2 focus-visible:outline-chrome";
   return (
-    <nav aria-label="Coins" className="flex min-h-0 flex-1 flex-col bg-panel">
-      <div role="tablist" aria-label="Category" className="mx-3 mt-3 flex rounded-full bg-panel-2 p-1">
+    <nav aria-label="Coins" className="@container flex min-h-0 flex-1 flex-col bg-panel">
+      {/* Dragged narrow, the four lists sit two by two: none is ever cut off (founder 2027-01-01). */}
+      <div role="tablist" aria-label="Category" className="mx-3 mt-3 grid grid-cols-2 rounded-[20px] bg-panel-2 p-1 @min-[250px]:flex @min-[250px]:rounded-full">
         {CATEGORIES.map(([c, label]) => (
           <button key={c} type="button" role="tab" aria-selected={cat === c} onClick={() => setCat(c)} className={`h-8 flex-auto rounded-full px-2 text-[13px] font-medium transition-colors max-xl:h-10 max-xl:text-[14px] ${cat === c ? "bg-raise text-chrome" : "text-muted hover:text-chrome"}`}>
             {label}
@@ -291,18 +292,20 @@ function List({ items, current, empty }: { items: Item[]; current: string; empty
             <Link
               href={c.href}
               aria-current={on ? "page" : undefined}
-              className={`mx-1.5 flex items-center gap-3 rounded-xl px-2.5 py-2 transition-colors ${on ? "bg-panel-2" : "hover:bg-tint/[0.05]"}`}
+              className={`mx-1.5 flex items-center gap-2 rounded-xl px-1.5 py-2 @min-[250px]:gap-3 @min-[250px]:px-2.5 transition-colors ${on ? "bg-panel-2" : "hover:bg-tint/[0.05]"}`}
             >
-              <CoinIcon src={c.icon} symbol={c.symbol} seed={c.key} className="h-8 w-8" />
+              <CoinIcon src={c.icon} symbol={c.symbol} seed={c.key} className="h-6 w-6 @min-[250px]:h-8 @min-[250px]:w-8" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-medium leading-tight text-chrome">{c.symbol}</span>
                 <span className="block truncate text-[12px] leading-tight text-muted">
                   {!!c.mcap && <span className="text-chrome/80">{fmtCompact(c.mcap)}</span>}
-                  {!!c.mcap && " · "}
-                  {CHAIN_NAME[c.chain]}
+                  <span className={c.mcap ? "hidden @min-[250px]:inline" : undefined}>
+                    {!!c.mcap && " · "}
+                    {CHAIN_NAME[c.chain]}
+                  </span>
                 </span>
               </span>
-              <span className="min-w-12 text-right text-[13px]">
+              <span className="shrink-0 text-right text-[13px] @min-[250px]:min-w-12">
                 {c.progress !== undefined ? (
                   <span className="flex flex-col items-end gap-0.5" title={`${c.progress.toFixed(1)}% of the way to graduating`}>
                     <span className="text-chrome">{Math.floor(c.progress)}%</span>
