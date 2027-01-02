@@ -6,6 +6,15 @@ export type ChangelogEntry = { date: string; title: string; items: string[] };
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2027-01-02",
+    title: "Charts for every new coin",
+    items: [
+      "Fixed: a new coin nobody had traded for a few minutes could open with an empty chart. Its chart now draws right away.",
+      "Fixed: after a sudden crash, the price at the top of a coin page could stay at the old, higher price. It now follows the coin's real trades.",
+      "The chart says when it is still loading, instead of staying blank.",
+    ],
+  },
+  {
     date: "2027-01-01",
     title: "A new first screen",
     items: [

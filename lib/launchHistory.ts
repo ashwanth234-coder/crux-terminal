@@ -62,14 +62,14 @@ function nearestTo(times: readonly number[]): (t: number) => number {
 }
 
 /**
- * The market's traded minutes that none of the chart's trades (`times`, unix s) fall in, after `after` and before the
- * newest trade: drawn as one-minute candles, so a chart made of trades never skips time the coin traded through. A
- * trade up to 5 s outside a minute counts as its own (the feed times a trade when it hears of it).
+ * The market's traded minutes that none of the chart's trades (`times`, unix s) fall in, after `after`: drawn as
+ * one-minute candles, so a chart made of trades never skips time the coin traded through. With no trades at all, every
+ * minute is (live 2027-01-02, $GLOB: nobody had traded since its crash, so its chart was blank). A trade up to 5 s
+ * outside a minute counts as its own (the feed times a trade when it hears of it).
  */
 export function missingMinutes(minutes: readonly Candle[], times: readonly number[], after: number): Candle[] {
-  const newest = times.reduce((m, t) => Math.max(m, t), -Infinity);
   const near = nearestTo(times);
-  return minutes.filter((c) => c.volume > 0 && c.time > after && c.time + 60 <= newest && near(c.time + 30) > 35).map((c) => ({ ...c }));
+  return minutes.filter((c) => c.volume > 0 && c.time > after && near(c.time + 30) > 35).map((c) => ({ ...c }));
 }
 
 /**

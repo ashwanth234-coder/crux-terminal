@@ -9,3 +9,13 @@ export function livePriceOf(trades: readonly { time: number; price: number }[] |
   if (!t || !(Number.isFinite(t.price) && t.price > 0) || now - t.time > maxAgeMs) return fallback;
   return t.price;
 }
+
+/**
+ * The price the market data sites give, unless the market's own newest candle is over 3× away from it: then the
+ * candle's, which is made of real trades (live 2027-01-02, $GLOB: it had crashed to $243 and the page still said $22.1K).
+ */
+export function checkedPrice(read: number | undefined, candles: readonly { close: number }[] | undefined): number | undefined {
+  const close = candles?.[candles.length - 1]?.close;
+  if (!close || !(Number.isFinite(close) && close > 0)) return read;
+  return read && read <= close * 3 && read >= close / 3 ? read : close;
+}

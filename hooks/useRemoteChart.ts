@@ -311,12 +311,15 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
   const base = useMemo(() => {
     // Under a minute, or a market with no stored candles (some markets aren't charted anywhere): from the trades.
     if (fine || (candles.data && candles.data.length === 0)) {
-      if (!swapData) return undefined;
+      // No trade loaded (nobody has traded since the page opened): the market's minutes are the chart. Only while
+      // nothing is known yet is it still loading.
+      const waitingForIt = launch.data?.loading || (fine && (!bridge.data || (minutes.data?.partial && !bridge.data.length)));
+      if (!swapData && !bridge.data?.length && !launchCurve && waitingForIt) return undefined;
       // Launch trades wait until the minutes between them and now are read: never the launch, then a jump to today.
       const market = marketTrades ?? [];
       const oldest = market.length ? Math.floor(market[market.length - 1].time / 1000) : -Infinity;
       const lead = fine && !fromStart ? (bridge.data?.length ? bridge.data[0].time : oldest) : -Infinity;
-      const fills = swapData.trades.filter((t) => t.time >= lead).reverse().map((t) => ({ time: t.time, price: t.price, usdc: t.usdc }));
+      const fills = (swapData?.trades ?? []).filter((t) => t.time >= lead).reverse().map((t) => ({ time: t.time, price: t.price, usdc: t.usdc }));
       // The gap: minutes after the launch phase's last trade that the market traded in and no trade loaded here covers.
       const firstMarket = market.length ? Math.floor(market[market.length - 1].time / 1000) : Infinity;
       const curveEnd = launchCurve ? launchCurve[launchCurve.length - 1][0] + 59 : -Infinity;
@@ -355,7 +358,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       } else out.push({ time: b, open: last.close, high: Math.max(last.close, t.price), low: Math.min(last.close, t.price), close: t.price, volume: usd, trades: 1 });
     }
     return out;
-  }, [fine, swapData, candles.data, past, interval, launchTrades, launchCurve, marketTrades, bridge.data, fromStart]);
+  }, [fine, swapData, candles.data, past, interval, launchTrades, launchCurve, marketTrades, bridge.data, fromStart, launch.data?.loading, minutes.data?.partial]);
 
   // Only trades draw candles: a quoted price (Jupiter, DexScreener) trails the coin's own trades and isn't a trade.
   const busy = trades.isError || (!fine && candles.isError);

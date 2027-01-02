@@ -26,7 +26,8 @@ import { useSavedWallets } from "@/hooks/useSavedWallets";
 import { chainOf, walletKey } from "@/lib/savedWallets";
 import { coinLinks, launchpadOf, looksLikeCrux } from "@/lib/coinLinks";
 import type { CruxOrigin } from "@/lib/cruxOrigin";
-import { livePriceOf } from "@/lib/livePrice";
+import { checkedPrice, livePriceOf } from "@/lib/livePrice";
+import type { History } from "@/lib/marketHistory";
 import { CoinSupply, LivePrice } from "@/components/coin/livePriceContext";
 import { useTokenMeta } from "@/hooks/useTokenMeta";
 import { usePhone } from "@/hooks/usePhone";
@@ -134,7 +135,9 @@ export function CoinTerminal({ network, token, coin: market, trade, path }: { ne
   const now = useNow(30_000);
   const tradeList = trades.data ?? NO_TRADES;
   // Live: the latest trade's price (the chart's feed), so the price, market cap and the panel's profit move each trade.
-  const price = livePriceOf(trades.data, readPrice, now);
+  // With no trade lately, the data sites' price is checked against the chart's newest minute (the chart reads it; nothing more is asked).
+  const minutes = useQuery({ queryKey: ["coin-ohlcv", network, network === "base" ? token : (pool ?? null), 60], queryFn: () => ({ candles: [], more: false, pool: null }) as History, enabled: false });
+  const price = livePriceOf(trades.data, checkedPrice(readPrice, minutes.data?.candles), now);
   const symbol = coin?.symbol || "…";
   // The Crux pro chart takes a launch's shape; for another chain's coin it needs only the supply (for market-cap
   // units) and when trading began. Its candles and trades come from the coin's own pool (`remote`).
@@ -669,7 +672,7 @@ function Desk({
       ) : busy ? (
         <p className="px-2 py-4 text-[13px] text-dim">Trades are busy for a moment. Trying again…</p>
       ) : shown.length === 0 ? (
-        <p className="px-2 py-4 text-[13px] text-dim">{trades.length > 0 ? "No trades to show with this filter." : isQuiet(stats) ? "Nobody has traded this coin in the last 24 hours. Selling it may be hard." : "No trades to show yet."}</p>
+        <p className="px-2 py-4 text-[13px] text-dim">{trades.length > 0 ? "No trades to show with this filter." : isQuiet(stats) ? "Nobody has traded this coin in the last 24 hours. Selling it may be hard." : "No trades in the last few minutes. New ones show here as they happen."}</p>
       ) : (
         <div className="min-h-0 flex-1 overflow-auto">
           <table className="w-full min-w-[560px] text-left">

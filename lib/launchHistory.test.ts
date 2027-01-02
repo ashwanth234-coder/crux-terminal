@@ -44,11 +44,14 @@ test("the minutes between graduation and the page opening come from the market's
 test("minutes the market traded in and the chart has no trade for are found wherever they are (live 2027-01-01, $TURTLE)", () => {
   const m = (time: number, volume = 10) => ({ time, open: 1, high: 1, low: 1, close: 1, volume, trades: 1 });
   const minutes = [m(0), m(60), m(120), m(180, 0), m(240), m(300), m(360)];
-  // Trades at the launch's end (70), then nothing until 320: 120 and 240 are missing. 180 didn't trade; 360 isn't over.
+  // Trades at the launch's end (70), then nothing until 320: 120 and 240 are missing. 180 didn't trade; 360 has its trade.
   assert.deepEqual(missingMinutes(minutes, [70, 320, 365], 70).map((c) => c.time), [120, 240]);
   // A trade the feed heard 2 s into the next minute isn't drawn a second time.
   assert.deepEqual(missingMinutes(minutes, [70, 182, 242, 302, 365], 70).map((c) => c.time), []);
-  assert.deepEqual(missingMinutes(minutes, [], 0), []);
+  // No trade loaded since the crash, or only the launch's: the market's minutes are all drawn (live 2027-01-02, $GLOB).
+  assert.deepEqual(missingMinutes(minutes, [], 0).map((c) => c.time), [60, 120, 240, 300, 360]);
+  assert.deepEqual(missingMinutes(minutes, [10, 70], 70).map((c) => c.time), [120, 240, 300, 360]);
+  assert.deepEqual(candlesAround([], missingMinutes(minutes, [], -Infinity), 1).map((c) => c.time), [0, 60, 120, 240, 300, 360]);
 });
 
 test("candles from different sources join up: each opens at the last one's close", () => {
