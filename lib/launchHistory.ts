@@ -90,6 +90,16 @@ export function candlesAround(fills: readonly Fill[], gap: readonly Candle[], in
   return [...out, ...gap].sort((a, b) => a.time - b.time);
 }
 
+/**
+ * The trades that may move a market's newest candle: once the coin has left its launch curve, never the launch's own
+ * (live 2027-01-02, $GLOB: its 4h candle closed at $246, and its launch trades, in the same four hours, set it back to $6K).
+ */
+export function afterLaunch<T extends { time: number }>(trades: readonly T[], launch: LaunchHistory | null | undefined): T[] {
+  if (!launch?.complete || !launch.trades?.length) return [...trades];
+  const end = launch.trades.reduce((m, t) => Math.max(m, Math.floor(t.time / 1000)), -Infinity);
+  return trades.filter((t) => t.time > end);
+}
+
 /** Candles from different sources (launch trades, one-minute candles, live trades) joined up: each opens where the one before it closed. */
 export function joinedUp(candles: readonly Candle[]): Candle[] {
   return candles.map((c, i) => {

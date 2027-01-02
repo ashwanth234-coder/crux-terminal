@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { candlesAround, curveCandles, joinedUp, joinLaunch, launchCandles, missingMinutes, withEarlierTrades } from "./launchHistory.ts";
+import { afterLaunch, candlesAround, curveCandles, joinedUp, joinLaunch, launchCandles, missingMinutes, withEarlierTrades } from "./launchHistory.ts";
 import type { CoinTrade } from "./coinMarket.ts";
 
 const tr = (sec: number, tx: string, price = 0.001, usd = 10): CoinTrade => ({ id: tx, time: sec * 1000, side: "buy", usd, amount: usd / price, price, trader: "w", tx });
@@ -52,6 +52,15 @@ test("minutes the market traded in and the chart has no trade for are found wher
   assert.deepEqual(missingMinutes(minutes, [], 0).map((c) => c.time), [60, 120, 240, 300, 360]);
   assert.deepEqual(missingMinutes(minutes, [10, 70], 70).map((c) => c.time), [120, 240, 300, 360]);
   assert.deepEqual(candlesAround([], missingMinutes(minutes, [], -Infinity), 1).map((c) => c.time), [0, 60, 120, 240, 300, 360]);
+});
+
+test("a graduated coin's launch trades never move its market's newest candle (live 2027-01-02, $GLOB's 4h)", () => {
+  const list = [{ time: 900 }, { time: 130 }, { time: 120 }, { time: 60 }];
+  const launch = { complete: true, trades: [tr(60, "a"), tr(120, "b")] };
+  assert.deepEqual(afterLaunch(list, launch).map((t) => t.time), [900, 130]);
+  // Still on its curve: its launch trades are its newest ones.
+  assert.equal(afterLaunch(list, { ...launch, complete: false }).length, 4);
+  assert.equal(afterLaunch(list, undefined).length, 4);
 });
 
 test("candles from different sources join up: each opens at the last one's close", () => {

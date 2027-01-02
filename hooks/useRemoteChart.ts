@@ -10,7 +10,7 @@ import type { Address, Hex } from "viem";
 import { topPool, type ChartNetwork } from "@/lib/solanaCoins";
 import type { PoolTrade } from "@/hooks/usePoolSwaps";
 import { directPage, withNewestPage, withOlderPage, type History } from "@/lib/marketHistory";
-import { curveCandles, joinedUp, joinLaunch, candlesAround, launchCandles, missingMinutes, withEarlierTrades, type LaunchHistory } from "@/lib/launchHistory";
+import { afterLaunch, curveCandles, joinedUp, joinLaunch, candlesAround, launchCandles, missingMinutes, withEarlierTrades, type LaunchHistory } from "@/lib/launchHistory";
 
 /** A Solana or BNB Chain coin the Crux pro chart draws (its busiest market; history and live trades from Crux's server). */
 export type RemoteCoin = { network: ChartNetwork; token: string };
@@ -336,7 +336,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
     // Trades that landed after the market data site last counted its candles move the newest one, and open the next ones.
     const out = [...past];
     const counted = out[out.length - 1];
-    const news = (swapData?.trades ?? []).filter((t) => t.time >= counted.time).reverse();
+    const news = afterLaunch(swapData?.trades ?? [], launch.data).filter((t) => t.time >= counted.time).reverse();
     if (news.length) out[out.length - 1] = { ...counted };
     let since = 0;
     for (const t of news) {
@@ -358,7 +358,7 @@ export function useRemoteChart(coin: RemoteCoin | null, interval: number, interv
       } else out.push({ time: b, open: last.close, high: Math.max(last.close, t.price), low: Math.min(last.close, t.price), close: t.price, volume: usd, trades: 1 });
     }
     return out;
-  }, [fine, swapData, candles.data, past, interval, launchTrades, launchCurve, marketTrades, bridge.data, fromStart, launch.data?.loading, minutes.data?.partial]);
+  }, [fine, swapData, candles.data, past, interval, launchTrades, launchCurve, marketTrades, bridge.data, fromStart, launch.data, minutes.data?.partial]);
 
   // Only trades draw candles: a quoted price (Jupiter, DexScreener) trails the coin's own trades and isn't a trade.
   const busy = trades.isError || (!fine && candles.isError);
