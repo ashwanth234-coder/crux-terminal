@@ -17,7 +17,7 @@ type Bag = { chain: PositionChainKey; symbol: string; /** Whole coins held. */ h
 
 /** Your position in the coin on screen, led by what selling it would really pay. */
 export function PositionCard({ coin, units, feeBps, ...bag }: Bag & { coin: string; /** The bag in base units. */ units: bigint; feeBps: number }) {
-  const { sell, failed } = useSellNow({ chain: bag.chain, coin, units, feeBps });
+  const { sell, failed } = useSellNow({ chain: bag.chain, coin, units, feeBps, price: bag.price });
   return <PositionView {...bag} sell={sell} failed={failed} />;
 }
 

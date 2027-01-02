@@ -9,6 +9,17 @@ export function solanaSellUsd(outUsd6: number, feeBps: number): number {
   return gross - cruxFeeUsd(gross, feeBps);
 }
 
+/**
+ * A selling price carried to the coin's price now: moved by as much as the coin has since it was quoted (`at`), so the
+ * number follows every trade between two quotes (founder 2027-01-02, $Greg: the chart had dropped and "If you sold right
+ * now" still said $0.93). Over 3x either way isn't carried: the next quote, seconds later, says what that was. Pure.
+ */
+export function carriedSell(quote: SellNow & { at?: number }, price: number | undefined): SellNow {
+  const { at, usd, partial } = quote;
+  const moved = at && at > 0 && price && price > 0 ? price / at : 1;
+  return { usd: moved > 3 || moved < 1 / 3 ? usd : usd * moved, partial };
+}
+
 export type PositionFacts = {
   /** Profit or loss if sold now (or, before a quote, at the chart's price); null with no record of the buy. */
   pnl: { usd: number; pct: number } | null;

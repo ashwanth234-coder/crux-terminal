@@ -1,8 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { positionFacts, solanaSellUsd } from "./sellNow.ts";
+import { carriedSell, positionFacts, solanaSellUsd } from "./sellNow.ts";
 
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-9, `${a} is not ${b}`);
+
+test("the selling price follows the coin between two quotes", () => {
+  const quote = { usd: 0.93, partial: false, at: 0.00012 };
+  near(carriedSell(quote, 0.00012).usd, 0.93);
+  near(carriedSell(quote, 0.000108).usd, 0.837);
+  near(carriedSell(quote, 0.000132).usd, 1.023);
+  // Nothing to compare with, or a jump only a new quote can settle: as quoted.
+  near(carriedSell(quote, undefined).usd, 0.93);
+  near(carriedSell({ usd: 0.93, partial: false }, 0.0001).usd, 0.93);
+  near(carriedSell(quote, 0.05).usd, 0.93);
+  assert.equal(carriedSell({ ...quote, partial: true }, 0.0001).partial, true);
+});
 
 test("a Solana sell pays the swap less Crux's fee, with its $0.05 minimum", () => {
   near(solanaSellUsd(100_000_000, 50), 99.5);
